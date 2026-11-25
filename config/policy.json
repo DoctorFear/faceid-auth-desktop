@@ -1,6 +1,7 @@
 {
   "system": {
     "enabled": true,
+    "allow_masked_face": true,
     "description": "Tong cong tac an toan: Dat false de tam tat FaceID ngay lap tuc va fallback 100% sang password."
   },
   "contextual_policies": {

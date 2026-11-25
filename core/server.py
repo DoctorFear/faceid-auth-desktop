@@ -1,5 +1,9 @@
 import os
 import sys
+
+if sys.platform == "win32":
+    os.environ.setdefault("OPENCV_VIDEOIO_MSMF_ENABLE_HW_TRANSFORMS", "0")
+
 import json
 import time
 import socket
@@ -7,6 +11,7 @@ import logging
 import threading
 import hashlib
 from typing import Optional, Tuple
+import numpy as np
 
 from core.security import RateLimiter, LockoutStatus
 from core.fhs import validate_username, get_fhs_path
@@ -15,7 +20,8 @@ from core.detector import YuNetDetector
 from core.fiqa import FaceQualityAssessor
 from core.anti_spoof import MiniFASNetDetector
 from core.embedder import ArcFaceEmbedder
-from core.liveness import ChallengeResponseDetector, ActionType
+from core.liveness import ChallengeResponseDetector, ActionType, MASK_SAFE_ACTIONS, warmup_mp_hands
+from core.mask_utils import detect_face_mask, refine_eye_landmarks, warmup_face_mesh
 from core.fusion import MultiModalFusionEngine
 from core.constants import (
     MIN_FACE_SIZE_PX,
@@ -36,8 +42,15 @@ from core.constants import (
     POST_LIVENESS_WINDOW_SEC,
     DEFAULT_MAX_FAILURES,
     DEFAULT_LOCKOUT_SEC,
+    DEFAULT_ALLOW_MASKED_FACE,
+    MASK_DETECT_THRESHOLD,
+    MASKED_SIM_OFFSET,
+    MASKED_DECISION_OFFSET,
+    MASKED_MIN_SIM_THRESHOLD,
+    MASKED_MIN_DECISION_THRESHOLD,
+    MASKED_PAD_BOOST,
 )
-from scripts.enroll import load_user_templates, load_all_enrolled_templates
+from scripts.enroll import load_user_templates, load_all_enrolled_templates, load_all_enrolled_masked_templates
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] [FaceID-Daemon] %(message)s")
 logger = logging.getLogger("faceid.daemon")
@@ -110,6 +123,7 @@ class FaceIDDaemon:
         cam_cfg = self.config.get("camera", {})
 
         self.enabled = sys_cfg.get("enabled", True)
+        self.allow_masked_face = DEFAULT_ALLOW_MASKED_FACE
         self.mode = sys_cfg.get("mode", "standalone_test")
         self.debug = sys_cfg.get("debug", True)
         self.socket_path = socket_path or sys_cfg.get("socket_path", DEFAULT_SOCKET_PATH)
@@ -117,8 +131,17 @@ class FaceIDDaemon:
         self.verify_timeout_sec = verify_timeout_sec if verify_timeout_sec is not None else sys_cfg.get("verify_timeout_sec", DEFAULT_VERIFY_TIMEOUT_SEC)
         self.pid_file = get_fhs_path("daemon.pid", category="data")
 
-        # Doc Contextual Policy
+        # Doc Contextual Policy & allow_masked_face ngay luc khoi dong
         self.policy = self._load_policy()
+        try:
+            policy_file = get_fhs_path("policy.json", category="config")
+            if os.path.exists(policy_file):
+                with open(policy_file, "r", encoding="utf-8") as pf:
+                    self.allow_masked_face = bool(
+                        json.load(pf).get("system", {}).get("allow_masked_face", DEFAULT_ALLOW_MASKED_FACE)
+                    )
+        except Exception:
+            pass
 
         # In Banner Khoi Dong
         self._print_startup_banner()
@@ -160,6 +183,15 @@ class FaceIDDaemon:
         self._auth_lock = threading.Lock()
         self._server_sock: Optional[socket.socket] = None
 
+        # Bo nho dem (RAM Cache) cho config, policy va templates .npy de tranh doc dia lap lai (dac biet luc vua boot)
+        self._cache_lock = threading.Lock()
+        self._cfg_mtime_ns: int = -1
+        self._pol_mtime_ns: int = -1
+        self._tpl_sig = None
+        self._tpl_cache: list = []
+        self._masked_tpl_sig = None
+        self._masked_tpl_cache: list = []
+
         if sys.platform != "win32":
             try:
                 from platforms.linux.gdm_hook import sync_gdm_localization
@@ -167,43 +199,137 @@ class FaceIDDaemon:
             except Exception:
                 pass
 
-    def _reload_config(self):
-        """Doc lai config.json va policy.json de cap nhat trang thai enabled/policy tuc thi (Hot-Reload)."""
+        # Pre-warm toan bo AI Engine & MediaPipe trong luong nen de lan mo khoa dau tien sau khi bat may khong bi tre Cold Start
+        threading.Thread(target=self._background_warmup, daemon=True).start()
+
+    def _background_warmup(self):
+        """Chay nhap 1 khung hinh gia qua ONNX (YuNet, MiniFASNet, ArcFace) & MediaPipe ngay khi Daemon khoi dong."""
+        t0 = time.time()
+        try:
+            dummy = np.zeros((480, 640, 3), dtype=np.uint8)
+            dummy_box = (120, 420, 360, 220)
+            dummy_lms = np.array(
+                [[280.0, 200.0], [360.0, 200.0], [320.0, 240.0], [290.0, 290.0], [350.0, 290.0]],
+                dtype=np.float32,
+            )
+
+            # 1. Warm-up ONNX Runtime graphs (YuNet, MiniFASNet, ArcFace)
+            self.detector.detect(dummy)
+            self.anti_spoof.predict_smoothed(dummy, dummy_box)
+            self.anti_spoof.reset()
+            self.embedder.extract(dummy, dummy_box, landmarks=dummy_lms)
+            if self.allow_masked_face:
+                self.embedder.extract_masked(dummy, dummy_box, landmarks=dummy_lms)
+
+            warmed = ["ONNX(YuNet+PAD+ArcFace)"]
+
+            # 2. Pre-warm MediaPipe FaceMesh neu dang bat che do deo khau trang
+            if self.allow_masked_face and warmup_face_mesh():
+                warmed.append("FaceMesh")
+
+            # 3. Pre-warm MediaPipe Hands neu co bat ky chinh sach nao bat Active Liveness
+            any_liveness = any(
+                bool(p.get("require_active_liveness", False))
+                for p in (self.policy or {}).values()
+                if isinstance(p, dict)
+            )
+            if any_liveness and warmup_mp_hands():
+                warmed.append("MPHands")
+
+            # 4. Nap san toan bo templates (.npy) vao RAM cache ngay luc khoi dong
+            self._get_cached_templates(include_masked=self.allow_masked_face, force=True)
+            warmed.append("TemplatesRAM")
+
+            logger.info(f"[+] Pre-warm AI nen hoan tat trong {(time.time() - t0):.2f}s ({', '.join(warmed)})")
+        except Exception as e:
+            logger.debug(f"Pre-warm AI nen bo qua loi nho: {e}")
+
+    @staticmethod
+    def _dir_npy_signature(dir_path: str) -> tuple:
+        """Tao chu ky metadata (ten, mtime_ns, size) cua cac file .npy de kiem tra thay doi ma khong can doc noi dung."""
+        if not os.path.exists(dir_path):
+            return ()
+        items = []
+        try:
+            with os.scandir(dir_path) as it:
+                for entry in it:
+                    if entry.is_file() and entry.name.endswith(".npy"):
+                        st = entry.stat()
+                        items.append((entry.name, st.st_mtime_ns, st.st_size))
+        except Exception:
+            return ()
+        items.sort()
+        return tuple(items)
+
+    def _get_cached_templates(self, include_masked: bool = False, force: bool = False) -> tuple[list, list]:
+        """Lay danh sach template tu RAM cache; chi doc lai tu o cung khi co file .npy thay doi hoac force=True."""
+        emb_dir = get_fhs_path("embeddings", category="data")
+        masked_dir = os.path.join(emb_dir, "masked")
+        with self._cache_lock:
+            cur_sig = self._dir_npy_signature(emb_dir)
+            if force or cur_sig != self._tpl_sig:
+                self._tpl_cache = load_all_enrolled_templates(emb_dir=emb_dir)
+                self._tpl_sig = cur_sig
+
+            if include_masked:
+                cur_m_sig = self._dir_npy_signature(masked_dir)
+                if force or cur_m_sig != self._masked_tpl_sig:
+                    self._masked_tpl_cache = load_all_enrolled_masked_templates(emb_dir=emb_dir)
+                    self._masked_tpl_sig = cur_m_sig
+                masked_out = list(self._masked_tpl_cache)
+            else:
+                masked_out = []
+            return list(self._tpl_cache), masked_out
+
+    def _reload_config(self, force: bool = False):
+        """Doc lai config.json va policy.json chi khi file thay doi mtime hoac force=True (Hot-Reload + RAM Cache)."""
         if os.path.exists(self.cfg_file):
             try:
-                with open(self.cfg_file, "r", encoding="utf-8") as f:
-                    self.config = json.load(f)
-                sys_cfg = self.config.get("system", {})
-                self.enabled = sys_cfg.get("enabled", True)
-                self.mode = sys_cfg.get("mode", "standalone_test")
+                cfg_mtime = os.stat(self.cfg_file).st_mtime_ns
+                if force or cfg_mtime != self._cfg_mtime_ns:
+                    with open(self.cfg_file, "r", encoding="utf-8") as f:
+                        self.config = json.load(f)
+                    self._cfg_mtime_ns = cfg_mtime
+                    sys_cfg = self.config.get("system", {})
+                    self.enabled = sys_cfg.get("enabled", True)
+                    self.mode = sys_cfg.get("mode", "standalone_test")
 
-                # Hot-reload camera device_index
-                cam_cfg = self.config.get("camera", {})
-                new_dev_idx = cam_cfg.get("device_index", 0)
-                if hasattr(self.camera_mgr, "device_index") and self.camera_mgr.device_index != new_dev_idx:
-                    logger.info(f"[*] Hot-Reload: Cap nhat Camera Device Index: {self.camera_mgr.device_index} -> {new_dev_idx}")
-                    self.camera_mgr.device_index = new_dev_idx
-
-                # Hot-reload max_consecutive_failures (doc truc tiep tu root cua policy.json)
-                policy_file = get_fhs_path("policy.json", category="config")
-                if os.path.exists(policy_file):
-                    try:
-                        with open(policy_file, "r", encoding="utf-8") as pf:
-                            full_pol = json.load(pf)
-                        rl_data = full_pol.get("rate_limit", {})
-                        new_max_fail = int(rl_data.get("max_consecutive_failures", DEFAULT_MAX_FAILURES))
-                        new_lockout = float(rl_data.get("lockout_duration_sec", DEFAULT_LOCKOUT_SEC))
-                        if hasattr(self, "rate_limiter"):
-                            if self.rate_limiter.max_failures != new_max_fail:
-                                self.rate_limiter.max_failures = new_max_fail
-                                logger.info(f"[*] Hot-Reload: Cap nhat Max Failures -> {new_max_fail}")
-                            if self.rate_limiter.lockout_duration_sec != new_lockout:
-                                self.rate_limiter.lockout_duration_sec = new_lockout
-                                logger.info(f"[*] Hot-Reload: Cap nhat Lockout Duration -> {new_lockout}s")
-                    except Exception:
-                        pass
+                    # Hot-reload camera device_index
+                    cam_cfg = self.config.get("camera", {})
+                    new_dev_idx = cam_cfg.get("device_index", 0)
+                    if hasattr(self.camera_mgr, "device_index") and self.camera_mgr.device_index != new_dev_idx:
+                        logger.info(f"[*] Hot-Reload: Cap nhat Camera Device Index: {self.camera_mgr.device_index} -> {new_dev_idx}")
+                        self.camera_mgr.device_index = new_dev_idx
             except Exception as e:
                 logger.warning(f"[-] Khong the doc file config {self.cfg_file}: {e}")
+
+        policy_file = get_fhs_path("policy.json", category="config")
+        if os.path.exists(policy_file):
+            try:
+                pol_mtime = os.stat(policy_file).st_mtime_ns
+                if force or pol_mtime != self._pol_mtime_ns:
+                    with open(policy_file, "r", encoding="utf-8") as pf:
+                        full_pol = json.load(pf)
+                    self._pol_mtime_ns = pol_mtime
+                    self.policy = full_pol.get("contextual_policies", {})
+                    prev_masked = self.allow_masked_face
+                    self.allow_masked_face = bool(
+                        full_pol.get("system", {}).get("allow_masked_face", DEFAULT_ALLOW_MASKED_FACE)
+                    )
+                    if self.allow_masked_face and not prev_masked:
+                        threading.Thread(target=warmup_face_mesh, daemon=True).start()
+                    rl_data = full_pol.get("rate_limit", {})
+                    new_max_fail = int(rl_data.get("max_consecutive_failures", DEFAULT_MAX_FAILURES))
+                    new_lockout = float(rl_data.get("lockout_duration_sec", DEFAULT_LOCKOUT_SEC))
+                    if hasattr(self, "rate_limiter"):
+                        if self.rate_limiter.max_failures != new_max_fail:
+                            self.rate_limiter.max_failures = new_max_fail
+                            logger.info(f"[*] Hot-Reload: Cap nhat Max Failures -> {new_max_fail}")
+                        if self.rate_limiter.lockout_duration_sec != new_lockout:
+                            self.rate_limiter.lockout_duration_sec = new_lockout
+                            logger.info(f"[*] Hot-Reload: Cap nhat Lockout Duration -> {new_lockout}s")
+            except Exception:
+                pass
 
     def _save_enabled_state(self, enabled_state: bool):
         """Luu trang thai enabled vao config.json va cap nhat ngay trong RAM."""
@@ -270,9 +396,8 @@ class FaceIDDaemon:
 
     def authenticate_user(self, user: str, service: str = "sudo", peer_pid: int = 0, peer_uid: int = 0, client_conn: Optional[socket.socket] = None) -> dict:
         """Thuc hien xac thuc 1:1 voi Policy theo tung dich vu PAM / Windows Credential Provider."""
-        # 0. Hot-reload trang thai enabled va policy tu file config
+        # 0. Hot-reload trang thai enabled va policy tu RAM cache (chi doc dia neu file thay doi)
         self._reload_config()
-        self.policy = self._load_policy()
 
         # 1. Kiem tra cong tac tong
         if not self.enabled:
@@ -299,10 +424,8 @@ class FaceIDDaemon:
 
         logger.info(f"[AUDIT] Yeu cau xac thuc user='{user}' (Service='{service}', PID={peer_pid}, Thresh={decision_thresh})")
 
-        # 5. Kiem tra template: Ho tro che do 1:N thong minh
-        # Uu tien template cua dung user do; neu user chua co (hoac may doi ten),
-        # tu dong nap toan bo tat ca cac template khuon mat da luu trong may
-        all_templates = load_all_enrolled_templates()
+        # 5. Kiem tra template tu RAM cache: Ho tro che do 1:N thong minh (0ms doc dia)
+        all_templates, all_masked = self._get_cached_templates(include_masked=self.allow_masked_face)
         if not all_templates:
             logger.warning(f"[AUDIT] He thong chua dang ky bat ky khuon mat nao.")
             return {"status": "NOT_ENROLLED", "fallback": "PASSWORD"}
@@ -315,7 +438,19 @@ class FaceIDDaemon:
         else:
             match_candidates = all_templates
 
-        logger.info(f"[*] San sang so khop 1:N voi {len(match_candidates)} khuon mat da luu trong may.")
+        # Nap bo mau vung mat-tran (che do deo khau trang) tu RAM cache neu tinh nang duoc bat
+        masked_candidates = []
+        if self.allow_masked_face and all_masked:
+            m_spec = [item for item in all_masked if item[0].lower() == user.lower()]
+            masked_candidates = (
+                m_spec + [item for item in all_masked if item[0].lower() != user.lower()]
+                if m_spec else all_masked
+            )
+
+        logger.info(
+            f"[*] San sang so khop 1:N voi {len(match_candidates)} khuon mat"
+            f" (Che do khau trang: {'BAT' if self.allow_masked_face else 'TAT'}, {len(masked_candidates)} mau)."
+        )
 
         def send_progress(msg: str):
             """Gui huong dan truc tiep ve terminal cua client."""
@@ -379,6 +514,24 @@ class FaceIDDaemon:
                     quality = self.fiqa.evaluate_quality(frame, box, landmarks)
                     pose = (quality.yaw, quality.pitch, quality.roll)
 
+                    # Phat hien deo khau trang (chi chay khi nguoi dung da bat tuy chon allow_masked_face)
+                    is_masked = False
+                    if self.allow_masked_face:
+                        is_masked, _ = detect_face_mask(frame, box, landmarks, threshold=MASK_DETECT_THRESHOLD)
+                        if is_masked:
+                            landmarks = refine_eye_landmarks(frame, box, landmarks)
+                        if (
+                            require_active
+                            and not active_passed
+                            and is_masked
+                            and challenge.current_action not in MASK_SAFE_ACTIONS
+                        ):
+                            chosen_action = challenge.reset_challenge(masked_mode=True)
+                            hint_msg = f"Phát hiện đeo khẩu trang — {chosen_action.value}"
+                            logger.info(f"[*] Chuyen thu thach Liveness tuong thich khau trang: {chosen_action.name}")
+                            send_progress(hint_msg)
+                            last_hint_sent = hint_msg
+
                     if not active_passed:
                         p, hint, _ = challenge.check_action(frame, pose, landmarks, box)
                         if hint and hint != last_hint_sent:
@@ -415,13 +568,26 @@ class FaceIDDaemon:
                         if require_active and frontal_streak < FRONTAL_STREAK_REQUIRED:
                             continue
                         is_real, passive_score, _ = self.anti_spoof.predict_smoothed(frame, box)
-                        emb = self.embedder.extract(frame, box, landmarks=landmarks)
-                        
-                        effective_passive = passive_score if quality.is_live_fft else (passive_score * MOIRE_PASSIVE_PENALTY)
+                        use_masked_branch = bool(self.allow_masked_face and is_masked and masked_candidates)
+
+                        if use_masked_branch:
+                            emb = self.embedder.extract_masked(frame, box, landmarks=landmarks)
+                            active_candidates = masked_candidates
+                            cur_sim_thresh = max(MASKED_MIN_SIM_THRESHOLD, sim_thresh - MASKED_SIM_OFFSET)
+                            cur_dec_thresh = max(MASKED_MIN_DECISION_THRESHOLD, decision_thresh - MASKED_DECISION_OFFSET)
+                            adj_passive = min(1.0, passive_score + MASKED_PAD_BOOST) if passive_score >= 0.35 else passive_score
+                        else:
+                            emb = self.embedder.extract(frame, box, landmarks=landmarks)
+                            active_candidates = match_candidates
+                            cur_sim_thresh = sim_thresh
+                            cur_dec_thresh = decision_thresh
+                            adj_passive = passive_score
+
+                        effective_passive = adj_passive if quality.is_live_fft else (adj_passive * MOIRE_PASSIVE_PENALTY)
                         fiqa_weight = (1.0 if quality.passed else LOW_FIQA_PENALTY) * (1.0 if quality.is_live_fft else MOIRE_FIQA_PENALTY)
 
                         # Duyet qua tat ca cac ung vien khuon mat hop le trong may (1:N Smart Matching)
-                        for cand_name, cand_templates in match_candidates:
+                        for cand_name, cand_templates in active_candidates:
                             sim_pairs = []
                             for t in cand_templates:
                                 d = self.embedder.compute_distance(emb, t)
@@ -442,24 +608,30 @@ class FaceIDDaemon:
                                 raw_cosine_sim=effective_sim,
                                 best_user=cand_name,
                                 fiqa_score=fiqa_weight,
-                                sim_threshold=sim_thresh,
-                                decision_threshold=decision_thresh,
+                                sim_threshold=cur_sim_thresh,
+                                decision_threshold=cur_dec_thresh,
                             )
 
-                            if decision.success and decision.confidence_score >= decision_thresh:
+                            if decision.success and decision.confidence_score >= cur_dec_thresh:
                                 best_decision = decision
-                                logger.info(f"[+] Khop thanh cong voi khuon mat: '{cand_name}' (conf={decision.confidence_score:.3f})")
+                                mode_tag = " [MASKED]" if use_masked_branch else ""
+                                logger.info(f"[+] Khop thanh cong voi khuon mat: '{cand_name}'{mode_tag} (conf={decision.confidence_score:.3f})")
                                 break
 
                         if best_decision and best_decision.success:
                             break
 
                 # Ket qua xac thuc
-                if best_decision and best_decision.success and best_decision.confidence_score >= decision_thresh:
+                final_dec_thresh = (
+                    max(MASKED_MIN_DECISION_THRESHOLD, decision_thresh - MASKED_DECISION_OFFSET)
+                    if (self.allow_masked_face and masked_candidates)
+                    else decision_thresh
+                )
+                if best_decision and best_decision.success and best_decision.confidence_score >= final_dec_thresh:
                     self.rate_limiter.record_success(user)
                     cand_display = cand_name if 'cand_name' in locals() and cand_name else user
                     send_progress(f"Xác thực thành công ({cand_display})! Đang mở khóa...")
-                    time.sleep(0.4) # Cho 400ms de man hinh LogonUI hien thi ro chu thong bao truoc khi dang nhap
+                    time.sleep(0.1) # Cho 100ms de man hinh LogonUI kip hien thi thong bao truoc khi mo khoa
                     logger.info(f"[AUDIT] AUTH_SUCCESS user='{user}' svc='{service}' conf={best_decision.confidence_score:.3f}")
                     return {
                         "status": "SUCCESS",
@@ -567,9 +739,9 @@ class FaceIDDaemon:
                 logger.info(f"[AUDIT] Cong tac FaceID da duoc TAT (DISABLED/BYPASS) qua IPC (PID: {peer_pid}).")
                 resp = {"status": "OK", "enabled": False, "message": "FaceID DISABLED"}
             elif action == "reload":
-                self._reload_config()
-                self.policy = self._load_policy()
-                logger.info(f"[AUDIT] Da tai lai cau hinh config.json & policy.json (enabled={self.enabled}).")
+                self._reload_config(force=True)
+                self._get_cached_templates(include_masked=self.allow_masked_face, force=True)
+                logger.info(f"[AUDIT] Da tai lai cau hinh config.json, policy.json & templates RAM (enabled={self.enabled}).")
                 resp = {"status": "OK", "enabled": self.enabled}
             elif action == "stop":
                 logger.info(f"[AUDIT] Nhan lenh DUNG DAEMON (STOP) qua IPC (PID: {peer_pid}).")

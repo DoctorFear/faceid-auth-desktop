@@ -31,7 +31,7 @@ class MiniFASNetDetector:
             raise FileNotFoundError(f"[-] Khong tim thay model tai: {model_path}")
 
         opts = ort.SessionOptions()
-        opts.intra_op_num_threads = 2
+        opts.intra_op_num_threads = min(4, max(2, os.cpu_count() or 2))
         opts.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_ALL
 
         self.session = ort.InferenceSession(

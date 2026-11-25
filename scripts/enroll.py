@@ -198,6 +198,39 @@ def load_all_enrolled_templates(emb_dir: str = DEFAULT_EMBEDDINGS_DIR) -> list[t
 load_user_template = load_user_templates
 
 
+def get_masked_embeddings_dir(emb_dir: str = DEFAULT_EMBEDDINGS_DIR) -> str:
+    """Thu muc con rieng biet luu vector khuon mat deo khau trang (Periocular) de khong lam nhieu danh sach user."""
+    return os.path.join(emb_dir, "masked")
+
+
+def save_user_masked_embeddings_atomic(
+    username: str,
+    masked_encodings: list[np.ndarray],
+    out_dir: str = DEFAULT_EMBEDDINGS_DIR,
+    append: bool = False,
+    max_vectors: int = 5,
+) -> tuple[str, int]:
+    """Luu 5 vector vung mat-tran (Synthetic Mask) an toan vao data/embeddings/masked/<username>.npy."""
+    masked_dir = get_masked_embeddings_dir(out_dir)
+    return save_user_embeddings_atomic(
+        username, masked_encodings, masked_dir, append=append, max_vectors=max_vectors
+    )
+
+
+def load_user_masked_templates(
+    username: str, emb_dir: str = DEFAULT_EMBEDDINGS_DIR
+) -> np.ndarray | None:
+    """Nap 5 vector vung mat-tran cua mot user tu data/embeddings/masked/<username>.npy."""
+    return load_user_templates(username, emb_dir=get_masked_embeddings_dir(emb_dir))
+
+
+def load_all_enrolled_masked_templates(
+    emb_dir: str = DEFAULT_EMBEDDINGS_DIR,
+) -> list[tuple[str, np.ndarray]]:
+    """Nap tat ca vector vung mat-tran (che do deo khau trang) da duoc sinh tu dong khi dang ky."""
+    return load_all_enrolled_templates(emb_dir=get_masked_embeddings_dir(emb_dir))
+
+
 def calc_score(val: float, target_range: tuple[float, float], tol: float) -> float:
     lo, hi = target_range
     if lo <= val <= hi:
@@ -442,7 +475,11 @@ def draw_hud(canvas: np.ndarray, step: Step, percent: int, in_range: bool,
         draw_vn_text_centered(canvas, "Điều chỉnh hướng mặt theo chỉ dẫn để đạt 100%", text_rect, size=14, color_bgr=(100, 116, 139))
 
 # Chup anh + validate
-def capture_encodings(cfg: Config, username: str = "") -> Optional[list[np.ndarray]]:
+def capture_encodings(
+    cfg: Config,
+    username: str = "",
+    masked_encodings_out: Optional[list[np.ndarray]] = None,
+) -> Optional[list[np.ndarray]]:
     from core.fiqa import FaceQualityAssessor
 
     detector = YuNetDetector()
@@ -661,8 +698,14 @@ def capture_encodings(cfg: Config, username: str = "") -> Optional[list[np.ndarr
                 bh, bw = best_frame.shape[:2]
 
                 # Can chinh khuon mat bang Similarity Transform 5 moc landmarks
-                emb = embedder.extract(best_frame, clamp_box(best_box, bw, bh), landmarks=best_lms)
+                clamped = clamp_box(best_box, bw, bh)
+                emb = embedder.extract(best_frame, clamped, landmarks=best_lms)
                 encodings.append(emb)
+
+                # Song song trich xuat vector vung mat-tran (Synthetic Mask) cho che do deo khau trang
+                if masked_encodings_out is not None:
+                    masked_emb = embedder.extract_masked(best_frame, clamped, landmarks=best_lms)
+                    masked_encodings_out.append(masked_emb)
 
                 if step_idx == 0:
                     baseline = best_smooth
@@ -713,7 +756,8 @@ def main() -> int:
     cfg = Config(cam_index=args.camera, debug=args.debug)
     log.info("Bat dau tu dong dang ky cho: %s", username)
 
-    encodings = capture_encodings(cfg, username=username)
+    masked_encodings: list[np.ndarray] = []
+    encodings = capture_encodings(cfg, username=username, masked_encodings_out=masked_encodings)
     if encodings is None or len(encodings) != len(STEPS):
         log.error("Chua hoan tat dang ky.")
         return 1
@@ -771,6 +815,15 @@ def main() -> int:
     path, n = save_user_embeddings_atomic(username, encodings, args.data_dir,
                                           append=args.append, max_vectors=args.max_vectors)
     log.info("[OK] THANH CONG: file %s hien co %d vector ArcFace", path, n)
+    if len(masked_encodings) == len(STEPS):
+        try:
+            m_path, m_n = save_user_masked_embeddings_atomic(
+                username, masked_encodings, args.data_dir,
+                append=args.append, max_vectors=args.max_vectors
+            )
+            log.info("[OK] DA SINH TU DONG MAU DEO KHAU TRANG: %s (%d vector)", m_path, m_n)
+        except Exception as e:
+            log.warning("Khong the luu mau deo khau trang cho '%s': %s", username, e)
     try:
         if sys.platform == "win32":
             import ctypes

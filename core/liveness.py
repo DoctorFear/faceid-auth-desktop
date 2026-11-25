@@ -11,10 +11,57 @@ warnings.filterwarnings("ignore")
 
 import time
 import random
+import threading
 from collections import deque
 from enum import Enum
 import cv2
 import numpy as np
+
+# Shared thread-safe singleton cho MediaPipe Hands de Pre-warm 1 lan duy nhat khi khoi dong Daemon
+_MP_HANDS_LOCK = threading.Lock()
+_MP_HANDS_INSTANCE = None
+_MP_HANDS_INIT_FAILED = False
+
+
+def get_shared_mp_hands():
+    """Lay instance MediaPipe Hands dung chung, khoi tao 1 lan duy nhat (an toan da luong)."""
+    global _MP_HANDS_INSTANCE, _MP_HANDS_INIT_FAILED
+    if _MP_HANDS_INIT_FAILED:
+        return None
+    if _MP_HANDS_INSTANCE is not None:
+        return _MP_HANDS_INSTANCE
+    with _MP_HANDS_LOCK:
+        if _MP_HANDS_INSTANCE is not None:
+            return _MP_HANDS_INSTANCE
+        try:
+            with suppress_c_stderr():
+                import mediapipe as mp
+                _MP_HANDS_INSTANCE = mp.solutions.hands.Hands(
+                    static_image_mode=False,
+                    max_num_hands=1,
+                    model_complexity=0,
+                    min_detection_confidence=0.55,
+                    min_tracking_confidence=0.55,
+                )
+                return _MP_HANDS_INSTANCE
+        except Exception:
+            _MP_HANDS_INIT_FAILED = True
+            return None
+
+
+def warmup_mp_hands() -> bool:
+    """Nap va chay nhap MediaPipe Hands trong luong nen luc khoi dong Daemon."""
+    hands = get_shared_mp_hands()
+    if hands is None:
+        return False
+    try:
+        dummy = np.zeros((240, 320, 3), dtype=np.uint8)
+        with _MP_HANDS_LOCK:
+            with suppress_c_stderr():
+                hands.process(dummy)
+        return True
+    except Exception:
+        return False
 from core.constants import (
     DEFAULT_CHALLENGE_TIMEOUT_SEC,
     LIVENESS_BASE_MAX_YAW,
@@ -61,6 +108,16 @@ class ActionType(Enum):
     TWO_FINGERS     = "Vui lòng giơ ngón tay chữ V"
 
 
+# Cac hanh dong Liveness tuong thich 100% khi deo khau trang (khong phu thuoc mieng/mui)
+MASK_SAFE_ACTIONS = [
+    ActionType.BLINK_ONCE,
+    ActionType.BLINK_TWICE,
+    ActionType.TURN_LEFT,
+    ActionType.TURN_RIGHT,
+    ActionType.TWO_FINGERS,
+]
+
+
 class ChallengeResponseDetector:
     TW, TH = 48, 24
     CALIB_FRAMES = 6
@@ -89,29 +146,11 @@ class ChallengeResponseDetector:
 
     def _warmup_mp_hands(self):
         """Warm-up truoc MediaPipe Hands voi frame rong de tranh stutter khi dang chay."""
-        hands = self._get_mp_hands()
-        if hands is not None:
-            try:
-                dummy = np.zeros((240, 320, 3), dtype=np.uint8)
-                with suppress_c_stderr():
-                    hands.process(dummy)
-            except Exception:
-                pass
+        warmup_mp_hands()
 
     def _get_mp_hands(self):
         if self._mp_hands is None:
-            try:
-                with suppress_c_stderr():
-                    import mediapipe as mp
-                    self._mp_hands = mp.solutions.hands.Hands(
-                        static_image_mode=False,
-                        max_num_hands=1,
-                        model_complexity=0,
-                        min_detection_confidence=0.55,
-                        min_tracking_confidence=0.55
-                    )
-            except Exception:
-                self._mp_hands = None
+            self._mp_hands = get_shared_mp_hands()
         return self._mp_hands
 
     def _reset_state(self):
@@ -144,8 +183,13 @@ class ChallengeResponseDetector:
         self._pose_buf = []
         self._pose_ema = None
 
-    def reset_challenge(self, action: ActionType | None = None) -> ActionType:
-        self.current_action = action or random.choice(list(ActionType))
+    def reset_challenge(self, action: ActionType | None = None, masked_mode: bool = False) -> ActionType:
+        if action is not None:
+            self.current_action = action
+        elif masked_mode:
+            self.current_action = random.choice(MASK_SAFE_ACTIONS)
+        else:
+            self.current_action = random.choice(list(ActionType))
         self.challenge_start_time = time.time()
         self._reset_state()
         return self.current_action
@@ -377,8 +421,9 @@ class ChallengeResponseDetector:
         rgb = np.ascontiguousarray(cv2.cvtColor(frame_bgr, cv2.COLOR_BGR2RGB))
 
         try:
-            with suppress_c_stderr():
-                res = hands.process(rgb)
+            with _MP_HANDS_LOCK:
+                with suppress_c_stderr():
+                    res = hands.process(rgb)
         except Exception:
             return False, "Đang xử lý cử chỉ bàn tay...", []
 

@@ -129,18 +129,31 @@
             </div>
           </div>
 
-          <div class="flex flex-wrap gap-2.5 pt-2">
-            <!-- Khi dịch vụ TẮT: hiện nút Bật Dịch Vụ -->
-            <button id="btnDaemonStart" onclick="daemonAction('start')" class="px-4 py-2 rounded-xl text-xs font-bold bg-white hover:bg-sky-50 text-sky-800 border border-sky-200 transition flex items-center gap-2 shadow-2xs">
-              <i class="fa-solid fa-play text-emerald-600"></i> Bật Dịch Vụ
-            </button>
-            <!-- Khi dịch vụ ĐANG CHẠY: hiện nút Khởi Động Lại & Tạm Dừng -->
-            <button id="btnDaemonRestart" onclick="daemonAction('restart')" class="hidden px-4 py-2 rounded-xl text-xs font-bold bg-white hover:bg-sky-50 text-sky-800 border border-sky-200 transition flex items-center gap-2 shadow-2xs">
-              <i class="fa-solid fa-arrows-rotate text-sky-600"></i> Khởi Động Lại
-            </button>
-            <button id="btnDaemonStop" onclick="daemonAction('stop')" class="hidden px-4 py-2 rounded-xl text-xs font-bold bg-white hover:bg-rose-50 text-slate-700 hover:text-rose-600 border border-slate-200 hover:border-rose-300 transition flex items-center gap-2 shadow-2xs">
-              <i class="fa-solid fa-stop text-rose-500"></i> Tạm Dừng
-            </button>
+          <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
+            <div class="flex flex-wrap items-center gap-2.5">
+              <!-- Khi dịch vụ TẮT: hiện nút Bật Dịch Vụ -->
+              <button id="btnDaemonStart" onclick="daemonAction('start')" class="px-4 py-2 rounded-xl text-xs font-bold bg-white hover:bg-sky-50 text-sky-800 border border-sky-200 transition flex items-center gap-2 shadow-2xs">
+                <i class="fa-solid fa-play text-emerald-600"></i> Bật Dịch Vụ
+              </button>
+              <!-- Khi dịch vụ ĐANG CHẠY: hiện nút Khởi Động Lại & Tạm Dừng -->
+              <button id="btnDaemonRestart" onclick="daemonAction('restart')" class="hidden px-4 py-2 rounded-xl text-xs font-bold bg-white hover:bg-sky-50 text-sky-800 border border-sky-200 transition flex items-center gap-2 shadow-2xs">
+                <i class="fa-solid fa-arrows-rotate text-sky-600"></i> Khởi Động Lại
+              </button>
+              <button id="btnDaemonStop" onclick="daemonAction('stop')" class="hidden px-4 py-2 rounded-xl text-xs font-bold bg-white hover:bg-rose-50 text-slate-700 hover:text-rose-600 border border-slate-200 hover:border-rose-300 transition flex items-center gap-2 shadow-2xs">
+                <i class="fa-solid fa-stop text-rose-500"></i> Tạm Dừng
+              </button>
+            </div>
+
+            <!-- Nút bật/tắt chế độ nhận diện khi đeo khẩu trang (áp dụng cho cả 2 chế độ Nhanh & Liveness) -->
+            <label id="lblMaskedMode" title="Cho phép nhận diện vùng mắt–trán khi đeo khẩu trang (áp dụng đồng bộ cho cả Nhận diện nhanh & Liveness)" class="inline-flex items-center gap-3 px-3.5 py-2 rounded-xl bg-white hover:bg-sky-50/70 border border-slate-200 cursor-pointer select-none transition shadow-2xs">
+              <span class="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                <i class="fa-solid fa-mask-face text-sky-600"></i> Nhận diện đeo khẩu trang
+              </span>
+              <span class="relative inline-flex items-center">
+                <input type="checkbox" id="chkAllowMaskedFace" onchange="toggleMaskedFaceMode(this.checked)" class="sr-only peer">
+                <span class="w-9 h-5 bg-slate-300 rounded-full peer peer-checked:bg-sky-600 transition-colors after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:shadow-xs after:transition-all peer-checked:after:translate-x-4"></span>
+              </span>
+            </label>
           </div>
         </div>
 
@@ -337,6 +350,11 @@
                 <span class="text-slate-600 font-medium">Góc nghiêng khuôn mặt:</span>
                 <span id="telHeadPose" class="font-extrabold text-slate-400">Đang chờ</span>
               </div>
+
+              <div id="rowTelMaskStatus" class="hidden p-3 rounded-xl bg-sky-50/50 border border-sky-100 flex items-center justify-between">
+                <span class="text-slate-600 font-medium">Khẩu trang:</span>
+                <span id="telMaskStatus" class="font-extrabold text-slate-400">Đang chờ</span>
+              </div>
             </div>
           </div>
           <div class="text-[11px] text-slate-400 text-center pt-2 border-t border-sky-50">
@@ -378,11 +396,14 @@
         <!-- CỘT PHẢI: ĐIỂM SỐ & KẾT LUẬN -->
         <div id="camTelemetryPanel" class="vibrant-card rounded-2xl p-5 lg:col-span-3 flex flex-col justify-between space-y-4">
           <div class="space-y-4">
-            <div class="flex items-center gap-2 text-sm font-extrabold text-sky-800 border-b border-sky-100 pb-3">
-              <span class="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-600 flex items-center justify-center text-xs">
-                <i class="fa-solid fa-chart-simple"></i>
-              </span>
-              <span>Kết Quả Xác Thực</span>
+            <div class="flex items-center justify-between gap-2 border-b border-sky-100 pb-3">
+              <div class="flex items-center gap-2 text-sm font-extrabold text-sky-800">
+                <span class="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-600 flex items-center justify-center text-xs">
+                  <i class="fa-solid fa-chart-simple"></i>
+                </span>
+                <span>Kết Quả Xác Thực</span>
+              </div>
+              <span id="badgeMatchBranch" class="text-[11px] px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200 font-bold whitespace-nowrap">Toàn mặt</span>
             </div>
 
             <div class="space-y-4 text-xs">
@@ -708,6 +729,48 @@
         }
         const res = await window.pywebview.api.daemon_ctl(act);
         updateUIState(res);
+      }
+    }
+
+    function updateMaskedModeStyle(enabled) {
+      const lbl = document.getElementById('lblMaskedMode');
+      if (lbl) {
+        if (enabled) {
+          lbl.className = "inline-flex items-center gap-3 px-3.5 py-2 rounded-xl bg-sky-50/80 hover:bg-sky-50 border border-sky-300 cursor-pointer select-none transition shadow-2xs";
+        } else {
+          lbl.className = "inline-flex items-center gap-3 px-3.5 py-2 rounded-xl bg-white hover:bg-sky-50/70 border border-slate-200 cursor-pointer select-none transition shadow-2xs";
+        }
+      }
+      const rowMask = document.getElementById('rowTelMaskStatus');
+      if (rowMask) {
+        rowMask.classList.toggle('hidden', !enabled);
+      }
+      if (!enabled) {
+        const elMask = document.getElementById('telMaskStatus');
+        if (elMask) elMask.innerHTML = '<span class="text-slate-400 font-medium">Đang chờ</span>';
+        const bBranch = document.getElementById('badgeMatchBranch');
+        if (bBranch) {
+          bBranch.innerText = "Toàn mặt";
+          bBranch.className = "text-[11px] px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200 font-bold whitespace-nowrap";
+        }
+      }
+    }
+
+    async function toggleMaskedFaceMode(enabled) {
+      updateMaskedModeStyle(enabled);
+      if (window.pywebview && window.pywebview.api.set_masked_face_mode) {
+        const res = await window.pywebview.api.set_masked_face_mode(!!enabled);
+        const badge = document.getElementById('autoSaveBadge');
+        if (res && res.ok && badge) {
+          badge.innerHTML = enabled
+            ? '<i class="fa-solid fa-check text-emerald-600"></i> Đã bật nhận diện đeo khẩu trang!'
+            : '<i class="fa-solid fa-check text-emerald-600"></i> Đã tắt nhận diện đeo khẩu trang!';
+          badge.className = "text-xs font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-200 transition-all";
+          setTimeout(() => {
+            badge.innerHTML = '<i class="fa-solid fa-bolt text-amber-500"></i> Tự động lưu cấu hình';
+            badge.className = "text-xs font-bold text-sky-700 bg-sky-50 px-2.5 py-1 rounded-full border border-sky-200 transition-all";
+          }, 1800);
+        }
       }
     }
 
@@ -1126,8 +1189,13 @@
         elHint.innerText = "Sẵn sàng nhận diện";
         badge.className = "text-sm px-5 py-2 rounded-full bg-sky-50 text-sky-800 font-extrabold border border-sky-200 flex items-center gap-2.5 truncate max-w-[420px] shadow-xs";
       }
-      const idsText = [['telFaceDet', '<span class="text-slate-400 font-medium">CHƯA PHÁT HIỆN</span>'], ['telFiqa', '<span class="text-slate-400 font-medium">Đang chờ</span>'], ['telMoire', '<span class="text-slate-400 font-medium">Đang chờ</span>'], ['telMatchedUser', '<span class="text-slate-400 font-medium">Chưa xác định</span>'], ['telHeadPose', '<span class="text-slate-400 font-medium">Đang chờ</span>']];
+      const idsText = [['telFaceDet', '<span class="text-slate-400 font-medium">CHƯA PHÁT HIỆN</span>'], ['telFiqa', '<span class="text-slate-400 font-medium">Đang chờ</span>'], ['telMoire', '<span class="text-slate-400 font-medium">Đang chờ</span>'], ['telMatchedUser', '<span class="text-slate-400 font-medium">Chưa xác định</span>'], ['telHeadPose', '<span class="text-slate-400 font-medium">Đang chờ</span>'], ['telMaskStatus', '<span class="text-slate-400 font-medium">Đang chờ</span>']];
       idsText.forEach(([id, html]) => { const el = document.getElementById(id); if (el) el.innerHTML = html; });
+      const bBranchReset = document.getElementById('badgeMatchBranch');
+      if (bBranchReset) {
+        bBranchReset.innerText = "Toàn mặt";
+        bBranchReset.className = "text-[11px] px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200 font-bold whitespace-nowrap";
+      }
       ['Pad', 'Sim', 'Fused'].forEach(k => {
         const t = document.getElementById('txt' + k + 'Pct'); if (t) t.innerText = "0%";
         const b = document.getElementById('bar' + k); if (b) b.style.width = "0%";
@@ -1270,6 +1338,30 @@
             elPose.innerHTML = straight
               ? '<span class="text-emerald-700 font-extrabold">Chính diện (' + y + '°, ' + p + '°)</span>'
               : '<span class="text-amber-600 font-extrabold">Lệch góc (' + y + '°, ' + p + '°)</span>';
+          }
+        }
+
+        const allowMask = !!metrics.allow_masked;
+        const rowMask = document.getElementById('rowTelMaskStatus');
+        if (rowMask) rowMask.classList.toggle('hidden', !allowMask);
+        const elMask = document.getElementById('telMaskStatus');
+        if (elMask) {
+          if (!metrics.face_detected) {
+            elMask.innerHTML = '<span class="text-slate-400 font-medium">Đang chờ</span>';
+          } else if (metrics.is_masked) {
+            elMask.innerHTML = '<span class="text-sky-700 font-extrabold">ĐANG ĐEO</span>';
+          } else {
+            elMask.innerHTML = '<span class="text-emerald-700 font-extrabold">KHÔNG ĐEO</span>';
+          }
+        }
+        const bBranch = document.getElementById('badgeMatchBranch');
+        if (bBranch) {
+          if (metrics.face_detected && allowMask && metrics.is_masked) {
+            bBranch.innerText = "Mắt – Trán";
+            bBranch.className = "text-[11px] px-2.5 py-0.5 rounded-full bg-sky-100 text-sky-800 border border-sky-300 font-bold whitespace-nowrap";
+          } else {
+            bBranch.innerText = "Toàn mặt";
+            bBranch.className = "text-[11px] px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200 font-bold whitespace-nowrap";
           }
         }
         
@@ -1460,6 +1552,12 @@
 
             document.getElementById('logon_instant').checked = !init.config.logon_liveness;
             document.getElementById('logon_enter').checked = !!init.config.logon_liveness;
+
+            const chkMask = document.getElementById('chkAllowMaskedFace');
+            if (chkMask) {
+              chkMask.checked = !!init.config.allow_masked_face;
+              updateMaskedModeStyle(chkMask.checked);
+            }
             onStyleChanged();
           }
         }

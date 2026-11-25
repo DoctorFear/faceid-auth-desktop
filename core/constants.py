@@ -73,7 +73,7 @@ LIVENESS_POSE_HOLD_FRAMES = 2  # Số frame giữ tư thế để xác nhận c�
 # ==============================================================================
 PAD_REAL_THRESHOLD = 0.60
 PAD_SCALE = 2.7
-PAD_SMOOTH_WINDOW = 5
+PAD_SMOOTH_WINDOW = 3
 
 # Trọng số phạt mềm khi phát hiện vân Moiré màn hình hoặc FIQA thấp
 MOIRE_PASSIVE_PENALTY = 0.82
@@ -109,3 +109,15 @@ INTERACTIVE_SCAN_WINDOW_SEC = 7.0    # Thời gian quét sau khi hoàn thành c�
 DEFAULT_MAX_FAILURES = 3
 DEFAULT_LOCKOUT_SEC = 45.0
 DEFAULT_FLOOD_MAX_REQ_PER_SEC = 5
+
+# ==============================================================================
+# 7. CHẾ ĐỘ NHẬN DIỆN KHI ĐEO KHẨU TRANG (MASKED / PERIOCULAR MODE)
+# ==============================================================================
+DEFAULT_ALLOW_MASKED_FACE = False      # Mặc định tắt (Opt-in trên giao diện Quản trị)
+MASK_DETECT_THRESHOLD = 0.55           # Ngưỡng xác nhận người dùng đang đeo khẩu trang
+MASKED_SIM_OFFSET = 0.05               # Độ giảm ngưỡng Cosine cho vùng mắt-trán (so với toàn mặt)
+MASKED_DECISION_OFFSET = 0.05          # Độ giảm ngưỡng Decision cho chế độ khẩu trang
+MASKED_MIN_SIM_THRESHOLD = 0.52        # Sàn bảo vệ chống nhận nhầm tối thiểu khi đeo khẩu trang
+MASKED_MIN_DECISION_THRESHOLD = 0.58   # Sàn quyết định tối thiểu khi đeo khẩu trang
+MASKED_PAD_BOOST = 0.12                # Bù nhẹ điểm MiniFASNet khi bề mặt khẩu trang trơn làm giảm score
+

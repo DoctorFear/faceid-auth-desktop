@@ -25,7 +25,8 @@ from core.fiqa import FaceQualityAssessor
 from core.anti_spoof import MiniFASNetDetector
 from core.embedder import ArcFaceEmbedder
 from core.fusion import MultiModalFusionEngine
-from core.liveness import ChallengeResponseDetector, ActionType
+from core.liveness import ChallengeResponseDetector, ActionType, MASK_SAFE_ACTIONS
+from core.mask_utils import detect_face_mask, refine_eye_landmarks
 from core.constants import (
     MIN_FACE_SIZE_PX,
     STRICT_FRONTAL_MAX_YAW,
@@ -49,8 +50,15 @@ from core.constants import (
     INTERACTIVE_SCAN_WINDOW_SEC,
     DEFAULT_MAX_FAILURES,
     DEFAULT_LOCKOUT_SEC,
+    DEFAULT_ALLOW_MASKED_FACE,
+    MASK_DETECT_THRESHOLD,
+    MASKED_SIM_OFFSET,
+    MASKED_DECISION_OFFSET,
+    MASKED_MIN_SIM_THRESHOLD,
+    MASKED_MIN_DECISION_THRESHOLD,
+    MASKED_PAD_BOOST,
 )
-from scripts.enroll import load_all_enrolled_templates
+from scripts.enroll import load_all_enrolled_templates, load_all_enrolled_masked_templates
 
 CONFIG_FILE = get_fhs_path("config.json", category="config")
 POLICY_FILE = get_fhs_path("policy.json", category="config")
@@ -218,7 +226,8 @@ class FaceIDApi:
             "unlock_instant": True,
             "unlock_liveness": False,
             "logon_instant": False,
-            "logon_liveness": True
+            "logon_liveness": True,
+            "allow_masked_face": DEFAULT_ALLOW_MASKED_FACE
         }
 
         if os.path.exists(CONFIG_FILE):
@@ -259,6 +268,9 @@ class FaceIDApi:
                 rl = full_pol.get("rate_limit", {})
                 cfg_data["max_failures"] = int(rl.get("max_consecutive_failures", 3))
                 cfg_data["lockout_sec"] = int(round(float(rl.get("lockout_duration_sec", 45.0))))
+                cfg_data["allow_masked_face"] = bool(
+                    full_pol.get("system", {}).get("allow_masked_face", DEFAULT_ALLOW_MASKED_FACE)
+                )
             except Exception:
                 pass
 
@@ -430,6 +442,25 @@ class FaceIDApi:
             return True
         except Exception:
             return False
+
+    def set_masked_face_mode(self, enabled: bool):
+        """Bat/tat che do nhan dien khi deo khau trang (ap dung dong bo cho ca 2 che do Nhanh & Liveness)."""
+        try:
+            state = bool(enabled)
+            if os.path.exists(POLICY_FILE):
+                with open(POLICY_FILE, "r", encoding="utf-8") as f:
+                    pol = json.load(f)
+            else:
+                pol = {}
+            pol.setdefault("system", {})["allow_masked_face"] = state
+            with open(POLICY_FILE, "w", encoding="utf-8") as f:
+                json.dump(pol, f, indent=2)
+            state_txt = "BẬT" if state else "TẮT"
+            self._record_audit_log(f"MASK_MODE_CHANGED: Đã {state_txt} chế độ nhận diện khi đeo khẩu trang")
+            fast_query_daemon("reload", timeout=0.18)
+            return {"ok": True, "allow_masked_face": state}
+        except Exception as e:
+            return {"ok": False, "error": str(e)}
 
     def has_fallback_password(self):
         if sys.platform == "win32":
@@ -689,6 +720,12 @@ class FaceIDApi:
             if os.path.exists(p):
                 os.remove(p)
                 deleted = True
+            p_masked = os.path.join(d, "masked", f"{name}.npy")
+            if os.path.exists(p_masked):
+                try:
+                    os.remove(p_masked)
+                except Exception:
+                    pass
         if deleted:
             self._record_audit_log(f"FACE_DELETED: Đã xóa khuôn mặt '{name}' khỏi danh sách mở khóa")
         return deleted
@@ -1016,15 +1053,25 @@ class FaceIDApi:
         self._challenge_detector = challenge
         self.reset_challenge()
         all_templates = load_all_enrolled_templates()
-        _tpl_state = {"t": time.time(), "sim_th": DEFAULT_SIM_THRESHOLD, "dec_th": DEFAULT_DECISION_THRESHOLD}
+        all_masked_templates = load_all_enrolled_masked_templates()
+        _tpl_state = {
+            "t": time.time(),
+            "sim_th": DEFAULT_SIM_THRESHOLD,
+            "dec_th": DEFAULT_DECISION_THRESHOLD,
+            "allow_masked": DEFAULT_ALLOW_MASKED_FACE,
+        }
         def _refresh_runtime_policy():
             try:
                 if os.path.exists(POLICY_FILE):
                     with open(POLICY_FILE, "r", encoding="utf-8") as pf:
-                        pol_c = json.load(pf).get("contextual_policies", {})
+                        full_pol = json.load(pf)
+                    pol_c = full_pol.get("contextual_policies", {})
                     lg = pol_c.get("windows-logon", pol_c.get("default", {}))
                     _tpl_state["sim_th"] = float(lg.get("sim_threshold", DEFAULT_SIM_THRESHOLD))
                     _tpl_state["dec_th"] = float(lg.get("decision_threshold", DEFAULT_DECISION_THRESHOLD))
+                    _tpl_state["allow_masked"] = bool(
+                        full_pol.get("system", {}).get("allow_masked_face", DEFAULT_ALLOW_MASKED_FACE)
+                    )
             except Exception:
                 pass
         _refresh_runtime_policy()
@@ -1058,6 +1105,7 @@ class FaceIDApi:
                     _tpl_state["t"] = time.time()
                     try:
                         all_templates[:] = load_all_enrolled_templates()
+                        all_masked_templates[:] = load_all_enrolled_masked_templates()
                         _refresh_runtime_policy()
                     except Exception:
                         pass
@@ -1094,7 +1142,8 @@ class FaceIDApi:
                                 m = {
                                     "fps": round(cur_fps, 1), "face_detected": False, "fiqa_passed": False,
                                     "is_live_fft": True, "pad_score": 0.0, "cosine_sim": 0.0, "fused_conf": 0.0,
-                                    "decision": "NO_FACE", "challenge_hint": "", "active_success": False, "target_user": "ALL", "matched_user": "", "yaw": 0.0, "pitch": 0.0
+                                    "decision": "NO_FACE", "challenge_hint": "", "active_success": False, "target_user": "ALL", "matched_user": "", "yaw": 0.0, "pitch": 0.0,
+                                    "allow_masked": bool(_tpl_state.get("allow_masked", False)), "is_masked": False, "used_masked_branch": False
                                 }
                                 dets = [d for d in detector.detect(img_bgr) if (d[0][2] - d[0][0]) >= MIN_FACE_SIZE_PX and (d[0][1] - d[0][3]) >= MIN_FACE_SIZE_PX]
                                 b_draw, l_draw, u_name = None, None, None
@@ -1110,10 +1159,33 @@ class FaceIDApi:
                                     m["pitch"] = round(float(q.pitch), 1)
                                     _, p_score, _ = anti_spoof.predict_smoothed(img_bgr, b)
                                     m["pad_score"] = float(p_score)
+                                    allow_masked = _tpl_state.get("allow_masked", False)
+                                    is_masked = False
+                                    if allow_masked:
+                                        is_masked, _ = detect_face_mask(img_bgr, b, lm, threshold=MASK_DETECT_THRESHOLD)
+                                        if is_masked:
+                                            lm = refine_eye_landmarks(img_bgr, b, lm)
+                                    use_masked = bool(allow_masked and is_masked and all_masked_templates)
+                                    m["allow_masked"] = bool(allow_masked)
+                                    m["is_masked"] = bool(is_masked)
+                                    m["used_masked_branch"] = bool(use_masked)
+                                    if allow_masked and is_masked and lm is not None:
+                                        l_draw = lm[:2]
                                     if all_templates:
-                                        emb = embedder.extract(img_bgr, b, lm)
+                                        if use_masked:
+                                            emb = embedder.extract_masked(img_bgr, b, lm)
+                                            tpl_pool = all_masked_templates
+                                            cur_sim_th = max(MASKED_MIN_SIM_THRESHOLD, _tpl_state.get("sim_th", DEFAULT_SIM_THRESHOLD) - MASKED_SIM_OFFSET)
+                                            cur_dec_th = max(MASKED_MIN_DECISION_THRESHOLD, _tpl_state.get("dec_th", DEFAULT_DECISION_THRESHOLD) - MASKED_DECISION_OFFSET)
+                                            adj_p = min(1.0, p_score + MASKED_PAD_BOOST) if p_score >= 0.35 else p_score
+                                        else:
+                                            emb = embedder.extract(img_bgr, b, lm)
+                                            tpl_pool = all_templates
+                                            cur_sim_th = _tpl_state.get("sim_th", DEFAULT_SIM_THRESHOLD)
+                                            cur_dec_th = _tpl_state.get("dec_th", DEFAULT_DECISION_THRESHOLD)
+                                            adj_p = p_score
                                         best_c, hi_s = None, 0.0
-                                        for un, tl in all_templates:
+                                        for un, tl in tpl_pool:
                                             sims_with_t = [(float(1.0 - embedder.compute_distance(emb, t)), t) for t in tl]
                                             sims_with_t.sort(key=lambda x: x[0], reverse=True)
                                             ss = [x[0] for x in sims_with_t]
@@ -1122,10 +1194,8 @@ class FaceIDApi:
                                                 hi_s, best_c = es, (un, sims_with_t[0][1])
                                         m["cosine_sim"] = float(hi_s)
                                         if best_c:
-                                            eff_p = p_score if q.is_live_fft else (p_score * MOIRE_PASSIVE_PENALTY)
+                                            eff_p = adj_p if q.is_live_fft else (adj_p * MOIRE_PASSIVE_PENALTY)
                                             fw_q = (1.0 if q.passed else LOW_FIQA_PENALTY) * (1.0 if q.is_live_fft else MOIRE_FIQA_PENALTY)
-                                            cur_sim_th = _tpl_state.get("sim_th", DEFAULT_SIM_THRESHOLD)
-                                            cur_dec_th = _tpl_state.get("dec_th", DEFAULT_DECISION_THRESHOLD)
                                             dec = fusion.evaluate_fused(
                                                 passive_score=eff_p,
                                                 active_passed=True,
@@ -1141,7 +1211,7 @@ class FaceIDApi:
                                             if dec.success and dec.confidence_score >= cur_dec_th:
                                                 m["decision"] = "GENUINE"
                                                 u_name = best_c[0]
-                                                m["matched_user"] = u_name
+                                                m["matched_user"] = best_c[0]
                                             else:
                                                 m["decision"] = "REJECTED"
                                 lbl = u_name if (m["decision"] == "GENUINE" and u_name) else ""
@@ -1208,7 +1278,10 @@ class FaceIDApi:
                                 "target_user": "ALL",
                                 "matched_user": "",
                                 "yaw": 0.0,
-                                "pitch": 0.0
+                                "pitch": 0.0,
+                                "allow_masked": bool(_tpl_state.get("allow_masked", False)),
+                                "is_masked": False,
+                                "used_masked_branch": False
                             }
                             dets = [d for d in detector.detect(img_bgr) if (d[0][2] - d[0][0]) >= MIN_FACE_SIZE_PX and (d[0][1] - d[0][3]) >= MIN_FACE_SIZE_PX]
                             b_draw, l_draw, u_name = None, None, None
@@ -1227,9 +1300,24 @@ class FaceIDApi:
                                 _, pad_score, _ = anti_spoof.predict_smoothed(img_bgr, b)
                                 m["pad_score"] = float(pad_score)
 
+                                allow_masked = _tpl_state.get("allow_masked", False)
+                                is_masked = False
+                                if allow_masked:
+                                    is_masked, _ = detect_face_mask(img_bgr, b, lm, threshold=MASK_DETECT_THRESHOLD)
+                                    if is_masked:
+                                        lm = refine_eye_landmarks(img_bgr, b, lm)
+                                m["allow_masked"] = bool(allow_masked)
+                                m["is_masked"] = bool(is_masked)
+                                m["used_masked_branch"] = bool(allow_masked and is_masked and all_masked_templates)
+                                if allow_masked and is_masked and lm is not None:
+                                    l_draw = lm[:2]
+
                                 just_passed_active = False
                                 if self._cam_view_mode == "interactive":
                                     if not self._active_success:
+                                        if is_masked and challenge.current_action not in MASK_SAFE_ACTIONS:
+                                            act = challenge.reset_challenge(masked_mode=True)
+                                            self._challenge_hint = f"Phát hiện khẩu trang — {act.value}"
                                         passed, hint, _ = challenge.check_action(img_bgr, pose, lm, b)
                                         self._challenge_hint = _localize_hint(hint)
                                         m["challenge_hint"] = self._challenge_hint
@@ -1288,10 +1376,22 @@ class FaceIDApi:
                                     m["challenge_hint"] = "Đã xác thực cử động. Vui lòng nhìn thẳng vào camera..."
 
                                 if can_match and all_templates:
-                                    emb = embedder.extract(img_bgr, b, lm)
+                                    use_masked = bool(allow_masked and is_masked and all_masked_templates)
+                                    if use_masked:
+                                        emb = embedder.extract_masked(img_bgr, b, lm)
+                                        tpl_pool = all_masked_templates
+                                        cur_sim_th = max(MASKED_MIN_SIM_THRESHOLD, _tpl_state.get("sim_th", DEFAULT_SIM_THRESHOLD) - MASKED_SIM_OFFSET)
+                                        cur_dec_th = max(MASKED_MIN_DECISION_THRESHOLD, _tpl_state.get("dec_th", DEFAULT_DECISION_THRESHOLD) - MASKED_DECISION_OFFSET)
+                                        adj_pad = min(1.0, pad_score + MASKED_PAD_BOOST) if pad_score >= 0.35 else pad_score
+                                    else:
+                                        emb = embedder.extract(img_bgr, b, lm)
+                                        tpl_pool = all_templates
+                                        cur_sim_th = _tpl_state.get("sim_th", DEFAULT_SIM_THRESHOLD)
+                                        cur_dec_th = _tpl_state.get("dec_th", DEFAULT_DECISION_THRESHOLD)
+                                        adj_pad = pad_score
                                     best_cand, highest_sim = None, 0.0
                                     best_tpl = None
-                                    for uname, t_list in all_templates:
+                                    for uname, t_list in tpl_pool:
                                         # Tim template co do tuong dong cao nhat trong danh sach mau cua user do
                                         sims_with_tpl = [(float(1.0 - embedder.compute_distance(emb, t)), t) for t in t_list]
                                         sims_with_tpl.sort(key=lambda x: x[0], reverse=True)
@@ -1302,10 +1402,8 @@ class FaceIDApi:
                                             best_cand = (uname, sims_with_tpl[0][1])
                                     m["cosine_sim"] = float(highest_sim)
                                     if best_cand:
-                                        eff_passive = pad_score if q.is_live_fft else (pad_score * MOIRE_PASSIVE_PENALTY)
+                                        eff_passive = adj_pad if q.is_live_fft else (adj_pad * MOIRE_PASSIVE_PENALTY)
                                         fiqa_w = (1.0 if q.passed else LOW_FIQA_PENALTY) * (1.0 if q.is_live_fft else MOIRE_FIQA_PENALTY)
-                                        cur_sim_th = _tpl_state.get("sim_th", DEFAULT_SIM_THRESHOLD)
-                                        cur_dec_th = _tpl_state.get("dec_th", DEFAULT_DECISION_THRESHOLD)
                                         dec = fusion.evaluate_fused(
                                             passive_score=eff_passive,
                                             active_passed=True,

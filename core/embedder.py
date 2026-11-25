@@ -2,6 +2,7 @@
 import cv2
 import numpy as np
 import onnxruntime as ort
+from core.mask_utils import align_face_eyes_2pts, apply_synthetic_mask
 
 # 5 toa do moc InsightFace/ArcFace chuan tren khung hinh 112x112:
 # Mat phai, Mat trai, Mui, Khoe mieng phai, Khoe mieng trai
@@ -44,7 +45,7 @@ class ArcFaceEmbedder:
             raise FileNotFoundError(f"[-] Khong tim thay model ArcFace tai: {model_path}")
 
         opts = ort.SessionOptions()
-        opts.intra_op_num_threads = 2
+        opts.intra_op_num_threads = min(4, max(2, os.cpu_count() or 2))
         opts.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_ALL
 
         self.session = ort.InferenceSession(
@@ -80,6 +81,32 @@ class ArcFaceEmbedder:
         embeddings = self.session.run([self.output_name], {self.input_name: blob})[0][0]
 
         # L2 Normalize
+        norm = np.linalg.norm(embeddings)
+        if norm > 0:
+            embeddings = embeddings / norm
+        return embeddings.astype(np.float32)
+
+    def extract_masked(self, frame_bgr: np.ndarray, box: tuple, landmarks: np.ndarray | None = None) -> np.ndarray:
+        """
+        Trich xuat vector 512-d cho che do deo khau trang (Periocular / Upper-Face):
+        - Can chinh chi dua tren 2 diem mat (khong phu thuoc mui/mieng bi che).
+        - Che nua duoi bang nen xam trung tinh de loai bo nhieu mau sac/hoa tiet khau trang.
+        """
+        top, right, bottom, left = box
+
+        if landmarks is not None and len(landmarks) >= 2:
+            aligned_face = align_face_eyes_2pts(frame_bgr, landmarks[:2], output_size=(112, 112))
+        else:
+            crop = frame_bgr[max(0, top):min(frame_bgr.shape[0], bottom),
+                             max(0, left):min(frame_bgr.shape[1], right)]
+            if crop.size == 0:
+                return np.zeros(512, dtype=np.float32)
+            aligned_face = cv2.resize(crop, (112, 112))
+
+        masked_face = apply_synthetic_mask(aligned_face)
+        blob = self.preprocess(masked_face)
+        embeddings = self.session.run([self.output_name], {self.input_name: blob})[0][0]
+
         norm = np.linalg.norm(embeddings)
         if norm > 0:
             embeddings = embeddings / norm

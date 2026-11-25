@@ -4,6 +4,11 @@ import time
 import logging
 from contextlib import contextmanager
 from typing import Generator, Optional
+
+if sys.platform == "win32":
+    # Tat HW Transforms cua Media Foundation de CAP_MSMF mo webcam nhanh (~0.7s thay vi >2.0s)
+    os.environ.setdefault("OPENCV_VIDEOIO_MSMF_ENABLE_HW_TRANSFORMS", "0")
+
 import cv2
 import numpy as np
 
@@ -156,16 +161,18 @@ class LinuxCameraManager:
         t_start = time.time()
 
         try:
-            # Chon backend phu hop: V4L2 tren Linux, DSHOW tren Windows
+            # Chon backend toi uu: MSMF (nhanh) -> fallback DSHOW tren Windows; V4L2 tren Linux
             if sys.platform == "win32":
-                backend = cv2.CAP_DSHOW
+                cap = cv2.VideoCapture(self.device_index, cv2.CAP_MSMF)
+                if not cap.isOpened():
+                    cap.release()
+                    logger.info("[*] CAP_MSMF khong mo duoc, tu dong chuyen sang CAP_DSHOW...")
+                    cap = cv2.VideoCapture(self.device_index, cv2.CAP_DSHOW)
             else:
-                backend = cv2.CAP_V4L2
-
-            cap = cv2.VideoCapture(self.device_index, backend)
-            if not cap.isOpened() and sys.platform != "win32":
-                cap.release()
-                cap = cv2.VideoCapture(self.device_index)
+                cap = cv2.VideoCapture(self.device_index, cv2.CAP_V4L2)
+                if not cap.isOpened():
+                    cap.release()
+                    cap = cv2.VideoCapture(self.device_index)
 
             # Kiem tra neu camera bi chiem dung hoac timeout
             if not cap.isOpened():
@@ -173,13 +180,31 @@ class LinuxCameraManager:
                 logger.warning(f"Camera {self.device_index} khong the mo sau {elapsed:.2f}s (co the dang bi chiem dung).")
                 raise CameraBusyError(f"Camera /dev/video{self.device_index} dang ban hoac bi khoa boi ung dung khac.")
 
-            # Cau hinh do phan giai & toc do khung hinh
-            cap.set(cv2.CAP_PROP_FRAME_WIDTH, self.width)
-            cap.set(cv2.CAP_PROP_FRAME_HEIGHT, self.height)
-            cap.set(cv2.CAP_PROP_FPS, self.fps)
+            # Giam bo dem khung hinh ve 1 de luon doc frame moi nhat, tranh tre hinh
+            cap.set(cv2.CAP_PROP_BUFFERSIZE, 1)
+
+            # Chi set lai do phan giai/FPS khi khac mac dinh de tranh khoi tao lai luong camera
+            cur_w = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
+            cur_h = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
+            if cur_w != self.width or cur_h != self.height:
+                cap.set(cv2.CAP_PROP_FRAME_WIDTH, self.width)
+                cap.set(cv2.CAP_PROP_FRAME_HEIGHT, self.height)
+            if sys.platform != "win32":
+                cap.set(cv2.CAP_PROP_FPS, self.fps)
 
             # Doc thu 1 frame de kiem tra tinh san sang (tranh truong hop isOpened=True nhung khong doc duoc frame)
             ret, test_frame = cap.read()
+            if (not ret or test_frame is None or test_frame.size == 0) and sys.platform == "win32":
+                # Fallback an toan sang CAP_DSHOW neu MSMF khong doc duoc frame dau tien
+                cap.release()
+                logger.warning("[*] CAP_MSMF khong doc duoc frame dau, fallback sang CAP_DSHOW...")
+                cap = cv2.VideoCapture(self.device_index, cv2.CAP_DSHOW)
+                if cap.isOpened():
+                    cap.set(cv2.CAP_PROP_BUFFERSIZE, 1)
+                    cap.set(cv2.CAP_PROP_FRAME_WIDTH, self.width)
+                    cap.set(cv2.CAP_PROP_FRAME_HEIGHT, self.height)
+                    ret, test_frame = cap.read()
+
             if not ret or test_frame is None or test_frame.size == 0:
                 raise CameraBusyError(f"Khong the lay frame tu Camera /dev/video{self.device_index} (V4L2 busy).")
 
