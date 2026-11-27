@@ -34,23 +34,26 @@ def get_fhs_path(sub_path: str, category: str = "data") -> str:
       - 'run'    : /run/faceid (Linux Prod) hoac <BASE_DIR>/data (Dev)
       - 'models' : /usr/share/faceid/models (Linux Prod) hoac <BASE_DIR>/models (Dev)
     """
-    if sys.platform != "win32" and os.path.exists("/etc/faceid"):
-        # Moi truong Linux Production da cai dat FHS
-        fhs_roots = {
-            "config": "/etc/faceid",
-            "data": "/var/lib/faceid",
-            "run": "/run/faceid",
-            "models": "/usr/share/faceid/models"
-        }
-        root = fhs_roots.get(category, "/var/lib/faceid")
-        return os.path.join(root, sub_path)
-
-    # Moi truong Dev local (Windows hoac Linux dev)
     dev_roots = {
         "config": os.path.join(BASE_DIR, "config"),
         "data": os.path.join(BASE_DIR, "data"),
         "run": os.path.join(BASE_DIR, "data"),
         "models": os.path.join(BASE_DIR, "models")
     }
+
+    if sys.platform != "win32" and os.path.exists("/etc/faceid"):
+        # Moi truong Linux Production da cai dat FHS; chi dung thu muc FHS neu thu muc do ton tai,
+        # neu khong thi tu dong fallback ve dev_roots de tranh lech duong dan giua enroll.py va server.py.
+        fhs_roots = {
+            "config": "/etc/faceid",
+            "data": "/var/lib/faceid",
+            "run": "/run/faceid",
+            "models": "/usr/share/faceid/models"
+        }
+        fhs_root = fhs_roots.get(category, "/var/lib/faceid")
+        if os.path.exists(fhs_root):
+            return os.path.join(fhs_root, sub_path)
+
+    # Moi truong Dev local (Windows hoac Linux dev / fallback an toan)
     root = dev_roots.get(category, os.path.join(BASE_DIR, "data"))
     return os.path.join(root, sub_path)

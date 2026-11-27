@@ -1,5 +1,5 @@
 """
-VinFace Authentication - Comprehensive System Health & Conflict Audit
+Baymax Authentication - Comprehensive System Health & Conflict Audit
 Kiem tra toan dien tat ca cac file he thong, su tuong thich giua cac module,
 tinh toan ven du lieu, bao mat va co che phong ve.
 """
@@ -8,7 +8,6 @@ import os
 import sys
 import json
 import time
-import socket
 import numpy as np
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -25,7 +24,7 @@ def report(section: str, passed: bool, detail: str = ""):
         print(f"         {detail}")
 
 print("=================================================================")
-print("   VINFACE AUTHENTICATION - TOÀN DIỆN KIỂM TRA HỆ THỐNG")
+print("   BAYMAX AUTHENTICATION - TOÀN DIỆN KIỂM TRA HỆ THỐNG")
 print("=================================================================\n")
 
 # --- 1. KIỂM TRA CẤU HÌNH & CHÍNH SÁCH BẢO MẬT ---
@@ -154,25 +153,15 @@ except Exception as e:
 
 # --- 7. KIỂM TRA KẾT NỐI TIẾN TRÌNH NỀN QUA SOCKET ---
 try:
-    # 1. status
-    s1 = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-    s1.settimeout(3.0)
-    s1.connect(("127.0.0.1", 9876))
-    s1.sendall(json.dumps({"action": "status"}).encode("utf-8") + b"\n")
-    stat_resp = json.loads(s1.recv(4096).decode("utf-8").strip())
-    s1.close()
-    assert stat_resp.get("status") == "OK", "Daemon status phai la OK"
+    from gui.modern_gui import fast_query_daemon
+    stat_resp = fast_query_daemon("status", timeout=3.0)
+    assert stat_resp.get("status") == "OK", "Daemon status phai la OK (Hay dam bao Daemon dang chay)"
 
-    # 2. reload
-    s2 = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-    s2.settimeout(3.0)
-    s2.connect(("127.0.0.1", 9876))
-    s2.sendall(json.dumps({"action": "reload"}).encode("utf-8") + b"\n")
-    rel_resp = json.loads(s2.recv(4096).decode("utf-8").strip())
-    s2.close()
+    rel_resp = fast_query_daemon("reload", timeout=3.0)
     assert rel_resp.get("status") == "OK", "Daemon reload phai thanh cong"
 
-    report("7. Giao tiếp Socket tiến trình nền", True, f"Socket 127.0.0.1:9876 phản hồi OK (PID: {stat_resp.get('pid')}, reload=OK)")
+    sock_desc = "127.0.0.1:9876" if sys.platform == "win32" else "/run/faceid/faceid.sock"
+    report("7. Giao tiếp Socket tiến trình nền", True, f"Socket {sock_desc} phản hồi OK (PID: {stat_resp.get('pid')}, reload=OK)")
 except Exception as e:
     report("7. Giao tiếp Socket tiến trình nền", False, str(e))
 
@@ -190,7 +179,7 @@ try:
         reg_path = r"SOFTWARE\Microsoft\Windows\CurrentVersion\Authentication\Credential Providers\{5fd3d285-0dd9-4362-8855-e0abaacd4af6}"
         with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, reg_path, 0, winreg.KEY_READ) as k:
             val, _ = winreg.QueryValueEx(k, "")
-            assert "VinFace" in val or "Sample" in val, f"Gia tri Registry la: {val}"
+            assert "Baymax" in val or "Sample" in val, f"Gia tri Registry la: {val}"
         report("8. Tích hợp màn hình khóa (Credential Provider DLL)", True, f"DLL {dll_sz:,} bytes dang hoat dong trong System32 & Registry OK")
     else:
         report("8. Tích hợp màn hình khóa (Linux PAM)", True, "Kiem tra moi truong Linux PAM")
@@ -208,17 +197,8 @@ try:
     events = api.get_audit_events()
     assert isinstance(events, list), "get_audit_events phai tra ve list"
 
-    # Test roundtrip save settings
-    ok = api.save_settings({
-        "security_level": 1,
-        "timeout_sec": 8,
-        "max_failures": 3,
-        "lockout_sec": 45,
-        "unlock_instant": True,
-        "unlock_liveness": False,
-        "logon_instant": False,
-        "logon_liveness": True
-    })
+    # Test roundtrip save settings bang chinh cau hinh hien tai de khong ghi de policy cua nguoi dung
+    ok = api.save_settings(init["config"])
     assert ok == True, "save_settings roundtrip that bai"
     report("9. Backend API ứng dụng quản trị (FaceIDApi)", True, f"Khoi tao du lieu OK, doc {len(events)} nhat ky, hot-reload settings OK")
 except Exception as e:
@@ -227,7 +207,7 @@ except Exception as e:
 # --- 10. KIỂM TRA KHÔNG RÒ RỈ MẬT MÃ TRONG NHẬT KÝ (LOG HYGIENE) ---
 try:
     from core.fhs import get_fhs_path
-    log_file = get_fhs_path("daemon.log", category="data")
+    log_file = get_fhs_path(os.path.join("daemon", "daemon.log"), category="data")
     if os.path.exists(log_file):
         with open(log_file, "r", encoding="utf-8", errors="ignore") as f:
             log_content = f.read()
@@ -248,3 +228,4 @@ if passed_count == total_count:
 else:
     print("[!] CÓ HẠNG MỤC CẦN XỬ LÝ (Xem chi tiết ở trên).")
 print("=================================================================")
+sys.exit(0 if passed_count == total_count else 1)

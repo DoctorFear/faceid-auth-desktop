@@ -691,11 +691,11 @@ HRESULT CSampleCredential::Initialize(CREDENTIAL_PROVIDER_USAGE_SCENARIO cpus,
 
     if (SUCCEEDED(hr))
     {
-        hr = SHStrDupW(L"VinFace Authentication", &_rgFieldStrings[SFI_LABEL]);
+        hr = SHStrDupW(L"Baymax Authentication", &_rgFieldStrings[SFI_LABEL]);
     }
     if (SUCCEEDED(hr))
     {
-        hr = SHStrDupW(L"VinFace Authentication", &_rgFieldStrings[SFI_LARGE_TEXT]);
+        hr = SHStrDupW(L"Baymax Authentication", &_rgFieldStrings[SFI_LARGE_TEXT]);
     }
     if (SUCCEEDED(hr))
     {
@@ -719,7 +719,7 @@ HRESULT CSampleCredential::Initialize(CREDENTIAL_PROVIDER_USAGE_SCENARIO cpus,
     }
     if (SUCCEEDED(hr))
     {
-        hr = SHStrDupW(L"Quét lại khuôn mặt VinFace", &_rgFieldStrings[SFI_LAUNCHWINDOW_LINK]);
+        hr = SHStrDupW(L"Quét lại khuôn mặt Baymax", &_rgFieldStrings[SFI_LAUNCHWINDOW_LINK]);
     }
     if (SUCCEEDED(hr))
     {
@@ -785,7 +785,7 @@ HRESULT CSampleCredential::SetSelected(_Out_ BOOL *pbAutoLogon)
 
     bool isDaemonAlive = IsFaceIDDaemonAliveQuick();
 
-    // Cap nhat trang thai hien/an cua nut CommandLink "Quet lai khuon mat VinFace"
+    // Cap nhat trang thai hien/an cua nut CommandLink "Quet lai khuon mat Baymax"
     // Neu Daemon tat -> an nut di (CPFS_HIDDEN) de nguoi dung khong bam nham
     EnterCriticalSection(&_csLock);
     _rgFieldStatePairs[SFI_LAUNCHWINDOW_LINK].cpfs = isDaemonAlive ? CPFS_DISPLAY_IN_SELECTED_TILE : CPFS_HIDDEN;
@@ -801,7 +801,7 @@ HRESULT CSampleCredential::SetSelected(_Out_ BOOL *pbAutoLogon)
     // Neu dich vu Daemon dang tat -> Hien thong bao moi nhap mat khau
     if (!isDaemonAlive)
     {
-        UpdateStatusText(L"Dịch vụ VinFace đang tắt. Vui lòng nhập mật khẩu mở máy");
+        UpdateStatusText(L"Dịch vụ Baymax đang tắt. Vui lòng nhập mật khẩu mở máy");
         return S_OK;
     }
 
@@ -1081,7 +1081,7 @@ HRESULT CSampleCredential::GetSerialization(_Out_ CREDENTIAL_PROVIDER_GET_SERIAL
         // Kiem tra nhanh neu dich vu Daemon dang tat thi yeu cau nhap mat khau ngay, khong bao dang bat camera
         if (!IsFaceIDDaemonAliveQuick())
         {
-            UpdateStatusText(L"Dịch vụ VinFace đang tắt. Vui lòng nhập mật khẩu mở máy");
+            UpdateStatusText(L"Dịch vụ Baymax đang tắt. Vui lòng nhập mật khẩu mở máy");
             *pcpgsr = CPGSR_NO_CREDENTIAL_NOT_FINISHED;
             return S_OK;
         }

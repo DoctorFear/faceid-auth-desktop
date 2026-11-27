@@ -8,7 +8,6 @@ import sys
 import json
 import time
 import socket
-import base64
 import threading
 import subprocess
 import cv2
@@ -63,7 +62,7 @@ from scripts.enroll import load_all_enrolled_templates, load_all_enrolled_masked
 CONFIG_FILE = get_fhs_path("config.json", category="config")
 POLICY_FILE = get_fhs_path("policy.json", category="config")
 EMB_DIR = get_fhs_path("embeddings", category="data")
-LOG_FILE = get_fhs_path("daemon.log", category="data")
+LOG_FILE = get_fhs_path(os.path.join("daemon", "daemon.log"), category="data")
 DEFAULT_SOCKET_PATH = "/run/faceid/faceid.sock"
 DEFAULT_TCP_PORT = 9876
 
@@ -305,28 +304,12 @@ class FaceIDApi:
             "config": cfg_data
         }
 
-    def toggle_master(self):
-        st = fast_query_daemon("status")
-        running = bool(st.get("pid"))
-        enabled = st.get("enabled", True)
-
-        ctl = os.path.join(BASE_DIR, "scripts", "faceidctl")
-        if running and enabled:
-            subprocess.run([sys.executable, ctl, "stop"], capture_output=True)
-            return {"daemon_running": False, "enabled": False}
-        else:
-            if os.path.exists(CONFIG_FILE):
-                try:
-                    with open(CONFIG_FILE, "r", encoding="utf-8") as f:
-                        c = json.load(f)
-                    c.setdefault("system", {})["enabled"] = True
-                    with open(CONFIG_FILE, "w", encoding="utf-8") as f:
-                        json.dump(c, f, indent=2)
-                except Exception:
-                    pass
-            subprocess.run([sys.executable, ctl, "start"], capture_output=True)
-            time.sleep(0.3)
-            return {"daemon_running": True, "enabled": True}
+    def _get_log_files(self, include_err: bool = False):
+        """Tra ve danh sach file log duy nhat (khong trung lap duong dan tren Windows)."""
+        candidates = [LOG_FILE, os.path.join(BASE_DIR, "data", "daemon", "daemon.log")]
+        if include_err:
+            candidates.append(os.path.join(BASE_DIR, "data", "daemon", "daemon_err.log"))
+        return list(dict.fromkeys(os.path.abspath(p) for p in candidates))
 
     def daemon_ctl(self, action):
         ctl = os.path.join(BASE_DIR, "scripts", "faceidctl")
@@ -376,7 +359,7 @@ class FaceIDApi:
         import datetime
         ts = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S,%f")[:23]
         line = f"{ts} [INFO] [FaceID-GUI] [AUDIT] {text}\n"
-        for lf in (LOG_FILE, os.path.join(BASE_DIR, "data", "daemon.log")):
+        for lf in self._get_log_files():
             try:
                 os.makedirs(os.path.dirname(os.path.abspath(lf)), exist_ok=True)
                 with open(lf, "a", encoding="utf-8") as f:
@@ -419,19 +402,22 @@ class FaceIDApi:
                     l_cfg["decision_threshold"] = dec_thresh
                     l_cfg["sim_threshold"] = sim_thresh
                     l_cfg["active_timeout_sec"] = tout
+
+                def_cfg = cp.setdefault("default", {})
+                def_cfg["decision_threshold"] = dec_thresh
+                def_cfg["sim_threshold"] = sim_thresh
+                def_cfg["active_timeout_sec"] = tout
                 pol.setdefault("rate_limit", {})["max_consecutive_failures"] = max_fail
                 pol.setdefault("rate_limit", {})["lockout_duration_sec"] = float(lockout_sec)
 
                 with open(POLICY_FILE, "w", encoding="utf-8") as f:
                     json.dump(pol, f, indent=2)
 
-            cam_idx = max(0, int(data.get("cam_idx", 0)))
-            if os.path.exists(CONFIG_FILE):
+            if "cam_idx" in data and data.get("cam_idx") is not None and os.path.exists(CONFIG_FILE):
+                cam_idx = max(0, int(data["cam_idx"]))
                 with open(CONFIG_FILE, "r", encoding="utf-8") as f:
                     cfg = json.load(f)
                 cfg.setdefault("camera", {})["device_index"] = cam_idx
-                cfg.setdefault("security", {}).setdefault("rate_limiting", {})["max_consecutive_failures"] = max_fail
-                cfg.setdefault("security", {}).setdefault("rate_limiting", {})["lockout_duration_sec"] = float(lockout_sec)
                 with open(CONFIG_FILE, "w", encoding="utf-8") as f:
                     json.dump(cfg, f, indent=2)
 
@@ -737,7 +723,7 @@ class FaceIDApi:
         current_face = None
         
         # Doc tu daemon.log
-        for lf in (LOG_FILE, os.path.join(BASE_DIR, "data", "daemon.log")):
+        for lf in self._get_log_files():
             if not os.path.exists(lf):
                 continue
             try:
@@ -986,6 +972,22 @@ class FaceIDApi:
                     })
                     continue
 
+                if "MASK_MODE_CHANGED" in line:
+                    m_msk = re.search(r"MASK_MODE_CHANGED:\s*(.*)", line)
+                    msg_msk = m_msk.group(1) if m_msk else "Thay đổi chế độ nhận diện đeo khẩu trang"
+                    events.append({
+                        "time": ts,
+                        "type": "SECURITY",
+                        "category": "system",
+                        "badge": "Khẩu trang",
+                        "badge_color": "sky",
+                        "icon": "fa-solid fa-mask-face",
+                        "title": "Chế độ nhận diện đeo khẩu trang",
+                        "details": msg_msk,
+                        "user": "ADMIN"
+                    })
+                    continue
+
         # Tra ve danh sach su kien dao nguoc (moi nhat len dau), gioi han toi da 100 su kien
         return events[::-1][:100]
 
@@ -1000,7 +1002,7 @@ class FaceIDApi:
                     return r.stdout
             except Exception:
                 pass
-        for lf in (LOG_FILE, os.path.join(BASE_DIR, "data", "daemon.log")):
+        for lf in self._get_log_files():
             if os.path.exists(lf):
                 try:
                     with open(lf, "r", encoding="utf-8", errors="replace") as f:
@@ -1014,7 +1016,7 @@ class FaceIDApi:
     def clear_all_logs(self):
         """Xoa sach file nhat ky he thong."""
         cleared = False
-        for lf in (LOG_FILE, os.path.join(BASE_DIR, "data", "daemon.log"), os.path.join(BASE_DIR, "data", "daemon_err.log")):
+        for lf in self._get_log_files(include_err=True):
             if os.path.exists(lf):
                 try:
                     with open(lf, "w", encoding="utf-8") as f:
@@ -1535,7 +1537,7 @@ def main():
     html_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "web", "index.html")
 
     window = webview.create_window(
-        title="VinFace Authentication - Trung Tâm Quản Trị Hệ Thống",
+        title="Baymax Authentication - Trung Tâm Quản Trị Hệ Thống",
         url=html_path,
         js_api=api,
         width=1120,

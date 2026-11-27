@@ -32,9 +32,10 @@ from core.fhs import get_fhs_path
 from scripts.faceid_pam_client import query_daemon
 
 CONFIG_FILE = get_fhs_path("config.json", category="config")
+POLICY_FILE = get_fhs_path("policy.json", category="config")
 EMB_DIR = get_fhs_path("embeddings", category="data")
-PID_FILE = get_fhs_path("daemon.pid", category="data")
-LOG_FILE = get_fhs_path("daemon.log", category="data")
+PID_FILE = get_fhs_path(os.path.join("daemon", "daemon.pid"), category="data")
+LOG_FILE = get_fhs_path(os.path.join("daemon", "daemon.log"), category="data")
 
 WIN_TASK_NAME = "FaceID_Hybrid_Daemon"
 WIN_RUN_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
@@ -91,7 +92,7 @@ def check_autostart_status():
         try:
             r = subprocess.run(
                 ["systemctl", "is-enabled", "faceid-auth.service"],
-                capture_output=True, text=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000)
+                capture_output=True, text=True
             )
             if r.returncode == 0 and "enabled" in r.stdout:
                 has_sysd = True
@@ -202,14 +203,14 @@ def cmd_start(args):
         print(f"[+] FaceID Daemon DA DANG CHAY san (PID: {pid}) va cong tac FaceID dang [BAT]!")
         return
 
-    # Dam bao bat cong tac enabled trong config.json khi start daemon
-    if os.path.exists(CONFIG_FILE):
+    # Dam bao bat cong tac enabled trong policy.json khi start daemon
+    if os.path.exists(POLICY_FILE):
         try:
-            with open(CONFIG_FILE, "r", encoding="utf-8") as f:
-                cfg = json.load(f)
-            cfg.setdefault("system", {})["enabled"] = True
-            with open(CONFIG_FILE, "w", encoding="utf-8") as f:
-                json.dump(cfg, f, indent=2)
+            with open(POLICY_FILE, "r", encoding="utf-8") as f:
+                pol = json.load(f)
+            pol.setdefault("system", {})["enabled"] = True
+            with open(POLICY_FILE, "w", encoding="utf-8") as f:
+                json.dump(pol, f, indent=2)
         except Exception:
             pass
 
@@ -226,7 +227,7 @@ def cmd_start(args):
         os.makedirs(os.path.dirname(os.path.abspath(LOG_FILE)), exist_ok=True)
         log_out = open(LOG_FILE, "a", encoding="utf-8")
     except (PermissionError, OSError):
-        local_log = os.path.join(BASE_DIR, "data", "daemon.log")
+        local_log = os.path.join(BASE_DIR, "data", "daemon", "daemon.log")
         os.makedirs(os.path.dirname(os.path.abspath(local_log)), exist_ok=True)
         log_out = open(local_log, "a", encoding="utf-8")
 
@@ -310,13 +311,13 @@ def cmd_restart(args):
 
 
 def cmd_on(args):
-    """Bat tinh nang FaceID trong config.json va dong bo ngay voi Daemon neu dang chay."""
-    if os.path.exists(CONFIG_FILE):
-        with open(CONFIG_FILE, "r", encoding="utf-8") as f:
-            cfg = json.load(f)
-        cfg.setdefault("system", {})["enabled"] = True
-        with open(CONFIG_FILE, "w", encoding="utf-8") as f:
-            json.dump(cfg, f, indent=2)
+    """Bat tinh nang FaceID trong policy.json va dong bo ngay voi Daemon neu dang chay."""
+    if os.path.exists(POLICY_FILE):
+        with open(POLICY_FILE, "r", encoding="utf-8") as f:
+            pol = json.load(f)
+        pol.setdefault("system", {})["enabled"] = True
+        with open(POLICY_FILE, "w", encoding="utf-8") as f:
+            json.dump(pol, f, indent=2)
 
         running, info = is_daemon_running()
         if running:
@@ -331,17 +332,17 @@ def cmd_on(args):
         except Exception:
             pass
     else:
-        print(f"[-] Khong tim thay file config: {CONFIG_FILE}")
+        print(f"[-] Khong tim thay file policy: {POLICY_FILE}")
 
 
 def cmd_off(args):
-    """Tat FaceID trong config.json va dong bo ngay voi Daemon (chuyen sang fallback password 100%)."""
-    if os.path.exists(CONFIG_FILE):
-        with open(CONFIG_FILE, "r", encoding="utf-8") as f:
-            cfg = json.load(f)
-        cfg.setdefault("system", {})["enabled"] = False
-        with open(CONFIG_FILE, "w", encoding="utf-8") as f:
-            json.dump(cfg, f, indent=2)
+    """Tat FaceID trong policy.json va dong bo ngay voi Daemon (chuyen sang fallback password 100%)."""
+    if os.path.exists(POLICY_FILE):
+        with open(POLICY_FILE, "r", encoding="utf-8") as f:
+            pol = json.load(f)
+        pol.setdefault("system", {})["enabled"] = False
+        with open(POLICY_FILE, "w", encoding="utf-8") as f:
+            json.dump(pol, f, indent=2)
 
         running, info = is_daemon_running()
         if running:
@@ -356,7 +357,7 @@ def cmd_off(args):
         except Exception:
             pass
     else:
-        print(f"[-] Khong tim thay file config: {CONFIG_FILE}")
+        print(f"[-] Khong tim thay file policy: {POLICY_FILE}")
 
 
 def cmd_status(args):
@@ -365,15 +366,21 @@ def cmd_status(args):
     print(f"  TRANG THAI HE THONG FACEID ({os_name})")
     print("==================================================")
 
-    # 1. Trang thai config
+    # 1. Trang thai config & policy
     enabled = True
     mode = "standalone_test"
     if os.path.exists(CONFIG_FILE):
         try:
             with open(CONFIG_FILE, "r", encoding="utf-8") as f:
                 cfg = json.load(f)
-                enabled = cfg.get("system", {}).get("enabled", True)
                 mode = cfg.get("system", {}).get("mode", "standalone_test")
+        except Exception:
+            pass
+    if os.path.exists(POLICY_FILE):
+        try:
+            with open(POLICY_FILE, "r", encoding="utf-8") as f:
+                pol = json.load(f)
+                enabled = bool(pol.get("system", {}).get("enabled", True))
         except Exception:
             pass
 
@@ -444,9 +451,19 @@ def cmd_remove(args):
         print("[-] Vui long chi dinh username can xoa: faceidctl remove <username>")
         return
     path = os.path.join(EMB_DIR, f"{user}.npy")
+    masked_path = os.path.join(EMB_DIR, "masked", f"{user}.npy")
+    removed = False
     if os.path.exists(path):
         os.remove(path)
-        print(f"[+] Da xoa thanh cong template FaceID cua user '{user}'.")
+        removed = True
+    if os.path.exists(masked_path):
+        try:
+            os.remove(masked_path)
+            removed = True
+        except Exception:
+            pass
+    if removed:
+        print(f"[+] Da xoa thanh cong template FaceID (ca toan mat & khau trang) cua user '{user}'.")
     else:
         print(f"[-] Khong tim thay template cua user '{user}'.")
 
@@ -481,7 +498,7 @@ def cmd_logs(args):
             for line in all_lines[-lines:]:
                 print(line, end="")
         else:
-            print("  • Chua co file data/daemon.log (Daemon dang chay o Terminal rieng).")
+            print("  • Chua co file data/daemon/daemon.log (Daemon dang chay o Terminal rieng).")
         running, res = is_daemon_running()
         print(f"\n  • Trang thai Daemon hien tai: {res}")
 

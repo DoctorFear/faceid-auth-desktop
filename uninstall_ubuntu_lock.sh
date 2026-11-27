@@ -26,10 +26,10 @@ fi
 "$PYTHON_EXE" -c "import sys; sys.path.insert(0, '$SCRIPT_DIR'); from platforms.linux.gdm_hook import remove_gdm_localization; remove_gdm_localization()" 2>/dev/null || true
 rm -f /etc/faceid/pam_installed
 
-echo "[*] Dang dung va go bo systemd service faceid-auth.service..."
-systemctl stop faceid-auth.service 2>/dev/null || true
-systemctl disable faceid-auth.service 2>/dev/null || true
-rm -f /etc/systemd/system/faceid-auth.service
+echo "[*] Dang dung va go bo systemd service faceid-auth.service & faceid.socket..."
+systemctl stop faceid-auth.service faceid.socket 2>/dev/null || true
+systemctl disable faceid-auth.service faceid.socket 2>/dev/null || true
+rm -f /etc/systemd/system/faceid-auth.service /etc/systemd/system/faceid.socket
 systemctl daemon-reload 2>/dev/null || true
 
 "$PYTHON_EXE" "$CTL_SCRIPT" stop 2>/dev/null || true

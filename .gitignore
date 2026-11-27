@@ -2,5 +2,7 @@ venv/
 __pycache__/
 *.pyc
 data/embeddings/*.npy
+data/embeddings/masked/
+data/daemon/
 models/*.onnx
 Windows-classic-samples/

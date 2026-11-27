@@ -1,6 +1,6 @@
 $ErrorActionPreference = "Continue"
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
-$projectRoot = Split-Path -Parent (Split-Path -Parent $here)
+$projectRoot = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $here))
 
 Write-Host "[*] Dang dung FaceID Daemon va go bo Auto-Start..." -ForegroundColor Yellow
 $pythonExe = Join-Path $projectRoot "venv\Scripts\python.exe"

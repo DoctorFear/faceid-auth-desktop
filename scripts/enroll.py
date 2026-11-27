@@ -31,7 +31,8 @@ DEFAULT_EMBEDDINGS_DIR = os.environ.get(
     "FACEID_EMBEDDINGS_DIR", os.path.join(BASE_DIR, "data", "embeddings")
 )
 WINDOW = "FaceID Auto Enrollment (Hands-Free)"
-USERNAME_RE = re.compile(r"[a-zA-Z_][a-zA-Z0-9_-]{0,31}")
+# Cho phep chu cai (ho tro Unicode/tieng Viet), chu so, gach duoi, gach ngang va khoang trang giua ten; chan tuyet doi path traversal (/, \, ..)
+USERNAME_RE = re.compile(r"[^\W\d_](?:[^\W_]|[0-9 _-]){0,31}", re.UNICODE)
 
 
 @dataclass(frozen=True)
@@ -281,18 +282,37 @@ def open_camera(cfg: Config) -> cv2.VideoCapture:
         cap.read()
     return cap
 
-# Ham ve text Unicode tieng Viet co dau sac net bang PIL voi Font Segoe UI (Font chuan hien dai cua Windows)
+# Ham ve text Unicode tieng Viet co dau sac net bang PIL (Windows: Segoe UI, Ubuntu: DejaVuSans/NotoSans)
 _FONT_CACHE = {}
 def get_font(size: int = 18, bold: bool = False):
     font_key = (size, bold)
     if font_key not in _FONT_CACHE:
-        font_path = "C:\\Windows\\Fonts\\segoeuib.ttf" if bold else "C:\\Windows\\Fonts\\segoeui.ttf"
-        if not os.path.exists(font_path):
-            font_path = "C:\\Windows\\Fonts\\arial.ttf"
-        try:
-            _FONT_CACHE[font_key] = ImageFont.truetype(font_path, size)
-        except Exception:
-            _FONT_CACHE[font_key] = ImageFont.load_default()
+        candidates = (
+            [
+                "C:\\Windows\\Fonts\\segoeuib.ttf",
+                "C:\\Windows\\Fonts\\arialbd.ttf",
+                "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+                "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
+                "/usr/share/fonts/truetype/noto/NotoSans-Bold.ttf",
+            ]
+            if bold
+            else [
+                "C:\\Windows\\Fonts\\segoeui.ttf",
+                "C:\\Windows\\Fonts\\arial.ttf",
+                "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+                "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
+                "/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf",
+            ]
+        )
+        font_obj = None
+        for fp in candidates:
+            if os.path.exists(fp):
+                try:
+                    font_obj = ImageFont.truetype(fp, size)
+                    break
+                except Exception:
+                    continue
+        _FONT_CACHE[font_key] = font_obj if font_obj is not None else ImageFont.load_default()
     return _FONT_CACHE[font_key]
 
 def draw_vn_text(img: np.ndarray, text: str, pos: tuple[int, int],
@@ -582,8 +602,8 @@ def capture_encodings(
             h, w = frame.shape[:2]
             raw_detections = detector.detect(frame)
             
-            # 1. Loc khuon mat rac o qua xa (chieu rong hoac cao < 70px)
-            detections = [d for d in raw_detections if (d[0][2] - d[0][0]) >= 70 and (d[0][1] - d[0][3]) >= 70]
+            # 1. Loc khuon mat rac o qua xa (chieu rong hoac cao < cfg.min_face_px)
+            detections = [d for d in raw_detections if (d[0][2] - d[0][0]) >= cfg.min_face_px and (d[0][1] - d[0][3]) >= cfg.min_face_px]
             n_faces = len(detections)
 
             percent, in_range = 0, False
@@ -765,7 +785,7 @@ def main() -> int:
     # RANG BUOC CHONG TRUNG LAP: Kiem tra voi cac khuon mat da co trong he thong
     all_existing = load_all_enrolled_templates(args.data_dir)
     probe_emb = encodings[0]  # Goc nhin thang chinh dien (Baseline)
-    embedder = ArcFaceEmbedder()
+    probe_norm = probe_emb / (np.linalg.norm(probe_emb) + 1e-9)
 
     matched_existing_user = None
     highest_sim = 0.0
@@ -774,7 +794,7 @@ def main() -> int:
         if ex_user.lower() == username.lower():
             continue  # Cung mot ten thi cho phep cap nhat (ghi de)
         
-        sims = [float(1.0 - embedder.compute_distance(probe_emb, t)) for t in ex_templates]
+        sims = [float(np.dot(probe_norm, t / (np.linalg.norm(t) + 1e-9))) for t in ex_templates]
         max_sim = max(sims) if sims else 0.0
         if max_sim > highest_sim:
             highest_sim = max_sim

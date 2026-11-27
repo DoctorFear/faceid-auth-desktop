@@ -20,9 +20,9 @@ from core.server import FaceIDDaemon, DEFAULT_SOCKET_PATH
 def main():
     parser = argparse.ArgumentParser(description="FaceID Hybrid Authentication Daemon")
     parser.add_argument("--socket", type=str, default=DEFAULT_SOCKET_PATH, help="Duong dan Unix Domain Socket")
-    parser.add_argument("--timeout", type=float, default=6.0, help="Thoi gian xac thuc toi da moi phien (giay)")
-    parser.add_argument("--max-failures", type=int, default=3, help="So lan fail toi da truoc khi lockout")
-    parser.add_argument("--lockout-sec", type=float, default=45.0, help="Thoi gian khoa tam thoi (giay)")
+    parser.add_argument("--timeout", type=float, default=None, help="Thoi gian xac thuc toi da moi phien (mac dinh lay tu config.json)")
+    parser.add_argument("--max-failures", type=int, default=None, help="So lan fail toi da truoc khi lockout (mac dinh lay tu config.json)")
+    parser.add_argument("--lockout-sec", type=float, default=None, help="Thoi gian khoa tam thoi (mac dinh lay tu config.json)")
     args = parser.parse_args()
 
     daemon = FaceIDDaemon(

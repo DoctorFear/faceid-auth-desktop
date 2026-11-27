@@ -160,7 +160,7 @@ class FaceQualityAssessor:
         if y2 <= y1 or x2 <= x1:
             return QualityMetrics(
                 passed=False, is_live_fft=False, sharpness=0.0,
-                brightness=0.0, moiré_score=0.0, yaw=0.0, pitch=0.0, roll=0.0,
+                brightness=0.0, moire_score=0.0, yaw=0.0, pitch=0.0, roll=0.0,
                 reason="Vung mat khong hop le"
             )
 
@@ -170,7 +170,7 @@ class FaceQualityAssessor:
         sharpness = self.calculate_sharpness(gray_roi)
         brightness = self.calculate_brightness(gray_roi)
         moire_score = self.detect_moire_fft(gray_roi)
-        yaw, pitch, roll = self.estimate_pose(landmarks, w, h, yaw_sign=-1)
+        yaw, pitch, roll = self.estimate_pose(landmarks, w, h, yaw_sign=POSE_YAW_SIGN)
 
         # 1. Kiem tra van Moire (Adaptive Spectral Peak Detection)
         # FFT Moire dong vai tro soft-indicator ho tro MiniFASNet, KHONG dung lam Hard-Reject doc lap

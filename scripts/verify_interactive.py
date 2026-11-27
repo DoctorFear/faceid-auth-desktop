@@ -22,6 +22,7 @@ from core.anti_spoof import MiniFASNetDetector
 from core.embedder import ArcFaceEmbedder
 from core.liveness import ChallengeResponseDetector, ActionType
 from core.fusion import MultiModalFusionEngine
+from core.fhs import get_fhs_path
 from core.constants import (
     DEFAULT_CHALLENGE_TIMEOUT_SEC,
     PAD_REAL_THRESHOLD,
@@ -35,7 +36,7 @@ from core.constants import (
     TOP2_TEMPLATE_WEIGHT,
 )
 
-EMB_DIR = os.path.join(BASE_DIR, "data", "embeddings")
+EMB_DIR = get_fhs_path("embeddings", category="data")
 
 
 def consolidate_templates_to_k_prototypes(vectors: np.ndarray, k: int = 5) -> np.ndarray:
@@ -127,6 +128,7 @@ def main():
 
     print(f"[*] Che do xac minh 1:1 cho user: '{target_user}' ({len(user_templates)} vectors)")
 
+    cap = None
     try:
         cam_backend = cv2.CAP_DSHOW if sys.platform == "win32" else cv2.CAP_V4L2
         cap = cv2.VideoCapture(0, cam_backend)
@@ -178,6 +180,8 @@ def main():
             }
             latencies = {}
 
+            detail_text = ""
+
             # Kiem tra het han cua cua so Active Liveness (Session Validity Window)
             if active_success and not authenticated:
                 if time.time() - active_success_time > ACTIVE_WINDOW_SEC:
@@ -186,7 +190,7 @@ def main():
                     consecutive_rejects = 0
                     last_face_box = None
                     current_action = challenge.reset_challenge()
-                    detail_text = "Het thoi gian hop le (Timeout 1.2s)! Reset thu thach."
+                    detail_text = f"Het thoi gian hop le (Timeout {ACTIVE_WINDOW_SEC:.1f}s)! Reset thu thach."
 
             # 1. DETECTOR
             t0 = time.time()
@@ -202,7 +206,6 @@ def main():
             else:
                 status_text = f"[{target_user}] THU THACH: {current_action.value}"
 
-            detail_text = ""
             box_color = (0, 200, 255)
             box_mirrored = None
             fingertips_draw = []
@@ -416,7 +419,8 @@ def main():
         print("\n[-] Xay ra loi:")
         traceback.print_exc()
     finally:
-        cap.release()
+        if cap is not None:
+            cap.release()
         cv2.destroyAllWindows()
         print("\n[*] Da giai phong webcam va dung tien trinh.")
 

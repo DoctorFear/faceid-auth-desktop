@@ -2,7 +2,7 @@ $ErrorActionPreference = "Stop"
 $devkitBin = Join-Path $env:LOCALAPPDATA "Programs\w64devkit\bin"
 $env:Path = "$devkitBin;$env:Path"
 
-Set-Location "C:\Users\ADMIN\faceid-auth-desktop\platforms\windows\credential_provider"
+Set-Location $PSScriptRoot
 
 Write-Host "[*] Compiling resources.rc..." -ForegroundColor Cyan
 & "$devkitBin\windres.exe" resources.rc -o resources.o

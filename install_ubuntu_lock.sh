@@ -25,9 +25,9 @@ echo "=========================================================="
 # 0. Dung daemon user cu (neu co) de systemd quan ly tu luc boot man hinh Login
 "$PYTHON_EXE" "$CTL_SCRIPT" stop 2>/dev/null || true
 
-# Dam bao quyen doc/ghi cho thu muc du an de ca root (GDM Login) va user deu truy cap duoc
+# Dam bao quyen truy cap an toan cho thu muc du an (khong mo world-writable 777)
 chmod o+rx "$(dirname "$(dirname "$SCRIPT_DIR")")" "$(dirname "$SCRIPT_DIR")" "$SCRIPT_DIR" 2>/dev/null || true
-chmod -R a+rwX "$SCRIPT_DIR/data" "$SCRIPT_DIR/config" 2>/dev/null || true
+chmod -R u+rwX,g+rwX,o+rX "$SCRIPT_DIR/data" "$SCRIPT_DIR/config" 2>/dev/null || true
 
 # 1. Tich hop PAM module vao /etc/pam.d/common-auth (truoc pam_unix.so va truoc pam_deny.so)
 PAM_FILE="/etc/pam.d/common-auth"
@@ -43,12 +43,19 @@ if [ -f "$PAM_FILE" ]; then
     echo "[1/3] Da tich hop FaceID PAM vao $PAM_FILE (Login Screen, Lock Screen, sudo, polkit)."
 fi
 
-mkdir -p /etc/faceid /run/faceid
-chmod 777 /run/faceid
+mkdir -p /etc/faceid /run/faceid /usr/share/faceid
+chmod 755 /etc/faceid /run/faceid /usr/share/faceid
 ln -sf "$SCRIPT_DIR/config/config.json" /etc/faceid/config.json
 ln -sf "$SCRIPT_DIR/config/policy.json" /etc/faceid/policy.json
+ln -sf "$SCRIPT_DIR/config/fusion_model.json" /etc/faceid/fusion_model.json
+if [ ! -e /var/lib/faceid ]; then
+    ln -s "$SCRIPT_DIR/data" /var/lib/faceid
+fi
+if [ ! -e /usr/share/faceid/models ]; then
+    ln -s "$SCRIPT_DIR/models" /usr/share/faceid/models
+fi
 
-# 2. Tao va kich hoat systemd service chay ngay tu luc Boot (truoc man hinh Login GDM)
+# 2. Tao va kich hoat systemd service (co Systemd Security Hardening) chay ngay tu luc Boot
 SERVICE_FILE="/etc/systemd/system/faceid-auth.service"
 cat > "$SERVICE_FILE" <<EOF
 [Unit]
@@ -59,10 +66,30 @@ Before=display-manager.service gdm.service
 [Service]
 Type=simple
 User=root
+Group=video
 WorkingDirectory=$SCRIPT_DIR
 ExecStart=$PYTHON_EXE $DAEMON_SCRIPT
 Restart=on-failure
 RestartSec=2
+StandardOutput=journal
+StandardError=journal
+
+# Systemd Security Hardening
+ProtectSystem=strict
+PrivateTmp=true
+RuntimeDirectory=faceid
+RuntimeDirectoryMode=0755
+ReadWritePaths=/run/faceid /etc/faceid /var/lib/faceid $SCRIPT_DIR/data $SCRIPT_DIR/config /usr/share/locale
+NoNewPrivileges=true
+PrivateDevices=false
+DeviceAllow=/dev/video* rw
+DevicePolicy=closed
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictRealtime=true
+RestrictSUIDSGID=true
+LockPersonality=true
 
 [Install]
 WantedBy=multi-user.target

@@ -122,26 +122,30 @@ class FaceIDDaemon:
         sec_cfg = self.config.get("security", {})
         cam_cfg = self.config.get("camera", {})
 
-        self.enabled = sys_cfg.get("enabled", True)
+        self.enabled = True
         self.allow_masked_face = DEFAULT_ALLOW_MASKED_FACE
         self.mode = sys_cfg.get("mode", "standalone_test")
         self.debug = sys_cfg.get("debug", True)
         self.socket_path = socket_path or sys_cfg.get("socket_path", DEFAULT_SOCKET_PATH)
         self.windows_port = sys_cfg.get("windows_port", 9876)
-        self.verify_timeout_sec = verify_timeout_sec if verify_timeout_sec is not None else sys_cfg.get("verify_timeout_sec", DEFAULT_VERIFY_TIMEOUT_SEC)
-        self.pid_file = get_fhs_path("daemon.pid", category="data")
+        self.verify_timeout_sec = verify_timeout_sec if verify_timeout_sec is not None else DEFAULT_VERIFY_TIMEOUT_SEC
+        self.pid_file = get_fhs_path(os.path.join("daemon", "daemon.pid"), category="data")
 
-        # Doc Contextual Policy & allow_masked_face ngay luc khoi dong
-        self.policy = self._load_policy()
+        # Doc toan bo chinh sach dong (enabled, allow_masked_face, contextual_policies, rate_limit) tu policy.json
+        self.policy = {}
+        rl_pol = {}
         try:
             policy_file = get_fhs_path("policy.json", category="config")
             if os.path.exists(policy_file):
                 with open(policy_file, "r", encoding="utf-8") as pf:
-                    self.allow_masked_face = bool(
-                        json.load(pf).get("system", {}).get("allow_masked_face", DEFAULT_ALLOW_MASKED_FACE)
-                    )
-        except Exception:
-            pass
+                    full_pol = json.load(pf)
+                pol_sys = full_pol.get("system", {})
+                self.enabled = bool(pol_sys.get("enabled", True))
+                self.allow_masked_face = bool(pol_sys.get("allow_masked_face", DEFAULT_ALLOW_MASKED_FACE))
+                self.policy = full_pol.get("contextual_policies", {})
+                rl_pol = full_pol.get("rate_limit", {})
+        except Exception as e:
+            logger.warning(f"[-] Khong the doc policy.json luc khoi dong: {e}")
 
         # In Banner Khoi Dong
         self._print_startup_banner()
@@ -150,15 +154,15 @@ class FaceIDDaemon:
         if sec_cfg.get("verify_model_sha256", True):
             self._verify_models_integrity(sec_cfg.get("model_hashes", {}))
 
-        # Khoi tao Rate Limiter
-        rl_cfg = sec_cfg.get("rate_limiting", {})
-        effective_max_failures = max_failures if max_failures is not None else rl_cfg.get("max_consecutive_failures", DEFAULT_MAX_FAILURES)
-        effective_lockout = lockout_duration_sec if lockout_duration_sec is not None else rl_cfg.get("lockout_duration_sec", DEFAULT_LOCKOUT_SEC)
+        # Khoi tao Rate Limiter (rate_limit tu policy.json; flood limit tu config.json)
+        effective_max_failures = max_failures if max_failures is not None else int(rl_pol.get("max_consecutive_failures", DEFAULT_MAX_FAILURES))
+        effective_lockout = lockout_duration_sec if lockout_duration_sec is not None else float(rl_pol.get("lockout_duration_sec", DEFAULT_LOCKOUT_SEC))
+        flood_limit = int(sec_cfg.get("flood_max_requests_per_sec", sec_cfg.get("rate_limiting", {}).get("flood_max_requests_per_sec", 5)))
 
         self.rate_limiter = RateLimiter(
             max_failures=effective_max_failures,
             lockout_duration_sec=effective_lockout,
-            max_requests_per_window=rl_cfg.get("flood_max_requests_per_sec", 5)
+            max_requests_per_window=flood_limit
         )
 
         # Khoi tao Camera Manager
@@ -291,7 +295,6 @@ class FaceIDDaemon:
                         self.config = json.load(f)
                     self._cfg_mtime_ns = cfg_mtime
                     sys_cfg = self.config.get("system", {})
-                    self.enabled = sys_cfg.get("enabled", True)
                     self.mode = sys_cfg.get("mode", "standalone_test")
 
                     # Hot-reload camera device_index
@@ -312,9 +315,11 @@ class FaceIDDaemon:
                         full_pol = json.load(pf)
                     self._pol_mtime_ns = pol_mtime
                     self.policy = full_pol.get("contextual_policies", {})
+                    pol_sys = full_pol.get("system", {})
+                    self.enabled = bool(pol_sys.get("enabled", True))
                     prev_masked = self.allow_masked_face
                     self.allow_masked_face = bool(
-                        full_pol.get("system", {}).get("allow_masked_face", DEFAULT_ALLOW_MASKED_FACE)
+                        pol_sys.get("allow_masked_face", DEFAULT_ALLOW_MASKED_FACE)
                     )
                     if self.allow_masked_face and not prev_masked:
                         threading.Thread(target=warmup_face_mesh, daemon=True).start()
@@ -332,7 +337,7 @@ class FaceIDDaemon:
                 pass
 
     def _save_enabled_state(self, enabled_state: bool):
-        """Luu trang thai enabled vao config.json va cap nhat ngay trong RAM."""
+        """Luu trang thai enabled duy nhat vao policy.json va cap nhat ngay trong RAM."""
         self.enabled = enabled_state
         if sys.platform != "win32":
             try:
@@ -340,15 +345,17 @@ class FaceIDDaemon:
                 sync_gdm_localization(enabled_state)
             except Exception:
                 pass
-        if os.path.exists(self.cfg_file):
+        policy_file = get_fhs_path("policy.json", category="config")
+        if os.path.exists(policy_file):
             try:
-                with open(self.cfg_file, "r", encoding="utf-8") as f:
-                    cfg = json.load(f)
-                cfg.setdefault("system", {})["enabled"] = enabled_state
-                with open(self.cfg_file, "w", encoding="utf-8") as f:
-                    json.dump(cfg, f, indent=2)
+                with open(policy_file, "r", encoding="utf-8") as pf:
+                    pol = json.load(pf)
+                pol.setdefault("system", {})["enabled"] = enabled_state
+                with open(policy_file, "w", encoding="utf-8") as pf:
+                    json.dump(pol, pf, indent=2)
+                self._pol_mtime_ns = os.stat(policy_file).st_mtime_ns
             except Exception as e:
-                logger.warning(f"[-] Khong the luu trang thai enabled vao {self.cfg_file}: {e}")
+                logger.warning(f"[-] Khong the luu trang thai enabled vao {policy_file}: {e}")
 
     def _load_policy(self) -> dict:
         """Nap file policy theo ngu canh dich vu (sudo, screensaver, gdm, windows-unlock...)."""
@@ -641,7 +648,8 @@ class FaceIDDaemon:
                     }
                 else:
                     new_status = self.rate_limiter.record_failure(user)
-                    logger.warning(f"[AUDIT] AUTH_FAILED user='{user}' svc='{service}' (Con lai {3 - new_status.consecutive_failures} lan)")
+                    rem_tries = max(0, self.rate_limiter.max_failures - new_status.consecutive_failures)
+                    logger.warning(f"[AUDIT] AUTH_FAILED user='{user}' svc='{service}' (Con lai {rem_tries} lan)")
                     # Client chi nhan FAILED, khong ro ri chi tiet ky thuat ra ben ngoai
                     return {
                         "status": "FAILED",

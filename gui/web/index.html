@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>VinFace Authentication - Trung Tâm Quản Trị Hệ Thống</title>
+  <title>Baymax Authentication - Trung Tâm Quản Trị Hệ Thống</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <style>
@@ -64,7 +64,7 @@
       </div>
       <div>
         <h1 class="text-base font-black text-slate-900 tracking-tight flex items-center gap-2">
-          VINFACE AUTHENTICATION <span class="text-[10px] tracking-wider uppercase font-black px-2 py-0.5 rounded-full bg-gradient-to-r from-sky-500 to-blue-600 text-white shadow-xs">PRO EDITION</span>
+          BAYMAX AUTHENTICATION <span class="text-[10px] tracking-wider uppercase font-black px-2 py-0.5 rounded-full bg-gradient-to-r from-sky-500 to-blue-600 text-white shadow-xs">PRO EDITION</span>
         </h1>
         <p class="text-xs text-sky-700 font-semibold">Hệ Thống Xác Thực Sinh Trắc Học Khuôn Mặt</p>
       </div>
@@ -665,53 +665,7 @@
       if (tabId === 'tab-logs') loadDaemonLogs();
     }
 
-    function onStyleChanged() {
-      if (!document.getElementById('chk_unlock_liveness')) return;
-      const uInstant = document.getElementById('unlock_instant').checked;
-      const chkU = document.getElementById('chk_unlock_liveness');
-      if (uInstant) {
-        chkU.checked = false;
-        chkU.disabled = true;
-        document.getElementById('lbl_unlock_liveness').classList.add('opacity-40');
-      } else {
-        chkU.disabled = false;
-        document.getElementById('lbl_unlock_liveness').classList.remove('opacity-40');
-      }
-
-      const lInstant = document.getElementById('logon_instant').checked;
-      const chkL = document.getElementById('chk_logon_liveness');
-      if (lInstant) {
-        chkL.checked = false;
-        chkL.disabled = true;
-        document.getElementById('lbl_logon_liveness').classList.add('opacity-40');
-      } else {
-        chkL.disabled = false;
-        document.getElementById('lbl_logon_liveness').classList.remove('opacity-40');
-      }
-    }
-
-    function togglePasswordVisibility() {
-      const input = document.getElementById('inputFallbackPassword');
-      const icon = document.getElementById('eyeIcon');
-      if (input.type === 'password') {
-        input.type = 'text';
-        icon.classList.remove('fa-eye');
-        icon.classList.add('fa-eye-slash');
-      } else {
-        input.type = 'password';
-        icon.classList.remove('fa-eye-slash');
-        icon.classList.add('fa-eye');
-      }
-    }
-
     // Giao tiếp với Python backend qua window.pywebview.api
-    async function toggleMasterFaceID() {
-      if (window.pywebview) {
-        const res = await window.pywebview.api.toggle_master();
-        updateUIState(res);
-      }
-    }
-
     async function daemonAction(act) {
       if (window.pywebview) {
         if (act === 'start') {
@@ -786,7 +740,6 @@
         logon_liveness: document.getElementById('logon_enter').checked,
         unlock_instant: document.getElementById('unlock_instant').checked,
         logon_instant: document.getElementById('logon_instant').checked,
-        camera_idx: 0,
         security_level: parseInt(document.getElementById('selSecurityLevel').value),
         timeout_sec: parseInt(document.getElementById('numTimeout').value),
         max_failures: parseInt(document.getElementById('numMaxFailures').value || 3),
@@ -799,7 +752,7 @@
           badge.innerHTML = '<i class="fa-solid fa-check text-emerald-600"></i> Đã tự động lưu!';
           badge.className = "text-xs font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-200 transition-all";
           setTimeout(() => {
-            badge.innerHTML = '<i class="fa-solid fa-bolt text-amber-500"></i> Tự động lưu (Hot-Reload)';
+            badge.innerHTML = '<i class="fa-solid fa-bolt text-amber-500"></i> Tự động lưu cấu hình';
             badge.className = "text-xs font-bold text-sky-700 bg-sky-50 px-2.5 py-1 rounded-full border border-sky-200 transition-all";
           }, 1500);
         } else if (!silent) {
@@ -858,7 +811,6 @@
         const users = await window.pywebview.api.get_users();
         cachedUserList = users || [];
         const tbody = document.getElementById('userTableBody');
-        const selTarget = document.getElementById('selCamTargetUser');
         const countBadge = document.getElementById('userCountBadge');
         
         if (countBadge) {
@@ -871,9 +823,6 @@
         }
 
         tbody.innerHTML = '';
-        if (selTarget) {
-          selTarget.innerHTML = '<option value="ALL">Tất cả khuôn mặt đã lưu</option>';
-        }
 
         if (users.length === 0) {
           tbody.innerHTML = `
@@ -900,9 +849,6 @@
               </td>
             </tr>
           `;
-          if (selTarget) {
-            selTarget.innerHTML += `<option value="${u.name}">Đích danh: ${u.name}</option>`;
-          }
         });
       }
     }
@@ -1210,11 +1156,7 @@
       const btnInt = document.getElementById('btnModeInteractive');
       const colView = document.getElementById('camViewportCol');
       const pnlTel = document.getElementById('camTelemetryPanel');
-      const btnReset = document.getElementById('btnResetChallenge');
-      const boxGuidance = document.getElementById('boxChallengeGuidance');
       const pnlTitle = document.getElementById('pnlHeaderTitle');
-      const pnlIcon = document.getElementById('pnlHeaderIcon');
-      const badgeActive = document.getElementById('badgeActiveMode');
 
       // Giữ bố cục song song: 1 bên Webcam (2 phần), 1 bên Thông tin (1 phần)
       colView.className = "vibrant-card rounded-2xl p-5 lg:col-span-6 flex flex-col justify-between space-y-4";
@@ -1238,13 +1180,6 @@
 
       if (window.pywebview && window.pywebview.api.set_cam_view_mode) {
         await window.pywebview.api.set_cam_view_mode(mode);
-      }
-    }
-
-    async function onCamTargetUserChanged() {
-      const u = document.getElementById('selCamTargetUser').value;
-      if (window.pywebview && window.pywebview.api.set_target_user) {
-        await window.pywebview.api.set_target_user(u);
       }
     }
 
@@ -1376,20 +1311,6 @@
         const fused = Math.round(metrics.fused_conf * 100);
         document.getElementById('txtFusedPct').innerText = fused + "%";
         document.getElementById('barFused').style.width = fused + "%";
-
-        // Cập nhật thẻ Hướng Dẫn Diễn Tập (Active Liveness Hint)
-        const txtHint = document.getElementById('txtLiveChallengeHint');
-        const badgeStep = document.getElementById('badgeLivenessStep');
-        if (txtHint && metrics.challenge_hint) {
-          txtHint.innerText = metrics.challenge_hint;
-          if (metrics.active_success) {
-            badgeStep.className = "font-bold text-[11px] text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded-md";
-            badgeStep.innerText = "Đã đạt Liveness";
-          } else {
-            badgeStep.className = "font-bold text-[11px] text-amber-800 bg-amber-100 px-2 py-0.5 rounded-md";
-            badgeStep.innerText = "Đang thử thách";
-          }
-        }
 
         const box = document.getElementById('telDecisionBox');
         if (metrics.decision === 'GENUINE') {
@@ -1533,7 +1454,6 @@
     });
 
     window.addEventListener('pywebviewready', async () => {
-      onStyleChanged();
       if (window.pywebview) {
         const init = await window.pywebview.api.get_initial_data();
         if (init) {
@@ -1558,7 +1478,6 @@
               chkMask.checked = !!init.config.allow_masked_face;
               updateMaskedModeStyle(chkMask.checked);
             }
-            onStyleChanged();
           }
         }
       }

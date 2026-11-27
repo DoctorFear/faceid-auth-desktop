@@ -8,7 +8,7 @@ if %errorLevel% neq 0 (
     exit /b
 )
 
-powershell -NoProfile -ExecutionPolicy Bypass -File "C:\Users\ADMIN\faceid-auth-desktop\platforms\windows\credential_provider\unregister_win_credential_provider.ps1"
+powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0platforms\windows\credential_provider\unregister_win_credential_provider.ps1"
 schtasks /Delete /TN "FaceIDHybridDaemon" /F >nul 2>&1
 schtasks /Delete /TN "FaceID_Hybrid_Daemon" /F >nul 2>&1
 reg delete "HKLM\SOFTWARE\FaceIDHybrid" /f >nul 2>&1

@@ -61,7 +61,7 @@ def get_pam_environment():
     return user, service
 
 
-def _connect_daemon_socket(timeout: float = 12.0) -> socket.socket:
+def _connect_daemon_socket(timeout: float = 20.0) -> socket.socket:
     if hasattr(socket, "AF_UNIX") and sys.platform != "win32":
         for sock_path in (DEFAULT_SOCKET_PATH, "/tmp/faceid.sock"):
             if os.path.exists(sock_path):
@@ -91,7 +91,7 @@ def query_daemon(user: str, service: str = "sudo", action: str = "auth") -> dict
             print(init_msg, flush=True)
             printed_messages.add(init_msg)
 
-        s = _connect_daemon_socket(timeout=12.0)
+        s = _connect_daemon_socket(timeout=20.0)
         req = {"action": action, "user": user, "service": service}
         s.sendall((json.dumps(req) + "\n").encode("utf-8"))
 
@@ -139,7 +139,7 @@ def main():
             uid_str = os.environ.get("PAM_UID", "1000")
             dbus_addr = f"unix:path=/run/user/{uid_str}/bus"
             subprocess.Popen([
-                "notify-send", "-a", "VinFace", "-i", "security-high",
+                "notify-send", "-a", "Baymax", "-i", "security-high",
                 f"Xác thực thành công ({matched_user})",
                 "Đã mở khóa máy tính an toàn."
             ], env=dict(os.environ, DBUS_SESSION_BUS_ADDRESS=dbus_addr), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)

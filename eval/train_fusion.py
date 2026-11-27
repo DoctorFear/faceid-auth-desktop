@@ -1,4 +1,3 @@
-import argparse
 import json
 import os
 import sys
@@ -12,17 +11,18 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.model_selection import StratifiedKFold
 from sklearn.metrics import (
     accuracy_score, precision_score, recall_score, f1_score,
-    roc_curve, auc, confusion_matrix
+    roc_curve, auc
 )
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if BASE_DIR not in sys.path:
     sys.path.append(BASE_DIR)
 
+from core.constants import DEFAULT_DECISION_THRESHOLD
+
 CONFIG_DIR = os.path.join(BASE_DIR, "config")
 OUTPUT_MODEL_JSON = os.path.join(CONFIG_DIR, "fusion_model.json")
 OUTPUT_ROC_PNG = os.path.join(BASE_DIR, "eval", "roc_curve.png")
-COHORT_PATH = os.path.join(BASE_DIR, "data", "cohort_lfw.npy")
 
 
 def generate_benchmark_fusion_data(n_samples: int = 2500, seed: int = 42):
@@ -186,7 +186,7 @@ def train_and_evaluate(n_splits: int = 5):
 
     # 1. Luu file JSON config
     os.makedirs(CONFIG_DIR, exist_ok=True)
-    decision_threshold = 0.65  # Nguong thuc te de giu FAR thap (Zero-tolerance cho Imposter)
+    decision_threshold = DEFAULT_DECISION_THRESHOLD  # Dong bo voi core/constants.py (0.68)
     model_data = {
         "weights": [round(w, 4) for w in weights],
         "intercept": round(intercept, 4),
