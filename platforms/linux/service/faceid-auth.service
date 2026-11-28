@@ -33,7 +33,7 @@ NoNewPrivileges=true
 CapabilityBoundingSet=CAP_DAC_READ_SEARCH
 AmbientCapabilities=
 PrivateDevices=false
-DeviceAllow=/dev/video* rw
+DeviceAllow=char-video4linux rw
 DevicePolicy=closed
 
 # 3. Cach ly nhan he dieu hanh (Kernel & Network Hardening)

@@ -105,11 +105,16 @@ def query_daemon(user: str, service: str = "sudo", action: str = "auth") -> dict
     """Ket noi toi Daemon va lang nghe ca su kien huong dan liveness theo thoi gian thuc."""
     s = None
     printed_messages = set()
+    printed_list = []
+    first_msg_time = None
+    is_gdm = service in ("gdm-password", "gnome-screensaver")
     try:
-        if action == "auth":
+        if action == "auth" and not is_gdm:
             init_msg = "Đang khởi động camera quét khuôn mặt..."
             print(init_msg, flush=True)
             printed_messages.add(init_msg)
+            printed_list.append(init_msg)
+            first_msg_time = time.time()
 
         retry_sec = 3.0 if action == "auth" else 0.0
         s = _connect_daemon_socket(timeout=20.0, retry_window_sec=retry_sec)
@@ -127,14 +132,19 @@ def query_daemon(user: str, service: str = "sudo", action: str = "auth") -> dict
                 msg_text = msg_obj.get("message", "")
                 if msg_text and msg_text not in printed_messages:
                     printed_messages.add(msg_text)
+                    printed_list.append(msg_text)
+                    if first_msg_time is None:
+                        first_msg_time = time.time()
                     print(msg_text, flush=True)
             elif "status" in msg_obj:
                 msg_obj["_printed_messages"] = printed_messages
+                msg_obj["_printed_list"] = printed_list
+                msg_obj["_first_msg_time"] = first_msg_time
                 return msg_obj
 
-        return {"status": "FAILED", "fallback": "PASSWORD", "_printed_messages": printed_messages}
+        return {"status": "FAILED", "fallback": "PASSWORD", "_printed_messages": printed_messages, "_printed_list": printed_list, "_first_msg_time": first_msg_time}
     except Exception as e:
-        return {"status": "UNAVAILABLE", "error": str(e), "_printed_messages": printed_messages}
+        return {"status": "UNAVAILABLE", "error": str(e), "_printed_messages": printed_messages, "_printed_list": printed_list, "_first_msg_time": first_msg_time}
     finally:
         if s:
             s.close()
@@ -147,6 +157,8 @@ def main():
     res = query_daemon(user, service)
     status = res.get("status", "FAILED")
     printed = res.get("_printed_messages") or set()
+    printed_list = res.get("_printed_list") or []
+    first_msg_time = res.get("_first_msg_time")
 
     if status == "SUCCESS":
         matched_user = res.get("matched_user") or user
@@ -167,11 +179,15 @@ def main():
         except Exception:
             pass
 
-        # Giu thong bao tren man hinh de nguoi dung doc ro truoc khi GDM chuyen huong vao Desktop
+        # Giu thong bao ngan gon (0.5s sau khi hien thong bao thanh cong) de mo khoa nhanh, khong gay cam giac delay
         if service in ("gdm-password", "gnome-screensaver"):
-            time.sleep(1.5)
+            prior_msgs = [m for m in printed_list if m != msg]
+            queue_sec = sum(max(1.8, len(m) * 0.042) for m in prior_msgs)
+            elapsed = (time.time() - first_msg_time) if first_msg_time else 0.0
+            wait_sec = min(1.8, max(0.5, (queue_sec - elapsed) + 0.5))
+            time.sleep(wait_sec)
         else:
-            time.sleep(0.3)
+            time.sleep(0.15)
         sys.exit(0)  # PAM_SUCCESS
     elif status == "LOCKED_OUT":
         msg = "FaceID đã tạm khóa do thử sai nhiều lần. Vui lòng nhập mật khẩu"

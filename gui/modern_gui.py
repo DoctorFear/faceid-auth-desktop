@@ -10,6 +10,7 @@ import time
 import socket
 import threading
 import subprocess
+import shutil
 import cv2
 import numpy as np
 import webview
@@ -168,6 +169,8 @@ class FaceIDApi:
             threading.Thread(target=self._mjpeg_srv.serve_forever, daemon=True).start()
         except Exception:
             self._mjpeg_port = 0
+        self._install_proc = None
+        self._install_err = ""
 
     def get_mjpeg_url(self):
         if self._mjpeg_port:
@@ -604,10 +607,74 @@ class FaceIDApi:
         else:
             sh = os.path.abspath(os.path.join(BASE_DIR, "install_ubuntu_lock.sh"))
             if os.path.exists(sh):
-                subprocess.Popen(["bash", sh], cwd=BASE_DIR, start_new_session=True)
-                self._record_audit_log("WINLOCK_INSTALLED: Đã cài đặt tích hợp bảo vệ màn hình khóa Linux")
+                self._install_err = ""
+                cmd = ["pkexec", "bash", sh] if shutil.which("pkexec") else ["bash", sh]
+                self._install_proc = subprocess.Popen(
+                    cmd,
+                    cwd=BASE_DIR,
+                    stdin=subprocess.DEVNULL,
+                    stdout=subprocess.PIPE,
+                    stderr=subprocess.PIPE,
+                    text=True,
+                    start_new_session=True,
+                )
                 return True
             return False
+
+    def check_install_progress(self):
+        installed = self.check_winlock_status()
+        if installed:
+            if self._install_proc is not None:
+                self._install_proc = None
+                self._record_audit_log("WINLOCK_INSTALLED: Đã cài đặt tích hợp bảo vệ màn hình khóa Linux")
+            return {"installed": True, "running": False, "returncode": 0, "error": ""}
+
+        if sys.platform != "win32" and self._install_proc is not None:
+            rc = self._install_proc.poll()
+            if rc is None:
+                return {"installed": False, "running": True, "returncode": None, "error": ""}
+            err_msg = ""
+            try:
+                _, stderr_out = self._install_proc.communicate(timeout=0.5)
+                err_msg = (stderr_out or "").strip()
+            except Exception:
+                pass
+            self._install_proc = None
+            if rc in (126, 127) and not err_msg:
+                err_msg = "Xác thực Polkit bị hủy hoặc không thể mở hộp thoại nhập mật khẩu."
+            return {"installed": False, "running": False, "returncode": rc, "error": err_msg or f"Mã lỗi {rc}"}
+
+        return {"installed": False, "running": sys.platform == "win32", "returncode": None, "error": ""}
+
+    def install_linux_with_sudo(self, password):
+        if sys.platform == "win32":
+            return {"ok": False, "msg": "Chỉ hỗ trợ trên Linux."}
+        sh = os.path.abspath(os.path.join(BASE_DIR, "install_ubuntu_lock.sh"))
+        if not os.path.exists(sh):
+            return {"ok": False, "msg": "Không tìm thấy install_ubuntu_lock.sh."}
+        if not password:
+            return {"ok": False, "msg": "Vui lòng nhập mật khẩu sudo."}
+        try:
+            proc = subprocess.run(
+                ["sudo", "-S", "-k", "bash", sh],
+                input=f"{password}\n",
+                cwd=BASE_DIR,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                text=True,
+                timeout=30,
+            )
+            if proc.returncode == 0 or self.check_winlock_status():
+                self._record_audit_log("WINLOCK_INSTALLED: Đã cài đặt tích hợp bảo vệ màn hình khóa Linux")
+                return {"ok": True, "msg": "Kích hoạt thành công!"}
+            err = (proc.stderr or "").strip()
+            if "incorrect password" in err.lower() or "sorry" in err.lower() or "authentication failed" in err.lower():
+                return {"ok": False, "msg": "Mật khẩu sudo không đúng. Vui lòng thử lại."}
+            return {"ok": False, "msg": err or f"Kích hoạt thất bại (mã lỗi {proc.returncode})."}
+        except subprocess.TimeoutExpired:
+            return {"ok": False, "msg": "Quá thời gian chờ lệnh sudo."}
+        except Exception as e:
+            return {"ok": False, "msg": str(e)}
 
     def uninstall_windows_lock(self):
         self._record_audit_log("WINLOCK_UNINSTALLED: Đã gỡ bỏ bảo vệ màn hình khóa máy tính")
@@ -632,7 +699,8 @@ class FaceIDApi:
         else:
             sh = os.path.abspath(os.path.join(BASE_DIR, "uninstall_ubuntu_lock.sh"))
             if os.path.exists(sh):
-                subprocess.Popen(["bash", sh], cwd=BASE_DIR, start_new_session=True)
+                cmd = ["pkexec", "bash", sh] if shutil.which("pkexec") else ["bash", sh]
+                subprocess.Popen(cmd, cwd=BASE_DIR, stdin=subprocess.DEVNULL, start_new_session=True)
                 return True
             return False
 

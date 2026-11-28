@@ -696,16 +696,22 @@ class FaceIDDaemon:
             self.anti_spoof.reset()
             with self.camera_mgr.acquire() as cap:
                 logger.info(f"[*] Camera BAT thanh cong. Tien hanh quet khuon mat...")
-                send_progress("Đang kết nối camera... Vui lòng nhìn thẳng vào màn hình")
+                if service in ("gdm-password", "gnome-screensaver"):
+                    send_progress("Camera đang quét — Vui lòng nhìn thẳng...")
+                else:
+                    send_progress("Camera đã bật — Đang tìm kiếm khuôn mặt, vui lòng nhìn thẳng...")
                 challenge = ChallengeResponseDetector(timeout_sec=timeout_sec, preload_hands=False)
                 if require_active:
                     chosen_action = challenge.reset_challenge()
-                    send_progress(f"{chosen_action.value}")
+                    send_progress(f"Yêu cầu cử động: {chosen_action.value}")
                 t_start = time.time()
 
                 best_decision = None
                 active_passed = not require_active
                 last_hint_sent = ""
+                last_phase_sent = ""
+                no_face_since = time.time()
+                off_angle_since = 0.0
                 frontal_streak = 0
                 mask_smoother = MaskStateSmoother(enter_threshold=MASK_DETECT_THRESHOLD, exit_threshold=max(0.32, MASK_DETECT_THRESHOLD - 0.18))
 
@@ -719,7 +725,12 @@ class FaceIDDaemon:
                     detections = self.detector.detect(frame)
                     if len(detections) == 0:
                         frontal_streak = 0
+                        off_angle_since = 0.0
+                        if time.time() - no_face_since >= 1.5 and last_phase_sent != "NO_FACE":
+                            send_progress("Chưa thấy khuôn mặt — Vui lòng đưa mặt vào trước camera...")
+                            last_phase_sent = "NO_FACE"
                         continue
+                    no_face_since = time.time()
 
                     # Chon chu the chinh (Primary Subject): Sap xep theo dien tich Bounding Box giam dan de chon mat lon nhat (gan camera nhat)
                     # box dinh dang: (top, right, bottom, left) -> Dien tich = (bottom - top) * (right - left)
@@ -785,10 +796,23 @@ class FaceIDDaemon:
                         is_strict_frontal = quality.passed and abs(quality.yaw) <= STRICT_FRONTAL_MAX_YAW and abs(quality.pitch) <= STRICT_FRONTAL_MAX_PITCH and pose_returned
                         if not is_strict_frontal:
                             frontal_streak = 0
+                            if off_angle_since == 0.0:
+                                off_angle_since = time.time()
+                            elif time.time() - off_angle_since >= 0.8 and last_phase_sent != "LOOK_STRAIGHT":
+                                send_progress("Vui lòng nhìn thẳng vào camera và giữ yên...")
+                                last_phase_sent = "LOOK_STRAIGHT"
                             continue
+                        off_angle_since = 0.0
                         frontal_streak += 1
                         if require_active and frontal_streak < FRONTAL_STREAK_REQUIRED:
                             continue
+                        scan_phase = "SCANNING_MASKED" if (self.allow_masked_face and is_masked and masked_candidates) else "SCANNING"
+                        if last_phase_sent != scan_phase:
+                            if scan_phase == "SCANNING_MASKED":
+                                send_progress("Đã thấy khuôn mặt (đeo khẩu trang) — Đang quét xác thực...")
+                            else:
+                                send_progress("Đã thấy khuôn mặt — Đang quét xác thực danh tính...")
+                            last_phase_sent = scan_phase
                         is_real, passive_score, _ = self.anti_spoof.predict_smoothed(frame, box)
                         use_masked_branch = bool(self.allow_masked_face and is_masked and masked_candidates)
 

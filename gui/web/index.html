@@ -1442,17 +1442,67 @@
       if (!window.pywebview) return;
       const btn = document.getElementById('btnOnboardingActivate');
       const statusBox = document.getElementById('onboardingStatus');
+      const sudoBox = document.getElementById('linuxSudoFallback');
+      const inpPw = document.getElementById('inpLinuxSudoPw');
+      const isLinux = navigator.platform.toLowerCase().includes('linux');
+
+      // Neu tren Ubuntu va nguoi dung da nhap mat khau sudo thi kich hoat truc tiep luon
+      if (isLinux && inpPw && inpPw.value.trim() !== '') {
+        btn.disabled = true;
+        btn.classList.add('opacity-60', 'cursor-not-allowed');
+        statusBox.classList.remove('hidden');
+        statusBox.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1.5"></i> Đang cài đặt và khởi động dịch vụ hệ thống...';
+        const res = await window.pywebview.api.install_linux_with_sudo(inpPw.value);
+        btn.disabled = false;
+        btn.classList.remove('opacity-60', 'cursor-not-allowed');
+        if (res && res.ok) {
+          inpPw.value = '';
+          const init = await window.pywebview.api.get_initial_data();
+          if (init && init.status) {
+            updateUIState(init.status);
+          } else {
+            updateUIState({ winlock_installed: true });
+          }
+          document.getElementById('onboardingModal').classList.add('hidden');
+        } else {
+          statusBox.innerHTML = '<span class="text-rose-600">' + ((res && res.msg) ? res.msg : 'Mật khẩu không đúng hoặc kích hoạt thất bại.') + '</span>';
+          inpPw.focus();
+        }
+        return;
+      }
+
       btn.disabled = true;
       btn.classList.add('opacity-60', 'cursor-not-allowed');
       statusBox.classList.remove('hidden');
+      statusBox.innerHTML = isLinux
+        ? '<i class="fa-solid fa-spinner fa-spin mr-1.5"></i> Đang chờ xác nhận mật khẩu quản trị và khởi động dịch vụ...'
+        : '<i class="fa-solid fa-spinner fa-spin mr-1.5"></i> Đang chờ xác nhận Admin (UAC) và khởi động hệ thống...';
 
-      await window.pywebview.api.install_windows_lock();
+      try {
+        await window.pywebview.api.install_windows_lock();
+      } catch (err) {
+        btn.disabled = false;
+        btn.classList.remove('opacity-60', 'cursor-not-allowed');
+        if (isLinux) {
+          statusBox.innerHTML = '<span class="text-sky-700">Vui lòng nhập mật khẩu máy (sudo) bên dưới rồi nhấn <b>Kích Hoạt Mở Khóa & Bật Dịch Vụ</b>.</span>';
+          if (sudoBox) sudoBox.classList.remove('hidden');
+        } else {
+          statusBox.innerHTML = '<span class="text-rose-600">Chưa hoàn tất kích hoạt. Vui lòng thử lại.</span>';
+        }
+        return;
+      }
 
       let attempts = 0;
       const timer = setInterval(async () => {
         attempts++;
-        const isIns = await window.pywebview.api.check_winlock_status();
-        if (isIns) {
+        let prog = { installed: false, running: true, error: '' };
+        if (window.pywebview.api.check_install_progress) {
+          prog = await window.pywebview.api.check_install_progress();
+        } else {
+          prog.installed = await window.pywebview.api.check_winlock_status();
+        }
+
+        if (prog.installed) {
           clearInterval(timer);
           const init = await window.pywebview.api.get_initial_data();
           if (init && init.status) {
@@ -1461,11 +1511,19 @@
             updateUIState({ winlock_installed: true });
           }
           document.getElementById('onboardingModal').classList.add('hidden');
-        } else if (attempts >= 35) {
+        } else if (!prog.running || attempts >= 45) {
           clearInterval(timer);
           btn.disabled = false;
           btn.classList.remove('opacity-60', 'cursor-not-allowed');
-          statusBox.innerHTML = '<span class="text-rose-600">Chưa hoàn tất kích hoạt. Vui lòng bấm lại và chọn Yes ở hộp thoại Admin.</span>';
+          if (isLinux) {
+            statusBox.innerHTML = '<span class="text-sky-700">Vui lòng nhập mật khẩu máy (sudo) bên dưới rồi nhấn <b>Kích Hoạt Mở Khóa & Bật Dịch Vụ</b>.</span>';
+            if (sudoBox) {
+              sudoBox.classList.remove('hidden');
+              if (inpPw) inpPw.focus();
+            }
+          } else {
+            statusBox.innerHTML = '<span class="text-rose-600">Chưa hoàn tất kích hoạt. Vui lòng bấm lại và chọn Yes ở hộp thoại Admin.</span>';
+          }
         }
       }, 1000);
     }
@@ -1544,6 +1602,10 @@
       </div>
       <div id="onboardingStatus" class="hidden text-xs font-bold text-sky-700 bg-sky-50 py-2.5 px-3 rounded-xl border border-sky-200">
         <i class="fa-solid fa-spinner fa-spin mr-1.5"></i> Đang chờ xác nhận Admin (UAC) và khởi động hệ thống...
+      </div>
+      <div id="linuxSudoFallback" class="hidden space-y-2 text-left bg-slate-50 p-3 rounded-xl border border-slate-200">
+        <label class="block text-[11px] font-bold text-slate-700">Mật khẩu quản trị Ubuntu (sudo)</label>
+        <input id="inpLinuxSudoPw" type="password" placeholder="Nhập mật khẩu máy..." onkeydown="if(event.key==='Enter') activateAndEnterDashboard()" class="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 focus:outline-none focus:border-sky-500">
       </div>
       <button id="btnOnboardingActivate" onclick="activateAndEnterDashboard()" class="w-full py-3.5 px-5 rounded-xl text-xs font-extrabold text-white btn-gradient-primary flex items-center justify-center gap-2 shadow-lg">
         <i class="fa-solid fa-shield-halved text-sm"></i> Kích Hoạt Mở Khóa & Bật Dịch Vụ

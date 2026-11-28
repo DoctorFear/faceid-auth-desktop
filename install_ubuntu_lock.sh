@@ -48,6 +48,13 @@ chmod 755 /etc/faceid /run/faceid /usr/share/faceid
 ln -sf "$SCRIPT_DIR/config/config.json" /etc/faceid/config.json
 ln -sf "$SCRIPT_DIR/config/policy.json" /etc/faceid/policy.json
 ln -sf "$SCRIPT_DIR/config/fusion_model.json" /etc/faceid/fusion_model.json
+if [ -d /var/lib/faceid ] && [ ! -L /var/lib/faceid ]; then
+    if [ -d /var/lib/faceid/embeddings ]; then
+        mkdir -p "$SCRIPT_DIR/data/embeddings"
+        cp -rn /var/lib/faceid/embeddings/. "$SCRIPT_DIR/data/embeddings/" 2>/dev/null || true
+    fi
+    rm -rf /var/lib/faceid
+fi
 if [ ! -e /var/lib/faceid ]; then
     ln -s "$SCRIPT_DIR/data" /var/lib/faceid
 fi
@@ -102,7 +109,7 @@ RuntimeDirectoryMode=0755
 ReadWritePaths=/run/faceid /etc/faceid /var/lib/faceid $SCRIPT_DIR/data $SCRIPT_DIR/config /usr/share/locale
 NoNewPrivileges=true
 PrivateDevices=false
-DeviceAllow=/dev/video* rw
+DeviceAllow=char-video4linux rw
 DevicePolicy=closed
 ProtectKernelTunables=true
 ProtectKernelModules=true
