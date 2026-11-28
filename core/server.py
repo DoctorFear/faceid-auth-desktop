@@ -71,18 +71,168 @@ def verify_file_sha256(filepath: str, expected_hash: str) -> bool:
     return actual_hash == expected_hash.lower()
 
 
+def _get_windows_tcp_peer_pid(sock: socket.socket) -> int:
+    """Tra PID thuc te cua tien trinh client dang noi vao TCP loopback tren Windows qua GetExtendedTcpTable."""
+    if sys.platform != "win32":
+        return 0
+    try:
+        import ctypes
+        from ctypes import wintypes
+
+        peer_ip, peer_port = sock.getpeername()[:2]
+        local_ip, local_port = sock.getsockname()[:2]
+        if peer_ip != "127.0.0.1" or local_ip != "127.0.0.1":
+            return 0
+
+        AF_INET = 2
+        TCP_TABLE_OWNER_PID_CONNECTIONS = 4
+        LOOPBACK_ADDR = 0x0100007F  # 127.0.0.1 (network byte order on little-endian)
+
+        class MIB_TCPROW_OWNER_PID(ctypes.Structure):
+            _fields_ = [
+                ("dwState", wintypes.DWORD),
+                ("dwLocalAddr", wintypes.DWORD),
+                ("dwLocalPort", wintypes.DWORD),
+                ("dwRemoteAddr", wintypes.DWORD),
+                ("dwRemotePort", wintypes.DWORD),
+                ("dwOwningPid", wintypes.DWORD),
+            ]
+
+        iphlpapi = ctypes.windll.iphlpapi
+        size = wintypes.DWORD(0)
+        # Lan 1: lay kich thuoc buffer can thiet
+        iphlpapi.GetExtendedTcpTable(None, ctypes.byref(size), False, AF_INET, TCP_TABLE_OWNER_PID_CONNECTIONS, 0)
+        if size.value == 0:
+            return 0
+
+        buf = ctypes.create_string_buffer(size.value)
+        ret = iphlpapi.GetExtendedTcpTable(buf, ctypes.byref(size), False, AF_INET, TCP_TABLE_OWNER_PID_CONNECTIONS, 0)
+        if ret != 0:
+            return 0
+
+        num_entries = ctypes.cast(buf, ctypes.POINTER(wintypes.DWORD)).contents.value
+        row_size = ctypes.sizeof(MIB_TCPROW_OWNER_PID)
+        offset = ctypes.sizeof(wintypes.DWORD)
+
+        for i in range(num_entries):
+            row = MIB_TCPROW_OWNER_PID.from_buffer(buf, offset + i * row_size)
+            if row.dwLocalAddr == LOOPBACK_ADDR and row.dwRemoteAddr == LOOPBACK_ADDR:
+                r_local_port = socket.ntohs(row.dwLocalPort & 0xFFFF)
+                r_remote_port = socket.ntohs(row.dwRemotePort & 0xFFFF)
+                # Phia client: local_port == peer_port va remote_port == server local_port
+                if r_local_port == peer_port and r_remote_port == local_port:
+                    return int(row.dwOwningPid)
+    except Exception as e:
+        logger.debug(f"Khong the tra TCP peer PID tren Windows: {e}")
+    return 0
+
+
+def _get_windows_process_info(pid: int) -> Tuple[str, str]:
+    """Lay (ten_exe_thuong, duong_dan_day_du_thuong) cua PID tren Windows (ho tro ca tien trinh SYSTEM nhu LogonUI.exe)."""
+    if sys.platform != "win32" or pid <= 0:
+        return "", ""
+    import ctypes
+    from ctypes import wintypes
+
+    kernel32 = ctypes.windll.kernel32
+    PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
+    full_path = ""
+    h_proc = kernel32.OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, False, pid)
+    if h_proc:
+        try:
+            buf_len = wintypes.DWORD(1024)
+            buf = ctypes.create_unicode_buffer(buf_len.value)
+            if kernel32.QueryFullProcessImageNameW(h_proc, 0, buf, ctypes.byref(buf_len)):
+                full_path = buf.value
+        finally:
+            kernel32.CloseHandle(h_proc)
+
+    if full_path:
+        return os.path.basename(full_path).lower(), os.path.normcase(os.path.abspath(full_path))
+
+    # Fallback cho tien trinh SYSTEM (vd: LogonUI.exe) khi Daemon chay o quyen user thuong
+    try:
+        TH32CS_SNAPPROCESS = 0x00000002
+        INVALID_HANDLE_VALUE = ctypes.c_void_p(-1).value
+
+        class PROCESSENTRY32W(ctypes.Structure):
+            _fields_ = [
+                ("dwSize", wintypes.DWORD),
+                ("cntUsage", wintypes.DWORD),
+                ("th32ProcessID", wintypes.DWORD),
+                ("th32DefaultHeapID", ctypes.c_size_t),
+                ("th32ModuleID", wintypes.DWORD),
+                ("cntThreads", wintypes.DWORD),
+                ("th32ParentProcessID", wintypes.DWORD),
+                ("pcPriClassBase", ctypes.c_long),
+                ("dwFlags", wintypes.DWORD),
+                ("szExeFile", wintypes.WCHAR * 260),
+            ]
+
+        snap = kernel32.CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0)
+        if snap and snap != INVALID_HANDLE_VALUE:
+            try:
+                pe = PROCESSENTRY32W()
+                pe.dwSize = ctypes.sizeof(PROCESSENTRY32W)
+                if kernel32.Process32FirstW(snap, ctypes.byref(pe)):
+                    while True:
+                        if pe.th32ProcessID == pid:
+                            return pe.szExeFile.lower(), ""
+                        if not kernel32.Process32NextW(snap, ctypes.byref(pe)):
+                            break
+            finally:
+                kernel32.CloseHandle(snap)
+    except Exception as e:
+        logger.debug(f"Toolhelp32 fallback error cho PID {pid}: {e}")
+    return "", ""
+
+
+def _is_windows_peer_allowed(peer_pid: int) -> Tuple[bool, str]:
+    """
+    Xac minh tien trinh goi IPC tren Windows:
+    - Cho phep LogonUI.exe (man hinh khoa Win + L).
+    - Cho phep python.exe / pythonw.exe cung moi truong thuc thi voi Daemon (faceidctl, GUI, PAM client, audit).
+    - Chan cac tien trinh la (PowerShell, curl, trinh duyet, tool ngoai...).
+    """
+    if peer_pid <= 0:
+        return False, "Khong xac dinh duoc PID client"
+    if peer_pid == os.getpid():
+        return True, "self"
+
+    exe_name, full_path = _get_windows_process_info(peer_pid)
+    if exe_name == "logonui.exe":
+        return True, "LogonUI.exe"
+
+    if exe_name in ("python.exe", "pythonw.exe") and full_path:
+        allowed_dirs = {
+            os.path.normcase(os.path.dirname(os.path.abspath(sys.executable))),
+            os.path.normcase(os.path.abspath(sys.base_prefix)),
+            os.path.normcase(os.path.dirname(os.path.realpath(sys.executable))),
+        }
+        peer_exe_dir = os.path.normcase(os.path.dirname(full_path))
+        if peer_exe_dir in allowed_dirs:
+            return True, f"{exe_name} (trusted)"
+
+    return False, f"Tien trinh khong duoc phep: {exe_name or 'unknown'} (PID {peer_pid})"
+
+
 def get_peer_credentials(sock: socket.socket) -> Tuple[int, int, int]:
     """
-    Lay thong tin danh tinh cua tien trinh client qua SO_PEERCRED tren Linux:
-    Tra ve tuple: (pid, uid, gid).
-    Tren Windows (moi truong dev), tra ve (os.getpid(), 0, 0) de kiem thu.
+    Lay thong tin danh tinh cua tien trinh client:
+    - Tren Linux (AF_UNIX): dung SO_PEERCRED tra ve (pid, uid, gid).
+    - Tren Linux (AF_INET TCP): tra ve (0, -1, -1) de tranh OSError va chan bypass.
+    - Tren Windows (AF_INET TCP): tra PID thuc te qua GetExtendedTcpTable -> (peer_pid, 0, 0).
     """
     if sys.platform != "win32" and hasattr(socket, "SO_PEERCRED"):
-        import struct
-        # struct ucred { pid_t pid; uid_t uid; gid_t gid; }; (3 ints: '3i')
-        creds = sock.getsockopt(socket.SOL_SOCKET, socket.SO_PEERCRED, struct.calcsize("3i"))
-        pid, uid, gid = struct.unpack("3i", creds)
-        return pid, uid, gid
+        if sock.family == getattr(socket, "AF_UNIX", -1):
+            import struct
+            # struct ucred { pid_t pid; uid_t uid; gid_t gid; }; (3 ints: '3i')
+            creds = sock.getsockopt(socket.SOL_SOCKET, socket.SO_PEERCRED, struct.calcsize("3i"))
+            pid, uid, gid = struct.unpack("3i", creds)
+            return pid, uid, gid
+        return 0, -1, -1
+    if sys.platform == "win32":
+        return _get_windows_tcp_peer_pid(sock), 0, 0
     return os.getpid(), 0, 0
 
 
@@ -702,33 +852,54 @@ class FaceIDDaemon:
         try:
             conn.settimeout(10.0)
             
-            # Kiem tra danh tinh process client qua SO_PEERCRED tren Linux
+            # Kiem tra danh tinh process client:
+            # - Linux: SO_PEERCRED (AF_UNIX)
+            # - Windows: GetExtendedTcpTable + xac minh executable (LogonUI.exe hoac python cua du an)
             peer_pid, peer_uid, peer_gid = get_peer_credentials(conn)
-            
+
             data = conn.recv(4096).decode("utf-8").strip()
             if not data:
                 return
+
+            if sys.platform == "win32":
+                win_ok, win_reason = _is_windows_peer_allowed(peer_pid)
+                if not win_ok:
+                    logger.warning(f"[SECURITY] Tu choi ket noi IPC tren Windows: {win_reason}! BI CHAN.")
+                    conn.sendall(json.dumps({"status": "PERMISSION_DENIED", "fallback": "PASSWORD"}).encode("utf-8") + b"\n")
+                    return
 
             req = json.loads(data)
             action = req.get("action", "auth")
             user = req.get("user", "").strip()
             service = req.get("service", "sudo").strip()
 
-            # Kiem tra SO_PEERCRED:
-            # Tren Linux, tien trinh gui AUTH chi duoc phep la root (UID 0 tu PAM),
-            # cung UID voi tien trinh Daemon, hoac chinh la process cua user do dang chay.
-            if sys.platform != "win32" and peer_uid not in (0, os.getuid()) and action == "auth":
-                import pwd
-                try:
-                    caller_name = pwd.getpwuid(peer_uid).pw_name
+            # Kiem tra SO_PEERCRED (Fail-Closed tren Linux):
+            # 1. Cac lenh quan tri (enable, disable, reload, stop) chi cho phep root (UID 0) hoac chinh UID chay Daemon qua AF_UNIX.
+            # 2. Lenh AUTH chi cho phep root (PAM), chinh UID chay Daemon, hoac chinh user do qua AF_UNIX (chan bypass qua TCP peer_uid == -1).
+            ADMIN_ACTIONS = ("enable", "disable", "reload", "stop")
+            if sys.platform != "win32":
+                if action in ADMIN_ACTIONS and peer_uid not in (0, os.getuid()):
+                    logger.warning(f"[SECURITY] Tu choi lenh quan tri '{action}' tu PID {peer_pid} (UID {peer_uid})! BI CHAN.")
+                    conn.sendall(json.dumps({"status": "PERMISSION_DENIED", "fallback": "PASSWORD"}).encode("utf-8") + b"\n")
+                    return
+                if action == "auth" and peer_uid not in (0, os.getuid()):
+                    if peer_uid < 0:
+                        logger.warning(f"[SECURITY] Tu choi AUTH qua ket noi khong co SO_PEERCRED (UID {peer_uid}) cho user '{user}'! BI CHAN.")
+                        conn.sendall(json.dumps({"status": "PERMISSION_DENIED", "fallback": "PASSWORD"}).encode("utf-8") + b"\n")
+                        return
+                    import pwd
+                    try:
+                        caller_name = pwd.getpwuid(peer_uid).pw_name
+                    except Exception as e:
+                        logger.warning(f"[SECURITY] Khong xac minh duoc UID {peer_uid} (PID {peer_pid}): {e}! BI CHAN (Fail-Closed).")
+                        conn.sendall(json.dumps({"status": "PERMISSION_DENIED", "fallback": "PASSWORD"}).encode("utf-8") + b"\n")
+                        return
                     if caller_name.lower() != user.lower():
                         logger.warning(f"[SECURITY] Process PID {peer_pid} (UID {peer_uid}:{caller_name}) co tinh goi AUTH cho user '{user}'! BI CHAN.")
                         conn.sendall(json.dumps({"status": "PERMISSION_DENIED", "fallback": "PASSWORD"}).encode("utf-8") + b"\n")
                         return
-                except Exception:
-                    pass
 
-            # Xu ly cac lenh quan tri (status, enable, disable, reload, stop)
+            # Xu ly lenh status (read-only) truoc rate limit de faceidctl/GUI poll khong bi nghen
             if action == "status":
                 self._reload_config()
                 resp = {
@@ -738,6 +909,8 @@ class FaceIDDaemon:
                     "enabled": self.enabled,
                     "mode": self.mode
                 }
+            elif self.rate_limiter.check_flood_attack():
+                resp = {"status": "RATE_LIMITED", "fallback": "PASSWORD"}
             elif action == "enable":
                 self._save_enabled_state(True)
                 logger.info(f"[AUDIT] Cong tac FaceID da duoc BAT (ENABLED) qua IPC (PID: {peer_pid}).")
@@ -755,8 +928,6 @@ class FaceIDDaemon:
                 logger.info(f"[AUDIT] Nhan lenh DUNG DAEMON (STOP) qua IPC (PID: {peer_pid}).")
                 resp = {"status": "STOPPING", "pid": os.getpid(), "message": "FaceID Daemon dang dung..."}
                 should_stop_daemon = True
-            elif self.rate_limiter.check_flood_attack():
-                resp = {"status": "RATE_LIMITED", "fallback": "PASSWORD"}
             elif action == "auth" and user:
                 resp = self.authenticate_user(user, service=service, peer_pid=peer_pid, peer_uid=peer_uid, client_conn=conn)
             else:
@@ -793,7 +964,7 @@ class FaceIDDaemon:
                 f.write(str(os.getpid()))
             if sys.platform != "win32":
                 try:
-                    os.chmod(self.pid_file, 0o666)
+                    os.chmod(self.pid_file, 0o644)
                 except OSError:
                     pass
         except Exception as e:

@@ -9,6 +9,14 @@ import sys
 import signal
 import argparse
 
+# Dam bao stdout/stderr luon ghi UTF-8 (tranh loi mojibake tieng Viet trong daemon.log tren Windows)
+for _stream in (sys.stdout, sys.stderr):
+    if _stream is not None and hasattr(_stream, "reconfigure"):
+        try:
+            _stream.reconfigure(encoding="utf-8", errors="replace")
+        except Exception:
+            pass
+
 # Dam bao import duoc cac module trong thu muc goc cua du an
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 if BASE_DIR not in sys.path:

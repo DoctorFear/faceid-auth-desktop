@@ -23,5 +23,12 @@ $regFile = Join-Path $here "register.reg"
 Write-Host "[3/4] Dang dang ky Registry (register.reg) voi Windows LogonUI..." -ForegroundColor Yellow
 reg import $regFile
 
+# 4. Khoa quyen NTFS cho thu muc data\embeddings (chan user thuong / Everyone doc ghi)
+$embDir = Join-Path $projectRoot "data\embeddings"
+if (Test-Path $embDir) {
+    Write-Host "[4/4] Dang khoa quyen NTFS cho thu muc template: $embDir..." -ForegroundColor Yellow
+    icacls $embDir /inheritance:r /grant:r "SYSTEM:(OI)(CI)F" "Administrators:(OI)(CI)F" "${currentUser}:(OI)(CI)F" | Out-Null
+}
+
 Write-Host "`n[+] HOAN TAT CAI DAT WINDOWS CREDENTIAL PROVIDER!" -ForegroundColor Green
 Start-Sleep -Seconds 1

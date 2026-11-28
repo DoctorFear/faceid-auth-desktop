@@ -10,15 +10,17 @@ from typing import Optional
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
-# Regex kiem tra tinh hop le cua username theo chuan POSIX/Linux
-# Chi cho phep chu cai thuong, so, gach duoi, gach ngang (toi da 32 ky tu)
-# Ngan chan tuyet doi tan cong Path Traversal (vi du: "../../etc/passwd")
-USERNAME_REGEX = re.compile(r"^[a-zA-Z_][a-zA-Z0-9_-]{0,31}$")
+# Regex kiem tra tinh hop le cua username theo chuan POSIX/Linux & Windows
+# Cho phep chu cai, so, gach duoi, gach ngang va dau cham (toi da 32 ky tu)
+# Ngan chan tuyet doi tan cong Path Traversal (vi du: "../../etc/passwd", "..", "user.")
+USERNAME_REGEX = re.compile(r"^[a-zA-Z_][a-zA-Z0-9_.-]{0,31}$")
 
 # Chống tấn công Path Traversal
 def validate_username(username: str) -> bool:
-    """Kiem tra username hop le theo chuan POSIX, ngan chan Path Traversal va ky tu doc hai."""
+    """Kiem tra username hop le theo chuan POSIX/Windows, ngan chan Path Traversal va ky tu doc hai."""
     if not username or not isinstance(username, str):
+        return False
+    if ".." in username or username.endswith("."):
         return False
     return bool(USERNAME_REGEX.match(username))
 

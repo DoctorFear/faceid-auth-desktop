@@ -58,6 +58,8 @@ class MiniFASNetDetector:
         top, right, bottom, left = box
         img_h, img_w = image.shape[:2]
         w, h = right - left, bottom - top
+        if w <= 0 or h <= 0 or img_h <= 0 or img_w <= 0:
+            raise ValueError(f"Bounding box khong hop le: {box}")
 
         scale = min((img_h - 1) / float(h), (img_w - 1) / float(w), self.scale)
         new_w, new_h = w * scale, h * scale
@@ -80,7 +82,10 @@ class MiniFASNetDetector:
             y2 = img_h - 1
 
         x1, y1 = max(0, int(x1)), max(0, int(y1))
-        cropped = image[y1 : int(y2) + 1, x1 : int(x2) + 1]
+        x2, y2 = min(img_w - 1, int(x2)), min(img_h - 1, int(y2))
+        cropped = image[y1 : y2 + 1, x1 : x2 + 1]
+        if cropped.size == 0:
+            raise ValueError(f"Vung cat khuon mat rong: {box}")
         return cv2.resize(cropped, self.out_size)
 
     def _valid_box(self, image: np.ndarray, box: tuple) -> bool:
@@ -103,7 +108,20 @@ class MiniFASNetDetector:
 
     def predict(self, bgr_image: np.ndarray, box: tuple) -> tuple[bool, float, np.ndarray]:
         """Du doan frame don le: tra ve (is_real, real_score, probs)."""
-        crop_bgr = self._crop_with_scale(bgr_image, box)
+        if bgr_image is None or bgr_image.size == 0 or len(box) != 4:
+            self.last_reason = "box khong hop le"
+            return False, 0.0, np.zeros(3, dtype=np.float32)
+        top, right, bottom, left = box
+        if (right - left) <= 0 or (bottom - top) <= 0:
+            self.last_reason = "box khong hop le"
+            return False, 0.0, np.zeros(3, dtype=np.float32)
+
+        try:
+            crop_bgr = self._crop_with_scale(bgr_image, box)
+        except ValueError:
+            self.last_reason = "box khong hop le"
+            return False, 0.0, np.zeros(3, dtype=np.float32)
+
         blob = crop_bgr.astype(np.float32)
         blob = np.expand_dims(np.transpose(blob, (2, 0, 1)), axis=0)
 

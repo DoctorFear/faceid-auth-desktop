@@ -700,16 +700,19 @@ class FaceIDApi:
         return True
 
     def delete_face(self, name):
+        from core.security import remove_embedding_signature
         deleted = False
         for d in self._get_emb_dirs():
             p = os.path.join(d, f"{name}.npy")
             if os.path.exists(p):
                 os.remove(p)
+                remove_embedding_signature(p, emb_root=d)
                 deleted = True
             p_masked = os.path.join(d, "masked", f"{name}.npy")
             if os.path.exists(p_masked):
                 try:
                     os.remove(p_masked)
+                    remove_embedding_signature(p_masked, emb_root=d)
                 except Exception:
                     pass
         if deleted:

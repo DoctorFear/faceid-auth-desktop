@@ -20,7 +20,6 @@
 #define FACEID_DEFAULT_PASSWORD L"123456"
 #define FACEID_DAEMON_HOST       "127.0.0.1"
 #define FACEID_DAEMON_PORT       9876
-#define FACEID_POLICY_PATH       L"C:\\Users\\ADMIN\\faceid-auth-desktop\\config\\policy.json"
 
 // Xac dinh chinh xac service thuc te ("windows-unlock" cho Win + L, "windows-logon" cho luc moi bat may)
 // Luu y: Tren Windows 10/11, khi bam Win + L, LogonUI thuong truyen CPUS_LOGON thay vi CPUS_UNLOCK_WORKSTATION.

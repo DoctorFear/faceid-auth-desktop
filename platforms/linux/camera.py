@@ -74,14 +74,159 @@ class LinuxCameraManager:
         self.open_timeout_sec = open_timeout_sec
         self.allow_virtual_camera = allow_virtual_camera
 
+    def _enumerate_windows_cameras(self) -> list[dict]:
+        """
+        Liet ke cac thiet bi camera tren Windows qua Registry (< 1ms, khong can thu vien ngoai):
+        - KSCATEGORY_VIDEO_CAMERA ({e5323777-...}): Camera Media Foundation / PnP (USB, PCI, SWD, ROOT...).
+        - DirectShow Video Capture ({860BB310-...}): Bo loc camera ao (OBS Virtual Camera, DroidCam, ManyCam...).
+        """
+        import winreg
+
+        cameras: list[dict] = []
+        seen_names: set[str] = set()
+
+        # 1. Media Foundation / PnP Video Cameras
+        ks_path = r"SYSTEM\CurrentControlSet\Control\DeviceClasses\{e5323777-f976-4f5b-9b55-b94699c46e44}"
+        try:
+            with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, ks_path) as k:
+                i = 0
+                while True:
+                    try:
+                        sub = winreg.EnumKey(k, i)
+                        i += 1
+                    except OSError:
+                        break
+                    if not sub.startswith("##?#"):
+                        continue
+
+                    # Bo qua thiet bi da bi rut (Linked == 0)
+                    linked = 1
+                    try:
+                        with winreg.OpenKey(k, sub + r"\#GLOBAL\Control") as ck:
+                            linked, _ = winreg.QueryValueEx(ck, "Linked")
+                    except OSError:
+                        pass
+                    if linked == 0:
+                        continue
+
+                    friendly_name = ""
+                    try:
+                        with winreg.OpenKey(k, sub + r"\#GLOBAL\Device Parameters") as dk:
+                            friendly_name, _ = winreg.QueryValueEx(dk, "FriendlyName")
+                    except OSError:
+                        try:
+                            with winreg.OpenKey(k, sub) as sk:
+                                j = 0
+                                while True:
+                                    try:
+                                        s2 = winreg.EnumKey(sk, j)
+                                        j += 1
+                                    except OSError:
+                                        break
+                                    try:
+                                        with winreg.OpenKey(sk, s2 + r"\Device Parameters") as dk:
+                                            friendly_name, _ = winreg.QueryValueEx(dk, "FriendlyName")
+                                            if friendly_name:
+                                                break
+                                    except OSError:
+                                        continue
+                        except OSError:
+                            pass
+
+                    cameras.append({
+                        "source": "pnp",
+                        "device_id": sub,
+                        "name": str(friendly_name).strip(),
+                    })
+                    if friendly_name:
+                        seen_names.add(str(friendly_name).strip().lower())
+        except OSError as e:
+            logger.debug(f"Khong the doc KSCATEGORY_VIDEO_CAMERA tu Registry: {e}")
+
+        # 2. DirectShow Video Input Filters (noi OBS, DroidCam, ManyCam, Iriun thuong dang ky)
+        dshow_paths = (
+            r"SOFTWARE\Classes\CLSID\{860BB310-5D01-11D0-BD3B-00A0C911CE86}\Instance",
+            r"SOFTWARE\WOW6432Node\Classes\CLSID\{860BB310-5D01-11D0-BD3B-00A0C911CE86}\Instance",
+        )
+        for ds_path in dshow_paths:
+            try:
+                with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, ds_path) as k:
+                    i = 0
+                    while True:
+                        try:
+                            sub = winreg.EnumKey(k, i)
+                            i += 1
+                        except OSError:
+                            break
+                        try:
+                            with winreg.OpenKey(k, sub) as sk:
+                                try:
+                                    friendly_name, _ = winreg.QueryValueEx(sk, "FriendlyName")
+                                except OSError:
+                                    friendly_name = sub
+                                fname = str(friendly_name).strip()
+                                if fname and fname.lower() not in seen_names:
+                                    cameras.append({
+                                        "source": "dshow",
+                                        "device_id": sub,
+                                        "name": fname,
+                                    })
+                                    seen_names.add(fname.lower())
+                        except OSError:
+                            continue
+            except OSError:
+                continue
+
+        return cameras
+
+    def _verify_windows_camera(self) -> tuple[bool, str]:
+        """
+        Xac minh camera vat ly tren Windows theo self.device_index:
+        - Chan ten thiet bi chua tu khoa camera ao (OBS, DroidCam, Iriun, ManyCam, Virtual...).
+        - Chan thiet bi ao software/root (##?#ROOT#, ##?#SWD#) hoac DirectShow filter thuan phan mem.
+        """
+        cameras = self._enumerate_windows_cameras()
+        if not cameras:
+            return True, "Windows Camera OK (Khong tim thay thong tin Registry)"
+
+        if 0 <= self.device_index < len(cameras):
+            cam = cameras[self.device_index]
+        else:
+            return True, f"Windows Camera index {self.device_index} OK"
+
+        dev_name = cam.get("name", "")
+        dev_id = cam.get("device_id", "")
+        source = cam.get("source", "pnp")
+        lower_name = dev_name.lower()
+        upper_id = dev_id.upper()
+
+        # 1. Kiem tra tu khoa camera ao theo FriendlyName
+        if "virtualbox webcam" not in lower_name:
+            for kw in BLOCKED_VIRTUAL_CAMERA_KEYWORDS:
+                if kw in lower_name:
+                    return False, f"Tu choi Camera Ao tren Windows '{dev_name}' (Khop tu khoa cam: '{kw}')"
+
+        # 2. Kiem tra PnP bus vat ly (chan ROOT / SWD / software virtual device)
+        if source == "pnp":
+            if upper_id.startswith(("##?#ROOT#", "##?#SWD#")):
+                return False, f"Phat hien Camera Ao phan mem tren Windows (PnP ID: {dev_id[:60]})"
+        elif source == "dshow":
+            # DirectShow filter thuan khong nam trong KSCATEGORY_VIDEO_CAMERA vat ly
+            return False, f"Tu choi DirectShow Virtual Camera '{dev_name}'"
+
+        return True, f"Verified Physical Camera (Windows): {dev_name or f'index {self.device_index}'}"
+
     def verify_physical_camera(self) -> tuple[bool, str]:
         """
-        Xac minh thiet bi camera la phan cung vat ly that qua Linux sysfs (/sys/class/video4linux):
-        - Kiem tra ten thiet bi (name) khong chua tu khoa camera ao (v4l2loopback, dummy, obs...).
-        - Kiem tra duong dan thiet bi co lien ket voi bus phan cung (usb / pci / platform) hay la virtual.
+        Xac minh thiet bi camera la phan cung vat ly that:
+        - Tren Windows: Kiem tra Registry KSCATEGORY_VIDEO_CAMERA (PnP USB/PCI) & DirectShow filters.
+        - Tren Linux: Kiem tra /sys/class/video4linux/videoX/name, realpath (/devices/virtual) va modalias.
         """
-        if self.allow_virtual_camera or sys.platform == "win32":
-            return True, "Physical/Dev Camera OK"
+        if self.allow_virtual_camera:
+            return True, "Virtual Camera Allowed (Dev Override)"
+
+        if sys.platform == "win32":
+            return self._verify_windows_camera()
 
         sysfs_base = f"/sys/class/video4linux/video{self.device_index}"
         if not os.path.exists(sysfs_base):

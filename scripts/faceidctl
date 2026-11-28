@@ -231,6 +231,10 @@ def cmd_start(args):
         os.makedirs(os.path.dirname(os.path.abspath(local_log)), exist_ok=True)
         log_out = open(local_log, "a", encoding="utf-8")
 
+    spawn_env = os.environ.copy()
+    spawn_env["PYTHONUTF8"] = "1"
+    spawn_env["PYTHONIOENCODING"] = "utf-8"
+
     if sys.platform == "win32":
         pythonw_candidate = os.path.join(os.path.dirname(python_exe), "pythonw.exe")
         exe_to_run = pythonw_candidate if os.path.exists(pythonw_candidate) else python_exe
@@ -238,6 +242,7 @@ def cmd_start(args):
         proc = subprocess.Popen(
             [exe_to_run, daemon_script],
             cwd=BASE_DIR,
+            env=spawn_env,
             stdout=log_out,
             stderr=log_out,
             stdin=subprocess.DEVNULL,
@@ -248,6 +253,7 @@ def cmd_start(args):
         proc = subprocess.Popen(
             [python_exe, daemon_script],
             cwd=BASE_DIR,
+            env=spawn_env,
             stdout=log_out,
             stderr=log_out,
             start_new_session=True
@@ -452,13 +458,16 @@ def cmd_remove(args):
         return
     path = os.path.join(EMB_DIR, f"{user}.npy")
     masked_path = os.path.join(EMB_DIR, "masked", f"{user}.npy")
+    from core.security import remove_embedding_signature
     removed = False
     if os.path.exists(path):
         os.remove(path)
+        remove_embedding_signature(path, emb_root=EMB_DIR)
         removed = True
     if os.path.exists(masked_path):
         try:
             os.remove(masked_path)
+            remove_embedding_signature(masked_path, emb_root=EMB_DIR)
             removed = True
         except Exception:
             pass

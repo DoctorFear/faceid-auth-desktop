@@ -158,16 +158,26 @@ def save_user_embeddings_atomic(username: str, encodings: list[np.ndarray], out_
         if os.path.exists(tmp_path):
             os.remove(tmp_path)
         raise
+    try:
+        from core.security import sign_embedding_file
+        sign_embedding_file(target_path)
+    except Exception as e:
+        log.warning("Khong the ky HMAC cho template '%s': %s", target_path, e)
     return target_path, len(arr)
 
 
 def load_user_templates(username: str, emb_dir: str = DEFAULT_EMBEDDINGS_DIR) -> np.ndarray | None:
     """Nạp tập vector template của một user từ data/embeddings/<username>.npy.
-    Nếu file có nhiều hơn 5 vector (từ phiên bản cũ), tự động nén về 5 Pose Prototypes."""
+    Kiểm tra tính toàn vẹn HMAC-SHA256 trước khi nạp để chặn file bị tráo/chèn trái phép."""
     user_file = os.path.join(emb_dir, f"{username}.npy")
     if not os.path.exists(user_file):
         return None
     try:
+        from core.security import verify_embedding_file
+        ok, reason = verify_embedding_file(user_file)
+        if not ok:
+            log.error("[SECURITY] Tu choi nap template '%s': %s", user_file, reason)
+            return None
         arr = np.load(user_file, allow_pickle=False).astype(np.float32)
         if arr.ndim == 2 and arr.shape[1] == 512:
             if len(arr) > 5:
