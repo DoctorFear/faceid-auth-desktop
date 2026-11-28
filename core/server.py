@@ -874,11 +874,18 @@ class FaceIDDaemon:
             service = req.get("service", "sudo").strip()
 
             # Kiem tra SO_PEERCRED (Fail-Closed tren Linux):
-            # 1. Cac lenh quan tri (enable, disable, reload, stop) chi cho phep root (UID 0) hoac chinh UID chay Daemon qua AF_UNIX.
+            # 1. Cac lenh quan tri (enable, disable, reload, stop) chi cho phep root (UID 0), chinh UID chay Daemon,
+            #    hoac chu so huu thu muc du an (de Dashboard GUI cua chu may tren Ubuntu van dieu khien duoc) qua AF_UNIX.
             # 2. Lenh AUTH chi cho phep root (PAM), chinh UID chay Daemon, hoac chinh user do qua AF_UNIX (chan bypass qua TCP peer_uid == -1).
             ADMIN_ACTIONS = ("enable", "disable", "reload", "stop")
             if sys.platform != "win32":
-                if action in ADMIN_ACTIONS and peer_uid not in (0, os.getuid()):
+                allowed_admin_uids = {0, os.getuid()}
+                try:
+                    project_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+                    allowed_admin_uids.add(os.stat(project_root).st_uid)
+                except OSError:
+                    pass
+                if action in ADMIN_ACTIONS and (peer_uid < 0 or peer_uid not in allowed_admin_uids):
                     logger.warning(f"[SECURITY] Tu choi lenh quan tri '{action}' tu PID {peer_pid} (UID {peer_uid})! BI CHAN.")
                     conn.sendall(json.dumps({"status": "PERMISSION_DENIED", "fallback": "PASSWORD"}).encode("utf-8") + b"\n")
                     return

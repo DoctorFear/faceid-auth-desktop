@@ -55,6 +55,24 @@ if [ ! -e /usr/share/faceid/models ]; then
     ln -s "$SCRIPT_DIR/models" /usr/share/faceid/models
 fi
 
+# Dong bo khoa HMAC & ky manifest cho cac file .npy hien co (tranh lech khoa giua root Daemon va GUI user)
+PROJECT_OWNER="$(stat -c '%U:%G' "$SCRIPT_DIR" 2>/dev/null || echo 'root:root')"
+"$PYTHON_EXE" -c "import sys; sys.path.insert(0, '$SCRIPT_DIR'); from core.security import _get_or_create_template_hmac_key, bootstrap_embeddings_manifest; _get_or_create_template_hmac_key(); bootstrap_embeddings_manifest()" 2>/dev/null || true
+if [ -f "$SCRIPT_DIR/config/.template.key" ]; then
+    ln -sf "$SCRIPT_DIR/config/.template.key" /etc/faceid/.template.key
+    chown "$PROJECT_OWNER" "$SCRIPT_DIR/config/.template.key" 2>/dev/null || true
+    chmod 600 "$SCRIPT_DIR/config/.template.key" 2>/dev/null || true
+elif [ -f /etc/faceid/.template.key ] && [ ! -L /etc/faceid/.template.key ]; then
+    mv /etc/faceid/.template.key "$SCRIPT_DIR/config/.template.key"
+    ln -sf "$SCRIPT_DIR/config/.template.key" /etc/faceid/.template.key
+    chown "$PROJECT_OWNER" "$SCRIPT_DIR/config/.template.key" 2>/dev/null || true
+    chmod 600 "$SCRIPT_DIR/config/.template.key" 2>/dev/null || true
+fi
+if [ -f "$SCRIPT_DIR/data/embeddings/.manifest.json" ]; then
+    chown "$PROJECT_OWNER" "$SCRIPT_DIR/data/embeddings/.manifest.json" 2>/dev/null || true
+    chmod 640 "$SCRIPT_DIR/data/embeddings/.manifest.json" 2>/dev/null || true
+fi
+
 # 2. Tao va kich hoat systemd service (co Systemd Security Hardening) chay ngay tu luc Boot
 SERVICE_FILE="/etc/systemd/system/faceid-auth.service"
 cat > "$SERVICE_FILE" <<EOF

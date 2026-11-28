@@ -18,7 +18,7 @@ BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if BASE_DIR not in sys.path:
     sys.path.insert(0, BASE_DIR)
 
-from core.fhs import get_fhs_path
+from core.fhs import get_fhs_path, validate_username
 from core.detector import YuNetDetector
 from core.fiqa import FaceQualityAssessor
 from core.anti_spoof import MiniFASNetDetector
@@ -669,6 +669,8 @@ class FaceIDApi:
             return {"ok": False, "msg": "Tên không được để trống."}
         if any(c.isdigit() for c in name):
             return {"ok": False, "msg": "Tên khuôn mặt không được chứa chữ số."}
+        if not validate_username(name):
+            return {"ok": False, "msg": "Tên chỉ được chứa chữ cái, gạch dưới (_), gạch ngang (-), dấu chấm (.) và không có khoảng trắng."}
         
         current_users = self.get_users()
         if len(current_users) >= 5:
