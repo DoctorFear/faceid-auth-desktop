@@ -4,10 +4,10 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Baymax Authentication - Trung Tâm Quản Trị Hệ Thống</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <script src="assets/tailwindcss.js"></script>
+  <link rel="stylesheet" href="assets/fontawesome/css/all.min.css">
+  <link rel="stylesheet" href="assets/fonts/plus-jakarta-sans.css">
   <style>
-    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap');
     * { font-family: 'Plus Jakarta Sans', sans-serif; }
     
     /* Custom scrollbar */
@@ -145,7 +145,7 @@
             </div>
 
             <!-- Nút bật/tắt chế độ nhận diện khi đeo khẩu trang (áp dụng cho cả 2 chế độ Nhanh & Liveness) -->
-            <label id="lblMaskedMode" title="Cho phép nhận diện vùng mắt–trán khi đeo khẩu trang (áp dụng đồng bộ cho cả Nhận diện nhanh & Liveness)" class="inline-flex items-center gap-3 px-3.5 py-2 rounded-xl bg-white hover:bg-sky-50/70 border border-slate-200 cursor-pointer select-none transition shadow-2xs">
+            <label id="lblMaskedMode" title="Cho phép nhận diện vùng mắt–trán khi đeo khẩu trang (áp dụng đồng bộ cho cả Mở khóa nhanh & Bảo mật tương tác)" class="inline-flex items-center gap-3 px-3.5 py-2 rounded-xl bg-white hover:bg-sky-50/70 border border-slate-200 cursor-pointer select-none transition shadow-2xs">
               <span class="text-xs font-bold text-slate-700 flex items-center gap-1.5">
                 <i class="fa-solid fa-mask-face text-sky-600"></i> Nhận diện đeo khẩu trang
               </span>
@@ -159,42 +159,53 @@
 
         <!-- CARD 2: TÍCH HỢP MÀN HÌNH KHÓA -->
         <div class="vibrant-card rounded-2xl p-6 flex flex-col justify-between space-y-4">
-          <div class="border-b border-sky-100 pb-3">
+          <div class="border-b border-sky-100 pb-3 flex items-center justify-between gap-2">
             <div class="flex items-center gap-2 text-sm font-extrabold text-slate-900">
               <span class="w-7 h-7 rounded-lg bg-sky-100 text-sky-600 flex items-center justify-center text-xs shadow-2xs">
                 <i class="fa-solid fa-lock"></i>
               </span>
-              Mở Khóa Màn Hình
+              Mở khóa màn hình
             </div>
+            <span id="badgeWinlockCard" class="inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Đang bảo vệ
+            </span>
           </div>
 
-          <div class="space-y-2.5">
-            <!-- Mức Độ Bảo Mật Khuôn Mặt -->
-            <div class="space-y-1 text-xs">
+          <div class="space-y-3">
+            <!-- Mức Độ Bảo Mật Khuôn Mặt (Segmented Control) -->
+            <div class="space-y-1.5 text-xs">
               <label class="text-slate-700 font-bold flex items-center gap-1.5">
-                <i class="fa-solid fa-shield-virus text-sky-600"></i> Ngưỡng Độ Nhạy & Bảo Mật:
+                <i class="fa-solid fa-sliders text-sky-600"></i> Mức độ bảo mật
               </label>
-              <select id="selSecurityLevel" onchange="scheduleAutoSave()" class="w-full bg-white border border-sky-200 rounded-xl px-3 py-2 text-slate-800 font-semibold focus:outline-none focus:border-sky-500 transition shadow-2xs">
-                <option value="0">Độ nhạy cao (Mở nhanh, phòng ánh sáng yếu)</option>
-                <option value="1" selected>Tiêu chuẩn (Cân bằng tốc độ & an toàn - Khuyên dùng)</option>
-                <option value="2">Nghiêm ngặt (Bảo mật tối đa, chống giả mạo cao)</option>
-              </select>
+              <input type="hidden" id="selSecurityLevel" value="1">
+              <div class="grid grid-cols-3 gap-1 p-1 rounded-xl bg-slate-100/90 border border-slate-200/80">
+                <button type="button" id="btnSecLvl0" onclick="setSecurityLevel(0, true)" class="py-1.5 px-2 rounded-lg text-[11px] font-bold text-slate-600 hover:text-slate-900 transition">Linh hoạt</button>
+                <button type="button" id="btnSecLvl1" onclick="setSecurityLevel(1, true)" class="py-1.5 px-2 rounded-lg text-[11px] font-bold bg-white text-sky-700 shadow-xs border border-sky-100 transition">Tiêu chuẩn</button>
+                <button type="button" id="btnSecLvl2" onclick="setSecurityLevel(2, true)" class="py-1.5 px-2 rounded-lg text-[11px] font-bold text-slate-600 hover:text-slate-900 transition">Nghiêm ngặt</button>
+              </div>
             </div>
+
             <!-- Mật Khẩu Dự Phòng -->
-            <div class="flex items-center justify-between bg-slate-50 border border-sky-200 rounded-xl px-3 py-2 shadow-2xs">
-              <span class="text-xs font-bold text-slate-700 flex items-center gap-1.5">
-                <i class="fa-solid fa-key text-sky-600"></i> Mật khẩu mở máy dự phòng
-              </span>
-              <button onclick="openChangePwModal()" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white hover:bg-sky-50 text-sky-700 border border-sky-200 transition shadow-2xs whitespace-nowrap ml-2">
-                <i class="fa-solid fa-pen-to-square mr-1"></i> Đổi Mật Khẩu
+            <div class="flex items-center justify-between bg-slate-50/80 border border-slate-200/80 rounded-xl px-3.5 py-2.5">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <span class="w-7 h-7 rounded-lg bg-white border border-slate-200/80 text-slate-600 flex items-center justify-center text-xs shrink-0">
+                  <i class="fa-solid fa-key"></i>
+                </span>
+                <div class="leading-tight min-w-0">
+                  <div class="text-xs font-bold text-slate-800">Mật khẩu dự phòng</div>
+                </div>
+              </div>
+              <button onclick="openChangePwModal()" class="px-3 py-1.5 rounded-lg text-[11px] font-bold bg-white hover:bg-sky-50 text-sky-700 border border-slate-200 hover:border-sky-300 transition whitespace-nowrap ml-2">
+                Thay đổi
               </button>
             </div>
+
             <!-- Chỉ hiện 1 trong 2 nút tùy trạng thái cài đặt -->
-            <button id="btnWinlockInstall" onclick="installWindowsLock()" class="w-full py-2.5 px-4 rounded-xl text-xs font-bold bg-white hover:bg-sky-50 text-sky-800 border border-sky-200 transition flex items-center justify-center gap-2 shadow-2xs">
-              <i class="fa-solid fa-shield text-sky-600"></i> Kích Hoạt Mở Khóa Màn Hình
+            <button id="btnWinlockInstall" onclick="installWindowsLock()" class="w-full py-2.5 px-4 rounded-xl text-xs font-bold bg-sky-600 hover:bg-sky-700 text-white transition flex items-center justify-center gap-2 shadow-xs">
+              <i class="fa-solid fa-shield-halved"></i> Kích hoạt màn hình khóa
             </button>
-            <button id="btnWinlockUninstall" onclick="uninstallWindowsLock()" class="hidden w-full py-2.5 px-4 rounded-xl text-xs font-bold bg-white hover:bg-rose-50 text-slate-700 hover:text-rose-600 border border-slate-200 hover:border-rose-300 transition flex items-center justify-center gap-2 shadow-2xs">
-              <i class="fa-solid fa-trash-can text-rose-500"></i> Hủy Kích Hoạt Màn Hình Khóa
+            <button id="btnWinlockUninstall" onclick="uninstallWindowsLock()" class="hidden w-full py-2.5 px-4 rounded-xl text-xs font-bold bg-rose-50/70 hover:bg-rose-100/80 text-rose-600 border border-rose-200/80 hover:border-rose-300 transition flex items-center justify-center gap-2">
+              <i class="fa-solid fa-link-slash"></i> Gỡ tích hợp màn hình khóa
             </button>
           </div>
         </div>
@@ -210,9 +221,9 @@
             </span>
             Chính Sách Xác Thực & Giới Hạn An Toàn
           </h3>
-          <span id="autoSaveBadge" class="text-xs font-bold text-sky-700 bg-sky-50 px-2.5 py-1 rounded-full border border-sky-200 transition-all shadow-2xs">
-            <i class="fa-solid fa-bolt text-amber-500"></i> Tự động lưu cấu hình
-          </span>
+          <button type="button" id="btnUserGuide" onclick="openUserGuideModal()" class="text-xs font-bold text-sky-700 bg-sky-50 hover:bg-sky-100 px-3 py-1.5 rounded-full border border-sky-200 hover:border-sky-300 transition-all shadow-2xs inline-flex items-center gap-1.5 cursor-pointer">
+            <i class="fa-solid fa-book-open text-sky-600"></i> Hướng dẫn sử dụng
+          </button>
         </div>
 
         <!-- TWO-COLUMNS CONDITIONAL UNLOCK STYLES -->
@@ -226,11 +237,11 @@
             <div class="space-y-2 text-xs">
               <label class="flex items-center space-x-2.5 cursor-pointer p-2.5 rounded-xl bg-white border border-sky-100 hover:border-sky-300 transition shadow-2xs">
                 <input type="radio" name="style_unlock" id="unlock_instant" onchange="scheduleAutoSave()" checked class="w-4 h-4 text-sky-600 focus:ring-0">
-                <span class="font-bold text-slate-800 flex items-center gap-1.5"><i class="fa-solid fa-bolt text-amber-500"></i> Nhận Diện Nhanh (Bấm Enter hoặc nhìn camera)</span>
+                <span class="font-bold text-slate-800 flex items-center gap-1.5"><i class="fa-solid fa-user-check text-emerald-600"></i> Mở khóa nhanh <span class="font-normal text-slate-500">(Nhận diện trực tiếp)</span></span>
               </label>
               <label class="flex items-center space-x-2.5 cursor-pointer p-2.5 rounded-xl bg-white border border-sky-100 hover:border-sky-300 transition shadow-2xs">
                 <input type="radio" name="style_unlock" id="unlock_enter" onchange="scheduleAutoSave()" class="w-4 h-4 text-sky-600 focus:ring-0">
-                <span class="font-bold text-slate-800 flex items-center gap-1.5"><i class="fa-solid fa-shield-halved text-sky-600"></i> Thử Thách Liveness (Chớp mắt, quay đầu, cười)</span>
+                <span class="font-bold text-slate-800 flex items-center gap-1.5"><i class="fa-solid fa-shield-halved text-sky-600"></i> Bảo mật tương tác <span class="font-normal text-slate-500">(Xác minh cử động thực)</span></span>
               </label>
             </div>
           </div>
@@ -243,11 +254,11 @@
             <div class="space-y-2 text-xs">
               <label class="flex items-center space-x-2.5 cursor-pointer p-2.5 rounded-xl bg-white border border-sky-100 hover:border-sky-300 transition shadow-2xs">
                 <input type="radio" name="style_logon" id="logon_instant" onchange="scheduleAutoSave()" checked class="w-4 h-4 text-sky-600 focus:ring-0">
-                <span class="font-bold text-slate-800 flex items-center gap-1.5"><i class="fa-solid fa-bolt text-amber-500"></i> Nhận Diện Nhanh (Bấm Enter hoặc nhìn camera)</span>
+                <span class="font-bold text-slate-800 flex items-center gap-1.5"><i class="fa-solid fa-user-check text-emerald-600"></i> Mở khóa nhanh <span class="font-normal text-slate-500">(Nhận diện trực tiếp)</span></span>
               </label>
               <label class="flex items-center space-x-2.5 cursor-pointer p-2.5 rounded-xl bg-white border border-sky-100 hover:border-sky-300 transition shadow-2xs">
                 <input type="radio" name="style_logon" id="logon_enter" onchange="scheduleAutoSave()" class="w-4 h-4 text-sky-600 focus:ring-0">
-                <span class="font-bold text-slate-800 flex items-center gap-1.5"><i class="fa-solid fa-shield-halved text-sky-600"></i> Thử Thách Liveness (Chớp mắt, quay đầu, cười)</span>
+                <span class="font-bold text-slate-800 flex items-center gap-1.5"><i class="fa-solid fa-shield-halved text-sky-600"></i> Bảo mật tương tác <span class="font-normal text-slate-500">(Xác minh cử động thực)</span></span>
               </label>
             </div>
           </div>
@@ -713,18 +724,7 @@
     async function toggleMaskedFaceMode(enabled) {
       updateMaskedModeStyle(enabled);
       if (window.pywebview && window.pywebview.api.set_masked_face_mode) {
-        const res = await window.pywebview.api.set_masked_face_mode(!!enabled);
-        const badge = document.getElementById('autoSaveBadge');
-        if (res && res.ok && badge) {
-          badge.innerHTML = enabled
-            ? '<i class="fa-solid fa-check text-emerald-600"></i> Đã bật nhận diện đeo khẩu trang!'
-            : '<i class="fa-solid fa-check text-emerald-600"></i> Đã tắt nhận diện đeo khẩu trang!';
-          badge.className = "text-xs font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-200 transition-all";
-          setTimeout(() => {
-            badge.innerHTML = '<i class="fa-solid fa-bolt text-amber-500"></i> Tự động lưu cấu hình';
-            badge.className = "text-xs font-bold text-sky-700 bg-sky-50 px-2.5 py-1 rounded-full border border-sky-200 transition-all";
-          }, 1800);
-        }
+        await window.pywebview.api.set_masked_face_mode(!!enabled);
       }
     }
 
@@ -747,15 +747,7 @@
       };
       if (window.pywebview) {
         const ok = await window.pywebview.api.save_settings(payload);
-        const badge = document.getElementById('autoSaveBadge');
-        if (ok && badge) {
-          badge.innerHTML = '<i class="fa-solid fa-check text-emerald-600"></i> Đã tự động lưu!';
-          badge.className = "text-xs font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-200 transition-all";
-          setTimeout(() => {
-            badge.innerHTML = '<i class="fa-solid fa-bolt text-amber-500"></i> Tự động lưu cấu hình';
-            badge.className = "text-xs font-bold text-sky-700 bg-sky-50 px-2.5 py-1 rounded-full border border-sky-200 transition-all";
-          }, 1500);
-        } else if (!silent) {
+        if (!silent) {
           alert(ok ? "Đã lưu cài đặt!" : "Không thể lưu cài đặt!");
         }
       }
@@ -938,12 +930,42 @@
       }
     }
 
-    async function deleteUserFace(name) {
-      if (confirm(`Bạn có chắc muốn xóa khuôn mặt '${name}'?`)) {
+    let pendingDeleteFaceName = null;
+
+    function deleteUserFace(name) {
+      pendingDeleteFaceName = name;
+      const nameEl = document.getElementById('deleteFaceTargetName');
+      if (nameEl) nameEl.textContent = name;
+      const btnConfirm = document.getElementById('btnConfirmDeleteFace');
+      if (btnConfirm) {
+        btnConfirm.disabled = false;
+        btnConfirm.innerHTML = '<i class="fa-solid fa-trash-can mr-1.5"></i>Xác nhận xóa';
+      }
+      const modal = document.getElementById('deleteFaceModal');
+      if (modal) modal.classList.remove('hidden');
+    }
+
+    function closeDeleteFaceModal() {
+      pendingDeleteFaceName = null;
+      const modal = document.getElementById('deleteFaceModal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    async function confirmDeleteUserFace() {
+      const targetName = pendingDeleteFaceName;
+      if (!targetName) return;
+      const btnConfirm = document.getElementById('btnConfirmDeleteFace');
+      if (btnConfirm) {
+        btnConfirm.disabled = true;
+        btnConfirm.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1.5"></i>Đang xóa...';
+      }
+      try {
         if (window.pywebview) {
-          await window.pywebview.api.delete_face(name);
+          await window.pywebview.api.delete_face(targetName);
           loadUserList();
         }
+      } finally {
+        closeDeleteFaceModal();
       }
     }
 
@@ -1387,6 +1409,7 @@
         const btnInstall = document.getElementById('btnWinlockInstall');
         const btnUninstall = document.getElementById('btnWinlockUninstall');
         const txtWinlock = document.getElementById('txtWinlockStatus');
+        const badgeCard = document.getElementById('badgeWinlockCard');
         if (btnInstall && btnUninstall) {
           if (state.winlock_installed) {
             btnInstall.classList.add('hidden');
@@ -1395,12 +1418,20 @@
               txtWinlock.innerText = "ĐÃ KÍCH HOẠT";
               txtWinlock.className = "font-extrabold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200";
             }
+            if (badgeCard) {
+              badgeCard.className = "inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200";
+              badgeCard.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Đang bảo vệ';
+            }
           } else {
             btnInstall.classList.remove('hidden');
             btnUninstall.classList.add('hidden');
             if (txtWinlock) {
               txtWinlock.innerText = "CHƯA KÍCH HOẠT";
               txtWinlock.className = "font-extrabold text-slate-500 bg-slate-50 px-2 py-0.5 rounded-md border border-slate-200";
+            }
+            if (badgeCard) {
+              badgeCard.className = "inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-500 border border-slate-200";
+              badgeCard.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span> Chưa kích hoạt';
             }
           }
         }
@@ -1453,6 +1484,22 @@
       }
     });
 
+    function setSecurityLevel(lvl, triggerSave = true) {
+      const val = [0, 1, 2].includes(Number(lvl)) ? Number(lvl) : 1;
+      const inp = document.getElementById('selSecurityLevel');
+      if (inp) inp.value = String(val);
+      [0, 1, 2].forEach((i) => {
+        const btn = document.getElementById('btnSecLvl' + i);
+        if (!btn) return;
+        if (i === val) {
+          btn.className = "py-1.5 px-2 rounded-lg text-[11px] font-bold bg-white text-sky-700 shadow-xs border border-sky-100 transition";
+        } else {
+          btn.className = "py-1.5 px-2 rounded-lg text-[11px] font-bold text-slate-600 hover:text-slate-900 transition";
+        }
+      });
+      if (triggerSave) scheduleAutoSave();
+    }
+
     window.addEventListener('pywebviewready', async () => {
       if (window.pywebview) {
         const init = await window.pywebview.api.get_initial_data();
@@ -1465,7 +1512,7 @@
             document.getElementById('numTimeout').value = init.config.timeout_sec;
             if (init.config.max_failures) document.getElementById('numMaxFailures').value = init.config.max_failures;
             if (init.config.lockout_sec) document.getElementById('numLockoutSec').value = init.config.lockout_sec;
-            document.getElementById('selSecurityLevel').value = init.config.security_level;
+            setSecurityLevel(init.config.security_level, false);
 
             document.getElementById('unlock_instant').checked = !init.config.unlock_liveness;
             document.getElementById('unlock_enter').checked = !!init.config.unlock_liveness;
@@ -1674,7 +1721,73 @@
         }
       }
     }
+    function openUserGuideModal() {
+      const modal = document.getElementById('userGuideModal');
+      if (modal) modal.classList.remove('hidden');
+    }
+    function closeUserGuideModal() {
+      const modal = document.getElementById('userGuideModal');
+      if (modal) modal.classList.add('hidden');
+    }
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closeDeleteFaceModal();
+        closeUserGuideModal();
+      }
+    });
   </script>
+
+  <!-- MODAL XÁC NHẬN XÓA KHUÔN MẶT -->
+  <div id="deleteFaceModal" onclick="if (event.target === this) closeDeleteFaceModal()" class="hidden fixed inset-0 z-[120] bg-slate-900/55 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-rose-100 space-y-5">
+      <div class="flex items-start gap-3.5">
+        <div class="w-11 h-11 rounded-2xl bg-rose-50 text-rose-600 border border-rose-100 flex items-center justify-center shrink-0 text-lg">
+          <i class="fa-solid fa-triangle-exclamation"></i>
+        </div>
+        <div class="space-y-1 flex-1 min-w-0">
+          <h3 class="text-sm font-extrabold text-slate-900">Xác nhận xóa khuôn mặt</h3>
+          <p class="text-xs text-slate-600 leading-relaxed">
+            Bạn có chắc chắn muốn xóa dữ liệu khuôn mặt
+            <span id="deleteFaceTargetName" class="inline-block font-extrabold text-rose-700 bg-rose-50 px-2 py-0.5 rounded-lg border border-rose-100 break-all"></span>?
+          </p>
+          <p class="text-[11px] text-slate-400">Hành động này không thể hoàn tác.</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2.5 pt-1">
+        <button type="button" onclick="closeDeleteFaceModal()" class="flex-1 py-2.5 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer">
+          Hủy
+        </button>
+        <button type="button" id="btnConfirmDeleteFace" onclick="confirmDeleteUserFace()" class="flex-1 py-2.5 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white shadow-sm shadow-rose-200 transition cursor-pointer disabled:opacity-60">
+          <i class="fa-solid fa-trash-can mr-1.5"></i>Xác nhận xóa
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL HƯỚNG DẪN SỬ DỤNG (Sẽ bổ sung nội dung sau) -->
+  <div id="userGuideModal" onclick="if (event.target === this) closeUserGuideModal()" class="hidden fixed inset-0 z-[105] bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-sky-100 space-y-4">
+      <div class="flex items-center justify-between border-b border-sky-100 pb-3">
+        <div class="flex items-center gap-2.5 text-sm font-extrabold text-slate-900">
+          <span class="w-8 h-8 rounded-xl bg-sky-100 text-sky-600 flex items-center justify-center">
+            <i class="fa-solid fa-book-open"></i>
+          </span>
+          Hướng dẫn sử dụng
+        </div>
+        <button type="button" onclick="closeUserGuideModal()" class="w-8 h-8 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 flex items-center justify-center transition">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div id="userGuideContent" class="text-xs text-slate-600 leading-relaxed py-6 text-center bg-slate-50/70 rounded-2xl border border-dashed border-slate-200">
+        Nội dung hướng dẫn sử dụng sẽ được cập nhật tại đây.
+      </div>
+      <div class="flex justify-end">
+        <button type="button" onclick="closeUserGuideModal()" class="px-4 py-2 rounded-xl text-xs font-bold bg-sky-600 hover:bg-sky-700 text-white transition">
+          Đóng
+        </button>
+      </div>
+    </div>
+  </div>
 
 </body>
 </html>

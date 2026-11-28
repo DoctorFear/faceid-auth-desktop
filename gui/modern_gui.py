@@ -25,7 +25,7 @@ from core.anti_spoof import MiniFASNetDetector
 from core.embedder import ArcFaceEmbedder
 from core.fusion import MultiModalFusionEngine
 from core.liveness import ChallengeResponseDetector, ActionType, MASK_SAFE_ACTIONS
-from core.mask_utils import detect_face_mask, refine_eye_landmarks
+from core.mask_utils import detect_face_mask, refine_eye_landmarks, MaskStateSmoother
 from core.constants import (
     MIN_FACE_SIZE_PX,
     STRICT_FRONTAL_MAX_YAW,
@@ -1057,6 +1057,7 @@ class FaceIDApi:
         embedder = ArcFaceEmbedder()
         fusion = MultiModalFusionEngine(sim_threshold=DEFAULT_SIM_THRESHOLD, decision_threshold=DEFAULT_DECISION_THRESHOLD)
         challenge = ChallengeResponseDetector(timeout_sec=DEFAULT_CHALLENGE_TIMEOUT_SEC, preload_hands=True)
+        mask_smoother = MaskStateSmoother(enter_threshold=MASK_DETECT_THRESHOLD, exit_threshold=max(0.32, MASK_DETECT_THRESHOLD - 0.18))
         self._challenge_detector = challenge
         self.reset_challenge()
         all_templates = load_all_enrolled_templates()
@@ -1169,9 +1170,12 @@ class FaceIDApi:
                                     allow_masked = _tpl_state.get("allow_masked", False)
                                     is_masked = False
                                     if allow_masked:
-                                        is_masked, _ = detect_face_mask(img_bgr, b, lm, threshold=MASK_DETECT_THRESHOLD)
+                                        _, raw_m_conf = detect_face_mask(img_bgr, b, lm, threshold=MASK_DETECT_THRESHOLD)
+                                        is_masked, _ = mask_smoother.update(raw_m_conf)
                                         if is_masked:
                                             lm = refine_eye_landmarks(img_bgr, b, lm)
+                                    else:
+                                        mask_smoother.reset()
                                     use_masked = bool(allow_masked and is_masked and all_masked_templates)
                                     m["allow_masked"] = bool(allow_masked)
                                     m["is_masked"] = bool(is_masked)
@@ -1310,9 +1314,12 @@ class FaceIDApi:
                                 allow_masked = _tpl_state.get("allow_masked", False)
                                 is_masked = False
                                 if allow_masked:
-                                    is_masked, _ = detect_face_mask(img_bgr, b, lm, threshold=MASK_DETECT_THRESHOLD)
+                                    _, raw_m_conf = detect_face_mask(img_bgr, b, lm, threshold=MASK_DETECT_THRESHOLD)
+                                    is_masked, _ = mask_smoother.update(raw_m_conf)
                                     if is_masked:
                                         lm = refine_eye_landmarks(img_bgr, b, lm)
+                                else:
+                                    mask_smoother.reset()
                                 m["allow_masked"] = bool(allow_masked)
                                 m["is_masked"] = bool(is_masked)
                                 m["used_masked_branch"] = bool(allow_masked and is_masked and all_masked_templates)

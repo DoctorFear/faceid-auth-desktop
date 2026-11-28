@@ -21,7 +21,7 @@ from core.fiqa import FaceQualityAssessor
 from core.anti_spoof import MiniFASNetDetector
 from core.embedder import ArcFaceEmbedder
 from core.liveness import ChallengeResponseDetector, ActionType, MASK_SAFE_ACTIONS, warmup_mp_hands
-from core.mask_utils import detect_face_mask, refine_eye_landmarks, warmup_face_mesh
+from core.mask_utils import detect_face_mask, refine_eye_landmarks, warmup_face_mesh, MaskStateSmoother
 from core.fusion import MultiModalFusionEngine
 from core.constants import (
     MIN_FACE_SIZE_PX,
@@ -707,6 +707,7 @@ class FaceIDDaemon:
                 active_passed = not require_active
                 last_hint_sent = ""
                 frontal_streak = 0
+                mask_smoother = MaskStateSmoother(enter_threshold=MASK_DETECT_THRESHOLD, exit_threshold=max(0.32, MASK_DETECT_THRESHOLD - 0.18))
 
                 while time.time() - t_start < timeout_sec:
                     ret, frame = cap.read()
@@ -734,10 +735,11 @@ class FaceIDDaemon:
                     quality = self.fiqa.evaluate_quality(frame, box, landmarks)
                     pose = (quality.yaw, quality.pitch, quality.roll)
 
-                    # Phat hien deo khau trang (chi chay khi nguoi dung da bat tuy chon allow_masked_face)
+                    # Phat hien deo khau trang (co lam muot EMA + Hysteresis tranh nhap nhay 5 cham <-> 2 cham)
                     is_masked = False
                     if self.allow_masked_face:
-                        is_masked, _ = detect_face_mask(frame, box, landmarks, threshold=MASK_DETECT_THRESHOLD)
+                        _, raw_m_conf = detect_face_mask(frame, box, landmarks, threshold=MASK_DETECT_THRESHOLD)
+                        is_masked, _ = mask_smoother.update(raw_m_conf)
                         if is_masked:
                             landmarks = refine_eye_landmarks(frame, box, landmarks)
                         if (

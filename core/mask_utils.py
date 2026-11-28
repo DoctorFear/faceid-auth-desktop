@@ -100,6 +100,55 @@ def apply_synthetic_mask(
     return out
 
 
+def _compute_mask_conf_from_rois(upper_bgr: np.ndarray, lower_bgr: np.ndarray) -> float:
+    """Tinh diem tin cay deo khau trang [0.0..1.0] giua vung da tham chieu (upper) va vung mui-mieng (lower)."""
+    if upper_bgr.size == 0 or lower_bgr.size == 0:
+        return 0.0
+
+    upper_lab = cv2.cvtColor(upper_bgr, cv2.COLOR_BGR2LAB).astype(np.float32)
+    upper_ycrcb = cv2.cvtColor(upper_bgr, cv2.COLOR_BGR2YCrCb).astype(np.float32)
+    lower_lab = cv2.cvtColor(lower_bgr, cv2.COLOR_BGR2LAB).astype(np.float32)
+    lower_ycrcb = cv2.cvtColor(lower_bgr, cv2.COLOR_BGR2YCrCb).astype(np.float32)
+
+    # 1. Khoang cach sac do (a*, b* trong LAB) giua vung da tren va vung mieng/cam
+    up_ab_med = np.median(upper_lab[:, :, 1:3].reshape(-1, 2), axis=0)
+    lo_ab_med = np.median(lower_lab[:, :, 1:3].reshape(-1, 2), axis=0)
+    ab_dist = float(np.linalg.norm(up_ab_med - lo_ab_med))
+
+    # 2. Chenh lech do sang L* (phat hien khau trang trang tinh hoac den tuyen)
+    up_l_med = float(np.median(upper_lab[:, :, 0]))
+    lo_l_med = float(np.median(lower_lab[:, :, 0]))
+    l_diff = abs(up_l_med - lo_l_med)
+
+    # 3. Ty le pixel o vung duoi KHONG khop phan phoi mau da cua vung tren (YCrCb Cr/Cb + L)
+    # Gioi han tran cho tol de toc/nen khi quay nghieng dau khong lam no dung sai
+    up_cr = upper_ycrcb[:, :, 1]
+    up_cb = upper_ycrcb[:, :, 2]
+    cr_med, cb_med = float(np.median(up_cr)), float(np.median(up_cb))
+    cr_tol = min(18.0, max(10.0, float(np.std(up_cr)) * 2.5))
+    cb_tol = min(18.0, max(10.0, float(np.std(up_cb)) * 2.5))
+    l_tol = min(46.0, max(34.0, float(np.std(upper_lab[:, :, 0])) * 2.8))
+
+    lo_cr = lower_ycrcb[:, :, 1]
+    lo_cb = lower_ycrcb[:, :, 2]
+    lo_l = lower_lab[:, :, 0]
+
+    skin_match = (
+        (np.abs(lo_cr - cr_med) <= cr_tol)
+        & (np.abs(lo_cb - cb_med) <= cb_tol)
+        & (np.abs(lo_l - up_l_med) <= l_tol)
+    )
+    non_skin_ratio = float(1.0 - np.mean(skin_match))
+
+    # Tong hop diem tin cay deo khau trang [0.0 .. 1.0]
+    score_ab = min(1.0, max(0.0, (ab_dist - 5.5) / 13.5))
+    score_l = min(1.0, max(0.0, (l_diff - 22.0) / 36.0))
+    score_ratio = min(1.0, max(0.0, (non_skin_ratio - 0.32) / 0.43))
+
+    mask_conf = float(0.50 * score_ratio + 0.30 * score_ab + 0.20 * score_l)
+    return max(0.0, min(1.0, mask_conf))
+
+
 def detect_face_mask(
     frame_bgr: np.ndarray,
     box: tuple,
@@ -108,75 +157,103 @@ def detect_face_mask(
 ) -> tuple[bool, float]:
     """
     Phat hien nguoi dung co dang deo khau trang hay khong dua tren phan tich so sanh
-    vung da tran (upper ROI) voi vung mui-mieng-cam (lower ROI) tren anh 112x112 da can chinh theo 2 mat.
+    vung da tran (upper ROI) voi vung mui-mieng-cam (lower ROI).
+    Ket hop ca khung 112x112 can chinh 2 mat VA vung bam truc tiep theo 5 diem moc
+    (mat - mui - mieng) de van phat hien chinh xac khi quay nghieng trai/phai.
 
     Tra ve: (is_masked: bool, mask_confidence: float trong [0.0, 1.0]).
     """
     try:
+        fh, fw = frame_bgr.shape[:2]
         if landmarks is not None and len(landmarks) >= 2:
             aligned = align_face_eyes_2pts(frame_bgr, landmarks, output_size=(112, 112))
         else:
             top, right, bottom, left = box
-            h, w = frame_bgr.shape[:2]
-            crop = frame_bgr[max(0, int(top)):min(h, int(bottom)), max(0, int(left)):min(w, int(right))]
+            crop = frame_bgr[max(0, int(top)):min(fh, int(bottom)), max(0, int(left)):min(fw, int(right))]
             if crop.size == 0:
                 return False, 0.0
             aligned = cv2.resize(crop, (112, 112))
 
-        # Chuyen sang khong gian mau LAB & YCrCb de on dinh duoi moi dieu kien anh sang
-        lab = cv2.cvtColor(aligned, cv2.COLOR_BGR2LAB).astype(np.float32)
-        ycrcb = cv2.cvtColor(aligned, cv2.COLOR_BGR2YCrCb).astype(np.float32)
-
-        # Vung tham chieu da mat: tran giua (y=22..40, x=34..78) - luon lo ra khi deo khau trang
-        upper_lab = lab[22:40, 34:78]
-        upper_ycrcb = ycrcb[22:40, 34:78]
-
+        # 1. Kiem tra tren khung 112x112 chuan:
+        # Vung tham chieu da mat: tran duoi / giua 2 chan may (y=30..44, x=36..76) - tranh toc mai
         # Vung kiem tra khau trang: mui duoi + mieng + cam (y=72..104, x=28..84)
-        lower_lab = lab[72:104, 28:84]
-        lower_ycrcb = ycrcb[72:104, 28:84]
+        mask_conf = _compute_mask_conf_from_rois(aligned[30:44, 36:76], aligned[72:104, 28:84])
 
-        # 1. Khoang cach sac do (a*, b* trong LAB) giua vung tran va vung mieng/cam
-        up_ab_med = np.median(upper_lab[:, :, 1:3].reshape(-1, 2), axis=0)
-        lo_ab_med = np.median(lower_lab[:, :, 1:3].reshape(-1, 2), axis=0)
-        ab_dist = float(np.linalg.norm(up_ab_med - lo_ab_med))
+        # 2. Kiem tra bam truc tiep theo 5 moc (chong lot khau trang khi quay dau trai/phai)
+        if landmarks is not None and len(landmarks) >= 5:
+            pts = np.asarray(landmarks[:5], dtype=np.float32)
+            eye_mid = 0.5 * (pts[0] + pts[1])
+            nose = pts[2]
+            mouth_mid = 0.5 * (pts[3] + pts[4])
+            eye_dist = float(np.linalg.norm(pts[1] - pts[0]))
+            mouth_w = float(np.linalg.norm(pts[4] - pts[3]))
+            en_dist = float(np.linalg.norm(nose - eye_mid))
 
-        # 2. Chenh lech do sang L* (phat hien khau trang trang tinh hoac den tuyen)
-        up_l_med = float(np.median(upper_lab[:, :, 0]))
-        lo_l_med = float(np.median(lower_lab[:, :, 0]))
-        l_diff = abs(up_l_med - lo_l_med)
+            if eye_dist >= 8.0 and en_dist >= 6.0:
+                # Vung da tham chieu ngay giua/tren 2 chan may (luon la da that ke ca khi quay nghieng)
+                up_cx = int(round(float(eye_mid[0] - 0.25 * (nose[0] - eye_mid[0]))))
+                up_cy = int(round(float(eye_mid[1] - 0.35 * en_dist)))
+                up_rx = max(4, int(round(0.30 * eye_dist)))
+                up_ry = max(3, int(round(0.18 * en_dist)))
+                ux1, ux2 = max(0, up_cx - up_rx), min(fw, up_cx + up_rx)
+                uy1, uy2 = max(0, up_cy - up_ry), min(fh, up_cy + up_ry)
 
-        # 3. Ty le pixel o vung duoi KHONG khop phan phoi mau da cua vung tran (YCrCb Cr/Cb + L)
-        up_cr = upper_ycrcb[:, :, 1]
-        up_cb = upper_ycrcb[:, :, 2]
-        cr_med, cb_med = float(np.median(up_cr)), float(np.median(up_cb))
-        cr_tol = max(10.0, float(np.std(up_cr)) * 2.5)
-        cb_tol = max(10.0, float(np.std(up_cb)) * 2.5)
-        l_tol = max(38.0, float(np.std(upper_lab[:, :, 0])) * 3.0)
+                # Vung mui-mieng bam truc tiep theo moc mui (pts[2]) va mieng (pts[3..4])
+                lo_cx = int(round(0.35 * float(nose[0]) + 0.65 * float(mouth_mid[0])))
+                lo_rx = max(6, int(round(max(0.45 * mouth_w, 0.35 * eye_dist))))
+                lo_y1 = int(round(float(nose[1])))
+                lo_y2 = int(round(float(mouth_mid[1]) + 0.35 * max(4.0, float(mouth_mid[1] - nose[1]))))
+                lx1, lx2 = max(0, lo_cx - lo_rx), min(fw, lo_cx + lo_rx)
+                ly1, ly2 = max(0, min(lo_y1, lo_y2)), min(fh, max(lo_y1, lo_y2))
 
-        lo_cr = lower_ycrcb[:, :, 1]
-        lo_cb = lower_ycrcb[:, :, 2]
-        lo_l = lower_lab[:, :, 0]
-
-        skin_match = (
-            (np.abs(lo_cr - cr_med) <= cr_tol)
-            & (np.abs(lo_cb - cb_med) <= cb_tol)
-            & (np.abs(lo_l - up_l_med) <= l_tol)
-        )
-        non_skin_ratio = float(1.0 - np.mean(skin_match))
-
-        # Tong hop diem tin cay deo khau trang [0.0 .. 1.0]
-        # - Khau trang xanh/hong/xam/trang: ab_dist lon (>= 10) hoac non_skin_ratio cao (>= 0.65)
-        # - Khau trang den: l_diff lon (>= 45) va non_skin_ratio rat cao (>= 0.75)
-        score_ab = min(1.0, max(0.0, (ab_dist - 6.0) / 14.0))
-        score_l = min(1.0, max(0.0, (l_diff - 26.0) / 38.0))
-        score_ratio = min(1.0, max(0.0, (non_skin_ratio - 0.35) / 0.45))
-
-        mask_conf = float(0.50 * score_ratio + 0.30 * score_ab + 0.20 * score_l)
-        mask_conf = max(0.0, min(1.0, mask_conf))
+                if (ux2 - ux1) >= 4 and (uy2 - uy1) >= 4 and (lx2 - lx1) >= 6 and (ly2 - ly1) >= 6:
+                    lm_conf = _compute_mask_conf_from_rois(
+                        frame_bgr[uy1:uy2, ux1:ux2],
+                        frame_bgr[ly1:ly2, lx1:lx2],
+                    )
+                    mask_conf = max(mask_conf, lm_conf)
 
         return (mask_conf >= threshold), mask_conf
     except Exception:
         return False, 0.0
+
+
+class MaskStateSmoother:
+    """
+    Bo lam muot EMA + Hysteresis cho trang thai deo khau trang:
+    - Tranh hien tuong nhay qua nhay lai giua 5 cham vang (mat tran) va 2 cham mat (khau trang)
+      khi mask_conf dao dong quanh nguong 0.55.
+    """
+
+    def __init__(
+        self,
+        enter_threshold: float = 0.52,
+        exit_threshold: float = 0.36,
+        alpha: float = 0.35,
+    ):
+        self.enter_threshold = float(enter_threshold)
+        self.exit_threshold = float(exit_threshold)
+        self.alpha = float(alpha)
+        self._ema: float | None = None
+        self._is_masked: bool = False
+
+    def reset(self) -> None:
+        self._ema = None
+        self._is_masked = False
+
+    def update(self, raw_conf: float) -> tuple[bool, float]:
+        val = float(max(0.0, min(1.0, raw_conf)))
+        if self._ema is None:
+            self._ema = val
+        else:
+            self._ema = self.alpha * val + (1.0 - self.alpha) * self._ema
+
+        if not self._is_masked and self._ema >= self.enter_threshold:
+            self._is_masked = True
+        elif self._is_masked and self._ema <= self.exit_threshold:
+            self._is_masked = False
+
+        return self._is_masked, float(self._ema)
 
 
 def _get_face_mesh():

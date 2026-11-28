@@ -504,6 +504,58 @@ def draw_hud(canvas: np.ndarray, step: Step, percent: int, in_range: bool,
     else:
         draw_vn_text_centered(canvas, "Điều chỉnh hướng mặt theo chỉ dẫn để đạt 100%", text_rect, size=14, color_bgr=(100, 116, 139))
 
+def check_full_face_visible(
+    frame: np.ndarray,
+    box: tuple,
+    landmarks: Optional[np.ndarray],
+    det_conf: float,
+    mask_smoother,
+) -> Optional[str]:
+    """
+    Rang buoc bat buoc luc DANG KY khuon mat:
+    1. Phai thay ro du 5 diem moc Mat - Mui - Mieng trong bounding box va dung thu tu hinh hoc.
+    2. Do tin cay phat hien khuon mat >= 0.70 (tranh mat bi che/mo).
+    3. Khong duoc deo khau trang hoac che nua duoi khuon mat (detect_face_mask + MaskStateSmoother).
+    """
+    from core.mask_utils import detect_face_mask
+
+    if landmarks is None or len(landmarks) < 5:
+        return "Không phát hiện đủ mắt, mũi, miệng! Vui lòng để lộ rõ toàn bộ khuôn mặt"
+
+    if det_conf < 0.70:
+        return "Khuôn mặt bị che khuất hoặc chưa rõ! Vui lòng để lộ rõ mắt, mũi, miệng"
+
+    top, right, bottom, left = box
+    fw = max(1.0, float(right - left))
+    fh = max(1.0, float(bottom - top))
+    pts = np.asarray(landmarks[:5], dtype=np.float32)
+
+    # Kiem tra ca 5 diem moc (2 mat, mui, 2 khoe mieng) nam trong vung mat (dung sai 6px)
+    margin = 6.0
+    for px, py in pts:
+        if not (left - margin <= px <= right + margin and top - margin <= py <= bottom + margin):
+            return "Vui lòng để lộ rõ đầy đủ mắt, mũi, miệng trong khung hình"
+
+    avg_eye_y = 0.5 * (float(pts[0, 1]) + float(pts[1, 1]))
+    nose_y = float(pts[2, 1])
+    avg_mouth_y = 0.5 * (float(pts[3, 1]) + float(pts[4, 1]))
+    eye_dist = abs(float(pts[1, 0]) - float(pts[0, 0]))
+    mouth_width = abs(float(pts[4, 0]) - float(pts[3, 0]))
+
+    if not (avg_eye_y < nose_y < avg_mouth_y):
+        return "Không nhận diện rõ vị trí mắt, mũi, miệng! Vui lòng để lộ toàn bộ khuôn mặt"
+    if eye_dist < 0.16 * fw or mouth_width < 0.14 * fw or (avg_mouth_y - avg_eye_y) < 0.18 * fh:
+        return "Khuôn mặt chưa rõ mắt, mũi, miệng! Vui lòng nhìn rõ vào camera"
+
+    # Kiem tra deo khau trang / che mieng-mui (chan tuc thi ca raw_mask_conf >= 0.42 lan trang thai EMA)
+    _, raw_mask_conf = detect_face_mask(frame, box, pts, threshold=0.42)
+    is_masked, _ = mask_smoother.update(raw_mask_conf)
+    if is_masked or raw_mask_conf >= 0.42:
+        return "Phát hiện đeo khẩu trang hoặc che mặt! Vui lòng tháo khẩu trang, để lộ rõ mắt, mũi, miệng"
+
+    return None
+
+
 # Chup anh + validate
 def capture_encodings(
     cfg: Config,
@@ -511,10 +563,12 @@ def capture_encodings(
     masked_encodings_out: Optional[list[np.ndarray]] = None,
 ) -> Optional[list[np.ndarray]]:
     from core.fiqa import FaceQualityAssessor
+    from core.mask_utils import MaskStateSmoother
 
     detector = YuNetDetector()
     embedder = ArcFaceEmbedder()
     assessor = FaceQualityAssessor(max_roll=cfg.max_roll_deg)
+    mask_smoother = MaskStateSmoother(enter_threshold=0.48, exit_threshold=0.34, alpha=0.40)
 
     cap = open_camera(cfg)
 
@@ -634,7 +688,7 @@ def capture_encodings(
                 # Sap xep theo dien tich Bounding Box giam dan de tim chu the chinh
                 detections.sort(key=lambda d: (d[0][2] - d[0][0]) * (d[0][1] - d[0][3]), reverse=True)
                 primary_det = detections[0]
-                box, landmarks, _ = primary_det
+                box, landmarks, det_conf = primary_det
                 top, right, bottom, left = box
                 box_mirrored = (w - right, top, w - left, bottom)
                 primary_area = (bottom - top) * (right - left)
@@ -682,8 +736,11 @@ def capture_encodings(
                             in_range = score >= cfg.in_range_score
 
                         basic_err = check_face_basic(frame, box, cfg)
+                        vis_err = None if basic_err else check_full_face_visible(frame, box, landmarks, float(det_conf), mask_smoother)
                         if basic_err:
                             warning = basic_err
+                        elif vis_err:
+                            warning = vis_err
                         elif abs(roll) > cfg.max_roll_deg:
                             warning = "Vui lòng giữ thẳng đầu, không nghiêng sang hai bên"
                         elif now < cooldown_until:
@@ -725,6 +782,14 @@ def capture_encodings(
 
             if auto_ready and best is not None:
                 _, best_frame, best_box, best_lms, best_smooth = best
+                from core.mask_utils import detect_face_mask
+                best_masked, best_mconf = detect_face_mask(best_frame, best_box, best_lms, threshold=0.42)
+                if best_masked:
+                    log.warning("[BLOCKED] Tu choi nap khung hinh nghi ngo deo khau trang (conf=%.2f) tai buoc %s", best_mconf, step.name)
+                    hold_start = None
+                    best = None
+                    continue
+
                 bh, bw = best_frame.shape[:2]
 
                 # Can chinh khuon mat bang Similarity Transform 5 moc landmarks
