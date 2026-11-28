@@ -59,3 +59,13 @@ def get_fhs_path(sub_path: str, category: str = "data") -> str:
     # Moi truong Dev local (Windows hoac Linux dev / fallback an toan)
     root = dev_roots.get(category, os.path.join(BASE_DIR, "data"))
     return os.path.join(root, sub_path)
+
+
+def get_socket_path() -> str:
+    """Tra ve duong dan Unix Domain Socket dang hoat dong (Linux) hoac duong dan FHS tuong ung."""
+    if sys.platform != "win32":
+        for candidate in ("/run/faceid/faceid.sock", "/tmp/faceid.sock"):
+            if os.path.exists(candidate):
+                return candidate
+        return "/run/faceid/faceid.sock"
+    return get_fhs_path("faceid.sock", category="run")
