@@ -172,7 +172,7 @@ def _dpapi_protect(data: bytes) -> Optional[bytes]:
         CRYPTPROTECT_UI_FORBIDDEN = 0x1
         if crypt32.CryptProtectData(
             ctypes.byref(blob_in), None, None, None, None,
-            CRYPTPROTECT_LOCAL_MACHINE | CRYPROTECT_UI_FORBIDDEN,
+            CRYPTPROTECT_LOCAL_MACHINE | CRYPTPROTECT_UI_FORBIDDEN,
             ctypes.byref(blob_out),
         ):
             try:
