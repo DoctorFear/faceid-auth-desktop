@@ -70,6 +70,16 @@ def check_autostart_status():
                 capture_output=True, text=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000)
             )
             has_task = (r.returncode == 0)
+            if not has_task:
+                sys_task_file = os.path.join(os.environ.get("SystemRoot", r"C:\Windows"), "System32", "Tasks", WIN_TASK_NAME)
+                try:
+                    os.stat(sys_task_file)
+                    has_task = True
+                except PermissionError:
+                    # Task ton tai nhung thuoc SYSTEM (non-admin shell khong doc duoc ACL)
+                    has_task = True
+                except OSError:
+                    pass
         except Exception:
             pass
         try:
@@ -116,15 +126,35 @@ def cmd_enable_autostart(args):
         ctl_script = os.path.join(BASE_DIR, "scripts", "faceidctl")
         daemon_script = os.path.join(BASE_DIR, "daemon.py")
 
-        # 1. Dang ky vao HKCU\...\Run (Khong can quyen Admin, dam bao chay ngam 100% khi vao Windows)
+        # 1. Dang ky vao HKCU\...\Run goi thang daemon.py (bo qua lop trung gian faceidctl)
+        #    va tat StartupDelayInMSec cua Windows Explorer (giam ~18s cho sau khi bat may!)
         try:
             import winreg
-            cmd_str = f'"{pythonw_exe}" "{ctl_script}" start'
+            cmd_str = f'"{pythonw_exe}" "{daemon_script}"'
             with winreg.OpenKey(winreg.HKEY_CURRENT_USER, WIN_RUN_KEY, 0, winreg.KEY_SET_VALUE) as k:
                 winreg.SetValueEx(k, WIN_RUN_VAL, 0, winreg.REG_SZ, cmd_str)
-            print("[+] Da dang ky Auto-Start vao Windows Startup Registry (HKCU\\...\\Run).")
+            serialize_key = r"Software\Microsoft\Windows\CurrentVersion\Explorer\Serialize"
+            with winreg.CreateKeyEx(winreg.HKEY_CURRENT_USER, serialize_key, 0, winreg.KEY_SET_VALUE) as sk:
+                winreg.SetValueEx(sk, "StartupDelayInMSec", 0, winreg.REG_DWORD, 0)
+                winreg.SetValueEx(sk, "WaitForIdleState", 0, winreg.REG_DWORD, 0)
+            print("[+] Da dang ky Auto-Start tuc thi (0ms Explorer StartupDelay) vao Windows Registry.")
         except Exception as e:
             print(f"[-] Loi ghi Registry Run: {e}")
+
+        # 2. Neu tien trinh hien tai co quyen Admin, tao them Scheduled Task ONLOGON chay ngay tuc khac
+        try:
+            r = subprocess.run(
+                [
+                    "schtasks", "/Create", "/TN", WIN_TASK_NAME,
+                    "/TR", f'"{pythonw_exe}" "{daemon_script}"',
+                    "/SC", "ONLOGON", "/RL", "HIGHEST", "/F",
+                ],
+                capture_output=True, text=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000),
+            )
+            if r.returncode == 0:
+                print(f"[+] Da tao Windows Scheduled Task '{WIN_TASK_NAME}' (ONLOGON, khong delay).")
+        except Exception:
+            pass
 
         # Dam bao Daemon cung duoc bat ngay hien tai
         cmd_start(args)
@@ -223,13 +253,7 @@ def cmd_start(args):
         return
 
     print("[*] Dang khoi dong FaceID Daemon chay ngam (Background Process)...")
-    try:
-        os.makedirs(os.path.dirname(os.path.abspath(LOG_FILE)), exist_ok=True)
-        log_out = open(LOG_FILE, "a", encoding="utf-8")
-    except (PermissionError, OSError):
-        local_log = os.path.join(BASE_DIR, "data", "daemon", "daemon.log")
-        os.makedirs(os.path.dirname(os.path.abspath(local_log)), exist_ok=True)
-        log_out = open(local_log, "a", encoding="utf-8")
+    os.makedirs(os.path.dirname(os.path.abspath(LOG_FILE)), exist_ok=True)
 
     spawn_env = os.environ.copy()
     spawn_env["PYTHONUTF8"] = "1"
@@ -243,8 +267,8 @@ def cmd_start(args):
             [exe_to_run, daemon_script],
             cwd=BASE_DIR,
             env=spawn_env,
-            stdout=log_out,
-            stderr=log_out,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
             stdin=subprocess.DEVNULL,
             creationflags=creation_flags,
             close_fds=True
@@ -254,8 +278,8 @@ def cmd_start(args):
             [python_exe, daemon_script],
             cwd=BASE_DIR,
             env=spawn_env,
-            stdout=log_out,
-            stderr=log_out,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
             start_new_session=True
         )
 

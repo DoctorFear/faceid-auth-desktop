@@ -1,12 +1,13 @@
 [Unit]
 Description=FaceID Hybrid Linux Authentication Daemon
 Documentation=https://github.com/faceid-auth-desktop
-After=network.target systemd-user-sessions.service faceid.socket
+After=local-fs.target systemd-user-sessions.service faceid.socket
 Requires=faceid.socket
-Before=display-manager.service
+Before=display-manager.service gdm.service
 
 [Service]
-Type=simple
+Type=notify
+NotifyAccess=main
 User=root
 Group=video
 WorkingDirectory=/usr/local/faceid

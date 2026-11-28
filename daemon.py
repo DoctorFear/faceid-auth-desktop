@@ -6,6 +6,7 @@ Dung de khoi chay tien trinh FaceID Daemon chay ngam tren he thong Linux (system
 
 import os
 import sys
+import socket
 import signal
 import argparse
 
@@ -16,6 +17,33 @@ for _stream in (sys.stdout, sys.stderr):
             _stream.reconfigure(encoding="utf-8", errors="replace")
         except Exception:
             pass
+
+
+def _is_already_listening() -> bool:
+    """Kiem tra nhanh (< 5ms) truoc khi import cv2/onnxruntime de tranh nap trung 136MB model."""
+    if "--help" in sys.argv or "-h" in sys.argv:
+        return False
+    try:
+        if sys.platform == "win32":
+            with socket.create_connection(("127.0.0.1", 9876), timeout=0.15):
+                return True
+        else:
+            for sp in ("/run/faceid/faceid.sock", "/tmp/faceid.sock"):
+                if os.path.exists(sp):
+                    s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+                    s.settimeout(0.15)
+                    try:
+                        s.connect(sp)
+                        return True
+                    finally:
+                        s.close()
+    except OSError:
+        return False
+    return False
+
+
+if __name__ == "__main__" and _is_already_listening():
+    sys.exit(0)
 
 # Dam bao import duoc cac module trong thu muc goc cua du an
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -37,7 +65,8 @@ def main():
         socket_path=args.socket,
         max_failures=args.max_failures,
         lockout_duration_sec=args.lockout_sec,
-        verify_timeout_sec=args.timeout
+        verify_timeout_sec=args.timeout,
+        defer_model_load=True,
     )
 
     def sig_handler(sig, frame):

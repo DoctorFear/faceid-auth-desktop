@@ -52,8 +52,32 @@ from core.constants import (
 )
 from scripts.enroll import load_user_templates, load_all_enrolled_templates, load_all_enrolled_masked_templates
 
-logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] [FaceID-Daemon] %(message)s")
-logger = logging.getLogger("faceid.daemon")
+def _setup_daemon_logging() -> logging.Logger:
+    """Dam bao Daemon luon ghi log UTF-8 vao daemon.log du chay tu faceidctl, Registry Run hay Task Scheduler."""
+    fmt = "%(asctime)s [%(levelname)s] [FaceID-Daemon] %(message)s"
+    root_logger = logging.getLogger()
+    root_logger.setLevel(logging.INFO)
+    log_path = get_fhs_path(os.path.join("daemon", "daemon.log"), category="data")
+    try:
+        os.makedirs(os.path.dirname(os.path.abspath(log_path)), exist_ok=True)
+        has_file_handler = any(
+            isinstance(h, logging.FileHandler) and os.path.abspath(getattr(h, "baseFilename", "")) == os.path.abspath(log_path)
+            for h in root_logger.handlers
+        )
+        if not has_file_handler:
+            fh = logging.FileHandler(log_path, mode="a", encoding="utf-8")
+            fh.setFormatter(logging.Formatter(fmt))
+            root_logger.addHandler(fh)
+    except Exception:
+        pass
+    if sys.stderr is not None and not any(type(h) is logging.StreamHandler for h in root_logger.handlers):
+        sh = logging.StreamHandler(sys.stderr)
+        sh.setFormatter(logging.Formatter(fmt))
+        root_logger.addHandler(sh)
+    return logging.getLogger("faceid.daemon")
+
+
+logger = _setup_daemon_logging()
 
 DEFAULT_SOCKET_PATH = "/run/faceid/faceid.sock" if sys.platform != "win32" else "data/faceid.sock"
 
@@ -254,7 +278,8 @@ class FaceIDDaemon:
         socket_path: Optional[str] = None,
         max_failures: Optional[int] = None,
         lockout_duration_sec: Optional[float] = None,
-        verify_timeout_sec: Optional[float] = None
+        verify_timeout_sec: Optional[float] = None,
+        defer_model_load: bool = False,
     ):
         self.os_type = "Windows (Dev Mode)" if sys.platform == "win32" else "Linux/Ubuntu 24.04 (Production Mode)"
         
@@ -300,10 +325,6 @@ class FaceIDDaemon:
         # In Banner Khoi Dong
         self._print_startup_banner()
 
-        # Kiem tra Tamper Protection SHA256
-        if sec_cfg.get("verify_model_sha256", True):
-            self._verify_models_integrity(sec_cfg.get("model_hashes", {}))
-
         # Khoi tao Rate Limiter (rate_limit tu policy.json; flood limit tu config.json)
         effective_max_failures = max_failures if max_failures is not None else int(rl_pol.get("max_consecutive_failures", DEFAULT_MAX_FAILURES))
         effective_lockout = lockout_duration_sec if lockout_duration_sec is not None else float(rl_pol.get("lockout_duration_sec", DEFAULT_LOCKOUT_SEC))
@@ -323,19 +344,19 @@ class FaceIDDaemon:
             open_timeout_sec=cam_cfg.get("open_timeout_sec", 1.0)
         )
 
-        # Nap san cac Engine AI vao RAM
-        logger.info("[*] Dang nap san cac Model AI vao bo nho RAM...")
-        t0 = time.time()
-        self.detector = YuNetDetector()
-        self.fiqa = FaceQualityAssessor()
-        self.anti_spoof = MiniFASNetDetector(real_threshold=PAD_REAL_THRESHOLD)
-        self.embedder = ArcFaceEmbedder()
-        self.fusion = MultiModalFusionEngine(sim_threshold=DEFAULT_SIM_THRESHOLD, decision_threshold=DEFAULT_DECISION_THRESHOLD)
-        logger.info(f"[+] Da nap thanh cong toan bo AI Models vao RAM trong {(time.time() - t0):.2f}s!")
-
         self.running = False
         self._auth_lock = threading.Lock()
         self._server_sock: Optional[socket.socket] = None
+        self._sec_cfg = sec_cfg
+        self._defer_model_load = bool(defer_model_load)
+        self._models_ready = threading.Event()
+        self._models_load_error: Optional[str] = None
+
+        self.detector = None
+        self.fiqa = None
+        self.anti_spoof = None
+        self.embedder = None
+        self.fusion = None
 
         # Bo nho dem (RAM Cache) cho config, policy va templates .npy de tranh doc dia lap lai (dac biet luc vua boot)
         self._cache_lock = threading.Lock()
@@ -353,8 +374,43 @@ class FaceIDDaemon:
             except Exception:
                 pass
 
-        # Pre-warm toan bo AI Engine & MediaPipe trong luong nen de lan mo khoa dau tien sau khi bat may khong bi tre Cold Start
-        threading.Thread(target=self._background_warmup, daemon=True).start()
+        # Neu khong defer (VD: unit test goi truc tiep), nap model ngay trong __init__;
+        # Neu defer_model_load=True (daemon.py), start() se mo cong Socket NGAY LAP TUC (< 50ms) roi nap model song song o nen!
+        if not self._defer_model_load:
+            self._init_ai_and_warmup()
+
+    def _init_ai_and_warmup(self):
+        """Kiem tra SHA-256, nap song song cac Model AI vao RAM va chay pre-warm."""
+        try:
+            if self._sec_cfg.get("verify_model_sha256", True):
+                self._verify_models_integrity(self._sec_cfg.get("model_hashes", {}))
+
+            logger.info("[*] Dang nap san cac Model AI vao bo nho RAM...")
+            t0 = time.time()
+            from concurrent.futures import ThreadPoolExecutor
+            with ThreadPoolExecutor(max_workers=4) as pool:
+                f_det = pool.submit(YuNetDetector)
+                f_pad = pool.submit(MiniFASNetDetector, real_threshold=PAD_REAL_THRESHOLD)
+                f_emb = pool.submit(ArcFaceEmbedder)
+                f_fus = pool.submit(
+                    MultiModalFusionEngine,
+                    sim_threshold=DEFAULT_SIM_THRESHOLD,
+                    decision_threshold=DEFAULT_DECISION_THRESHOLD,
+                )
+                self.fiqa = FaceQualityAssessor()
+                self.detector = f_det.result()
+                self.anti_spoof = f_pad.result()
+                self.embedder = f_emb.result()
+                self.fusion = f_fus.result()
+            logger.info(f"[+] Da nap thanh cong toan bo AI Models vao RAM trong {(time.time() - t0):.2f}s!")
+            self._models_ready.set()
+            self._background_warmup()
+        except Exception as e:
+            self._models_load_error = str(e)
+            self._models_ready.set()
+            logger.error(f"[FATAL] Loi khi nap Model AI: {e}")
+            if not self._defer_model_load:
+                raise
 
     def _background_warmup(self):
         """Chay nhap 1 khung hinh gia qua ONNX (YuNet, MiniFASNet, ArcFace) & MediaPipe ngay khi Daemon khoi dong."""
@@ -578,6 +634,13 @@ class FaceIDDaemon:
         sim_thresh = svc_policy.get("sim_threshold", DEFAULT_SIM_THRESHOLD)
         require_active = svc_policy.get("require_active_liveness", True)
         timeout_sec = svc_policy.get("active_timeout_sec", self.verify_timeout_sec)
+
+        # Dam bao Model AI da nap xong neu request AUTH den ngay giay dau tien sau khi bat may (Fast-Listen)
+        if not self._models_ready.is_set():
+            self._models_ready.wait(timeout=15.0)
+        if self._models_load_error or self.detector is None or self.embedder is None:
+            logger.error(f"[AUDIT] AI Models chua san sang ({self._models_load_error}) -> Fallback Password.")
+            return {"status": "FAILED", "fallback": "PASSWORD"}
 
         logger.info(f"[AUDIT] Yeu cau xac thuc user='{user}' (Service='{service}', PID={peer_pid}, Thresh={decision_thresh})")
 
@@ -914,7 +977,8 @@ class FaceIDDaemon:
                     "pid": os.getpid(),
                     "os": self.os_type,
                     "enabled": self.enabled,
-                    "mode": self.mode
+                    "mode": self.mode,
+                    "ready": self._models_ready.is_set(),
                 }
             elif self.rate_limiter.check_flood_attack():
                 resp = {"status": "RATE_LIMITED", "fallback": "PASSWORD"}
@@ -948,6 +1012,17 @@ class FaceIDDaemon:
             except Exception:
                 pass
         finally:
+            try:
+                conn.shutdown(socket.SHUT_WR)
+                conn.settimeout(0.05)
+                drained = 0
+                while drained < 262144:
+                    chunk = conn.recv(16384)
+                    if not chunk:
+                        break
+                    drained += len(chunk)
+            except Exception:
+                pass
             conn.close()
             if should_stop_daemon:
                 threading.Thread(target=self.stop, daemon=True).start()
@@ -1023,6 +1098,25 @@ class FaceIDDaemon:
             logger.info(f"[+] Lang nghe TCP Socket tai: 127.0.0.1:{self.windows_port} (Windows Dev Mode)")
 
         self.running = True
+        # Thong bao systemd READY=1 ngay khi Socket da san sang lang nghe (neu chay voi Type=notify)
+        if sys.platform != "win32" and os.environ.get("NOTIFY_SOCKET"):
+            try:
+                notify_addr = os.environ["NOTIFY_SOCKET"]
+                if notify_addr.startswith("@"):
+                    notify_addr = "\0" + notify_addr[1:]
+                ns = socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM)
+                try:
+                    ns.connect(notify_addr)
+                    ns.sendall(b"READY=1")
+                finally:
+                    ns.close()
+            except Exception:
+                pass
+
+        # Neu bat Fast-Listen (defer_model_load=True), nap song song cac Model AI ngay sau khi mo cong Socket!
+        if self._defer_model_load and not self._models_ready.is_set():
+            threading.Thread(target=self._init_ai_and_warmup, daemon=True).start()
+
         if self._tcp_sock is not None:
             threading.Thread(target=self._accept_loop, args=(self._tcp_sock,), daemon=True).start()
 

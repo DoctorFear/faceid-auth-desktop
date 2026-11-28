@@ -17,9 +17,9 @@
       "description": "[Windows] Dang nhap Windows LogonUI khi khoi dong may: Bao mat cao",
       "decision_threshold": 0.68,
       "sim_threshold": 0.62,
-      "require_active_liveness": false,
+      "require_active_liveness": true,
       "active_timeout_sec": 8.0,
-      "auto_scan": true
+      "auto_scan": false
     },
     "gnome-screensaver": {
       "description": "[Ubuntu] Mo khoa man hinh (Lock Screen): Uu tien mo khoa nhanh, tien loi",
@@ -34,11 +34,11 @@
       "description": "[Ubuntu] Dang nhap khoi dong (Login Boot): Canh bao GNOME Keyring",
       "decision_threshold": 0.68,
       "sim_threshold": 0.62,
-      "require_active_liveness": false,
+      "require_active_liveness": true,
       "active_timeout_sec": 8.0,
       "gnome_keyring_impact": "KEYRING_LOCKED_REQUIRES_PLAINTEXT_PASSWORD",
       "recommended_action": "PASSWORD_PREFERRED",
-      "auto_scan": true
+      "auto_scan": false
     },
     "polkit-1": {
       "description": "[Ubuntu] Xac thuc do hoa cho cac tac vu can quyen root (vd: cai dat phan mem)",
@@ -53,19 +53,19 @@
       "description": "[Ubuntu] Nang quyen quan tri he thong trong Terminal: Muc do bao mat cao nhat",
       "decision_threshold": 0.68,
       "sim_threshold": 0.62,
-      "require_active_liveness": false,
+      "require_active_liveness": true,
       "active_timeout_sec": 8.0,
       "gnome_keyring_impact": "NONE",
-      "auto_scan": true
+      "auto_scan": false
     },
     "su": {
       "description": "[Ubuntu] Chuyen doi user dang nhap: Muc do bao mat cao nhat",
       "decision_threshold": 0.68,
       "sim_threshold": 0.62,
-      "require_active_liveness": false,
+      "require_active_liveness": true,
       "active_timeout_sec": 8.0,
       "gnome_keyring_impact": "NONE",
-      "auto_scan": true
+      "auto_scan": false
     },
     "default": {
       "description": "[Chung] Chinh sach mac dinh neu service khong nam trong danh sach tren",

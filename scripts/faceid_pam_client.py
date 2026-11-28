@@ -61,24 +61,44 @@ def get_pam_environment():
     return user, service
 
 
-def _connect_daemon_socket(timeout: float = 20.0) -> socket.socket:
-    if hasattr(socket, "AF_UNIX") and sys.platform != "win32":
-        for sock_path in (DEFAULT_SOCKET_PATH, "/tmp/faceid.sock"):
-            if os.path.exists(sock_path):
-                try:
-                    s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
-                    s.settimeout(timeout)
-                    s.connect(sock_path)
-                    return s
-                except Exception:
+def _connect_daemon_socket(timeout: float = 20.0, retry_window_sec: float = 0.0) -> socket.socket:
+    deadline = time.time() + max(0.0, retry_window_sec)
+    last_err: Exception | None = None
+    while True:
+        if hasattr(socket, "AF_UNIX") and sys.platform != "win32":
+            for sock_path in (DEFAULT_SOCKET_PATH, "/tmp/faceid.sock"):
+                if os.path.exists(sock_path):
                     try:
-                        s.close()
-                    except Exception:
-                        pass
-    s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-    s.settimeout(timeout)
-    s.connect(("127.0.0.1", DEFAULT_TCP_PORT))
-    return s
+                        s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+                        s.settimeout(timeout)
+                        s.connect(sock_path)
+                        return s
+                    except Exception as e:
+                        last_err = e
+                        try:
+                            s.close()
+                        except Exception:
+                            pass
+            # Neu dang retry cho Unix socket luc may Linux vua boot, cho them truoc khi thu TCP
+            if time.time() < deadline:
+                time.sleep(0.1)
+                continue
+
+        try:
+            s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+            s.settimeout(timeout)
+            s.connect(("127.0.0.1", DEFAULT_TCP_PORT))
+            return s
+        except Exception as e:
+            last_err = e
+            try:
+                s.close()
+            except Exception:
+                pass
+            if time.time() < deadline:
+                time.sleep(0.1)
+                continue
+            raise last_err
 
 
 def query_daemon(user: str, service: str = "sudo", action: str = "auth") -> dict:
@@ -91,7 +111,8 @@ def query_daemon(user: str, service: str = "sudo", action: str = "auth") -> dict
             print(init_msg, flush=True)
             printed_messages.add(init_msg)
 
-        s = _connect_daemon_socket(timeout=20.0)
+        retry_sec = 3.0 if action == "auth" else 0.0
+        s = _connect_daemon_socket(timeout=20.0, retry_window_sec=retry_sec)
         req = {"action": action, "user": user, "service": service}
         s.sendall((json.dumps(req) + "\n").encode("utf-8"))
 

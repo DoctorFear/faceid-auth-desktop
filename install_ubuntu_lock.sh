@@ -78,11 +78,13 @@ SERVICE_FILE="/etc/systemd/system/faceid-auth.service"
 cat > "$SERVICE_FILE" <<EOF
 [Unit]
 Description=FaceID Hybrid Linux Authentication Daemon
-After=network.target systemd-user-sessions.service
+DefaultDependencies=yes
+After=local-fs.target systemd-user-sessions.service
 Before=display-manager.service gdm.service
 
 [Service]
-Type=simple
+Type=notify
+NotifyAccess=main
 User=root
 Group=video
 WorkingDirectory=$SCRIPT_DIR

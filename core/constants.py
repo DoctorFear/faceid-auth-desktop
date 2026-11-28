@@ -39,7 +39,7 @@ POSE_PITCH_SCALE = 110.0
 # ==============================================================================
 STRICT_FRONTAL_MAX_YAW = 15.0    # Độ lệch ngang tối đa được coi là nhìn thẳng (độ)
 STRICT_FRONTAL_MAX_PITCH = 15.0  # Độ lệch dọc tối đa được coi là nhìn thẳng (độ)
-FRONTAL_STREAK_REQUIRED = 2      # Số frame nhìn thẳng liên tiếp tối thiểu trước khi match
+FRONTAL_STREAK_REQUIRED = 1      # Số frame nhìn thẳng tối thiểu trước khi match (1 frame de phan hoi tuc thi)
 
 # Độ lệch tối đa so với góc xuất phát (_pose_base) để xác nhận đầu đã quay về nhìn thẳng
 POSE_RETURN_MAX_DYAW = 6.0
@@ -51,7 +51,7 @@ POSE_RETURN_MAX_DPITCH = 3.8
 # Giới hạn góc tối đa để cho phép khóa mốc xuất phát (_pose_base)
 LIVENESS_BASE_MAX_YAW = 15.0
 LIVENESS_BASE_MAX_PITCH = 16.0
-LIVENESS_BASE_CALIB_FRAMES = 4  # Số frame lấy trung vị ổn định góc gốc trước khi bắt đầu
+LIVENESS_BASE_CALIB_FRAMES = 2  # Số frame lấy trung vị ổn định góc gốc trước khi bắt đầu (nhanh tuc thi)
 
 # Ngưỡng biên độ cử động (Tính thuần túy theo độ lệch tương đối Delta so với góc gốc)
 LIVENESS_TURN_LEFT_DYAW = -9.5

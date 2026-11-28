@@ -306,13 +306,13 @@ class LinuxCameraManager:
         t_start = time.time()
 
         try:
-            # Chon backend toi uu: MSMF (nhanh) -> fallback DSHOW tren Windows; V4L2 tren Linux
+            # Chon backend toi uu: DSHOW tren Windows (~0.5s ke ca trong Session 0 SYSTEM, tranh tre 2.6s cua MSMF) -> fallback MSMF; V4L2 tren Linux
             if sys.platform == "win32":
-                cap = cv2.VideoCapture(self.device_index, cv2.CAP_MSMF)
+                cap = cv2.VideoCapture(self.device_index, cv2.CAP_DSHOW)
                 if not cap.isOpened():
                     cap.release()
-                    logger.info("[*] CAP_MSMF khong mo duoc, tu dong chuyen sang CAP_DSHOW...")
-                    cap = cv2.VideoCapture(self.device_index, cv2.CAP_DSHOW)
+                    logger.info("[*] CAP_DSHOW khong mo duoc, tu dong chuyen sang CAP_MSMF...")
+                    cap = cv2.VideoCapture(self.device_index, cv2.CAP_MSMF)
             else:
                 cap = cv2.VideoCapture(self.device_index, cv2.CAP_V4L2)
                 if not cap.isOpened():
@@ -340,10 +340,10 @@ class LinuxCameraManager:
             # Doc thu 1 frame de kiem tra tinh san sang (tranh truong hop isOpened=True nhung khong doc duoc frame)
             ret, test_frame = cap.read()
             if (not ret or test_frame is None or test_frame.size == 0) and sys.platform == "win32":
-                # Fallback an toan sang CAP_DSHOW neu MSMF khong doc duoc frame dau tien
+                # Fallback an toan sang CAP_MSMF neu DSHOW khong doc duoc frame dau tien
                 cap.release()
-                logger.warning("[*] CAP_MSMF khong doc duoc frame dau, fallback sang CAP_DSHOW...")
-                cap = cv2.VideoCapture(self.device_index, cv2.CAP_DSHOW)
+                logger.warning("[*] CAP_DSHOW khong doc duoc frame dau, fallback sang CAP_MSMF...")
+                cap = cv2.VideoCapture(self.device_index, cv2.CAP_MSMF)
                 if cap.isOpened():
                     cap.set(cv2.CAP_PROP_BUFFERSIZE, 1)
                     cap.set(cv2.CAP_PROP_FRAME_WIDTH, self.width)
