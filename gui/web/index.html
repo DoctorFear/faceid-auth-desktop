@@ -192,11 +192,11 @@
                   <i class="fa-solid fa-key"></i>
                 </span>
                 <div class="leading-tight min-w-0">
-                  <div class="text-xs font-bold text-slate-800">Mật khẩu dự phòng</div>
+                  <div class="text-xs font-bold text-slate-800">Mật khẩu Windows</div>
                 </div>
               </div>
               <button onclick="openChangePwModal()" class="px-3 py-1.5 rounded-lg text-[11px] font-bold bg-white hover:bg-sky-50 text-sky-700 border border-slate-200 hover:border-sky-300 transition whitespace-nowrap ml-2">
-                Thay đổi
+                Cập nhật
               </button>
             </div>
 
@@ -1613,53 +1613,38 @@
     </div>
   </div>
 
-  <!-- MODAL ĐỔI MẬT KHẨU DỰ PHÒNG -->
+  <!-- MODAL CẬP NHẬT MẬT KHẨU WINDOWS (LSA SECRET) -->
   <div id="changePwModal" class="hidden fixed inset-0 z-[110] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-sky-100 space-y-4">
       <div class="flex items-center justify-between border-b border-sky-100 pb-3">
         <h3 class="text-sm font-extrabold text-slate-900 flex items-center gap-2">
-          <i class="fa-solid fa-key text-sky-600"></i> Đổi Mật Khẩu Dự Phòng
+          <i class="fa-solid fa-key text-sky-600"></i> Cập Nhật Mật Khẩu Windows
         </h3>
         <button onclick="closeChangePwModal()" class="text-slate-400 hover:text-slate-600 text-sm">
           <i class="fa-solid fa-xmark"></i>
         </button>
       </div>
+      <p class="text-xs text-slate-500 leading-relaxed">
+        Nhập mật khẩu đăng nhập Windows hiện tại của bạn để đồng bộ vào vùng bảo mật <strong>LSA Secret</strong> (dùng mở khóa tự động khi FaceID khớp).
+      </p>
       <div class="space-y-3 text-xs">
-        <div id="pwWinBox" class="hidden space-y-1">
-          <label class="font-bold text-slate-700">Mật khẩu đăng nhập máy:</label>
-          <input type="password" id="pwWin" placeholder="Nhập mật khẩu đăng nhập máy..." class="w-full bg-white border border-sky-200 rounded-xl px-3.5 py-2.5 text-slate-800 font-bold focus:outline-none focus:border-sky-500">
-        </div>
         <div class="space-y-1">
-          <label class="font-bold text-slate-700">Mật khẩu hiện tại của app:</label>
-          <input type="password" id="pwOld" placeholder="Nhập mật khẩu hiện tại..." class="w-full bg-white border border-sky-200 rounded-xl px-3.5 py-2.5 text-slate-800 font-bold focus:outline-none focus:border-sky-500">
-        </div>
-        <div class="space-y-1">
-          <label class="font-bold text-slate-700">Mật khẩu mới:</label>
-          <input type="password" id="pwNew" placeholder="Nhập mật khẩu mới..." class="w-full bg-white border border-sky-200 rounded-xl px-3.5 py-2.5 text-slate-800 font-bold focus:outline-none focus:border-sky-500">
-        </div>
-        <div class="space-y-1">
-          <label class="font-bold text-slate-700">Nhập lại mật khẩu mới:</label>
-          <input type="password" id="pwConfirm" placeholder="Xác nhận mật khẩu mới..." class="w-full bg-white border border-sky-200 rounded-xl px-3.5 py-2.5 text-slate-800 font-bold focus:outline-none focus:border-sky-500">
+          <label class="font-bold text-slate-700">Mật khẩu Windows hiện tại:</label>
+          <input type="password" id="pwWin" placeholder="Nhập mật khẩu đăng nhập Windows..." class="w-full bg-white border border-sky-200 rounded-xl px-3.5 py-2.5 text-slate-800 font-bold focus:outline-none focus:border-sky-500">
         </div>
         <div id="pwChangeMsg" class="hidden text-xs font-bold py-2 px-3 rounded-xl"></div>
       </div>
       <div class="flex gap-2 pt-1">
         <button onclick="closeChangePwModal()" class="flex-1 py-2.5 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition">Hủy</button>
-        <button onclick="submitChangePassword()" class="flex-1 py-2.5 rounded-xl text-xs font-bold text-white btn-gradient-primary transition">Xác Nhận Đổi</button>
+        <button onclick="submitChangePassword()" class="flex-1 py-2.5 rounded-xl text-xs font-bold text-white btn-gradient-primary transition">Lưu Liên Kết</button>
       </div>
     </div>
   </div>
 
   <script>
-    let needWinPwChange = false;
     async function openChangePwModal() {
       document.getElementById('pwWin').value = '';
-      document.getElementById('pwOld').value = '';
-      document.getElementById('pwNew').value = '';
-      document.getElementById('pwConfirm').value = '';
       document.getElementById('pwChangeMsg').classList.add('hidden');
-      needWinPwChange = window.pywebview ? await window.pywebview.api.has_windows_password() : false;
-      document.getElementById('pwWinBox').classList.toggle('hidden', !needWinPwChange);
       document.getElementById('changePwModal').classList.remove('hidden');
     }
     function closeChangePwModal() {
@@ -1667,62 +1652,46 @@
     }
     async function submitChangePassword() {
       const winPw = document.getElementById('pwWin').value;
-      const oldPw = document.getElementById('pwOld').value;
-      const newPw = document.getElementById('pwNew').value;
-      const confirmPw = document.getElementById('pwConfirm').value;
       const msg = document.getElementById('pwChangeMsg');
       msg.classList.remove('hidden');
 
-      if ((needWinPwChange && !winPw) || !oldPw || !newPw) {
+      if (!winPw) {
         msg.className = "text-xs font-bold py-2 px-3 rounded-xl bg-rose-50 text-rose-700 border border-rose-200";
-        msg.innerText = "Vui lòng nhập đầy đủ mật khẩu hiện tại và mật khẩu mới!";
-        return;
-      }
-      if (newPw !== confirmPw) {
-        msg.className = "text-xs font-bold py-2 px-3 rounded-xl bg-rose-50 text-rose-700 border border-rose-200";
-        msg.innerText = "Mật khẩu mới nhập lại không khớp!";
+        msg.innerText = "Vui lòng nhập mật khẩu đăng nhập Windows hiện tại!";
         return;
       }
       if (window.pywebview) {
-        const res = await window.pywebview.api.change_fallback_password(oldPw, newPw, winPw);
+        const res = await window.pywebview.api.change_fallback_password(winPw, winPw, winPw);
         if (res && res.ok) {
           msg.className = "text-xs font-bold py-2 px-3 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200";
           msg.innerText = res.msg;
-          setTimeout(closeChangePwModal, 1000);
+          setTimeout(closeChangePwModal, 900);
         } else {
           msg.className = "text-xs font-bold py-2 px-3 rounded-xl bg-rose-50 text-rose-700 border border-rose-200";
-          msg.innerText = (res && res.msg) ? res.msg : "Không thể đổi mật khẩu!";
+          msg.innerText = (res && res.msg) ? res.msg : "Không thể cập nhật mật khẩu!";
         }
       }
     }
   </script>
 
-  <!-- MODAL THIẾT LẬP MẬT KHẨU DỰ PHÒNG LẦN ĐẦU -->
+  <!-- MODAL LIÊN KẾT MẬT KHẨU WINDOWS LẦN ĐẦU -->
   <div id="setupPwModal" class="hidden fixed inset-0 z-[115] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-sky-100 space-y-4">
       <div class="flex items-center justify-between border-b border-sky-100 pb-3">
         <h3 class="text-sm font-extrabold text-slate-900 flex items-center gap-2">
-          <i class="fa-solid fa-shield-halved text-sky-600"></i> Thiết Lập Mật Khẩu Dự Phòng
+          <i class="fa-solid fa-shield-halved text-sky-600"></i> Liên Kết Mật Khẩu Windows
         </h3>
         <button onclick="closeSetupPwModal()" class="text-slate-400 hover:text-slate-600 text-sm">
           <i class="fa-solid fa-xmark"></i>
         </button>
       </div>
       <p class="text-xs text-slate-500 leading-relaxed">
-        Hệ thống chưa có mật khẩu mở máy dự phòng. Vui lòng tạo mật khẩu mới trước khi bật dịch vụ nhận diện.
+        Nhập mật khẩu đăng nhập Windows hiện tại để lưu an toàn vào <strong>LSA Secret</strong>, giúp hệ thống tự mở khóa khi FaceID xác thực thành công.
       </p>
       <div class="space-y-3 text-xs">
-        <div id="setupWinPwBox" class="hidden space-y-1">
-          <label class="font-bold text-slate-700">Mật khẩu đăng nhập máy hiện tại:</label>
-          <input type="password" id="setupWinPw" placeholder="Nhập mật khẩu đăng nhập máy..." class="w-full bg-white border border-sky-200 rounded-xl px-3.5 py-2.5 text-slate-800 font-bold focus:outline-none focus:border-sky-500">
-        </div>
         <div class="space-y-1">
-          <label class="font-bold text-slate-700">Nhập mật khẩu mới:</label>
-          <input type="password" id="setupPwNew" placeholder="Nhập mật khẩu mới..." class="w-full bg-white border border-sky-200 rounded-xl px-3.5 py-2.5 text-slate-800 font-bold focus:outline-none focus:border-sky-500">
-        </div>
-        <div class="space-y-1">
-          <label class="font-bold text-slate-700">Nhập lại mật khẩu:</label>
-          <input type="password" id="setupPwConfirm" placeholder="Nhập lại mật khẩu mới..." class="w-full bg-white border border-sky-200 rounded-xl px-3.5 py-2.5 text-slate-800 font-bold focus:outline-none focus:border-sky-500">
+          <label class="font-bold text-slate-700">Mật khẩu Windows hiện tại:</label>
+          <input type="password" id="setupWinPw" placeholder="Nhập mật khẩu đăng nhập Windows..." class="w-full bg-white border border-sky-200 rounded-xl px-3.5 py-2.5 text-slate-800 font-bold focus:outline-none focus:border-sky-500">
         </div>
         <div id="setupPwMsg" class="hidden text-xs font-bold py-2 px-3 rounded-xl"></div>
       </div>
@@ -1734,14 +1703,9 @@
   </div>
 
   <script>
-    let needWinPwSetup = false;
     async function openSetupPwModal() {
       document.getElementById('setupWinPw').value = '';
-      document.getElementById('setupPwNew').value = '';
-      document.getElementById('setupPwConfirm').value = '';
       document.getElementById('setupPwMsg').classList.add('hidden');
-      needWinPwSetup = window.pywebview ? await window.pywebview.api.has_windows_password() : false;
-      document.getElementById('setupWinPwBox').classList.toggle('hidden', !needWinPwSetup);
       document.getElementById('setupPwModal').classList.remove('hidden');
     }
     function closeSetupPwModal() {
@@ -1749,31 +1713,19 @@
     }
     async function submitSetupPassword() {
       const winPw = document.getElementById('setupWinPw').value;
-      const newPw = document.getElementById('setupPwNew').value;
-      const confirmPw = document.getElementById('setupPwConfirm').value;
       const msg = document.getElementById('setupPwMsg');
       msg.classList.remove('hidden');
 
-      if (needWinPwSetup && !winPw) {
+      if (!winPw) {
         msg.className = "text-xs font-bold py-2 px-3 rounded-xl bg-rose-50 text-rose-700 border border-rose-200";
-        msg.innerText = "Vui lòng nhập mật khẩu đăng nhập máy hiện tại!";
-        return;
-      }
-      if (!newPw) {
-        msg.className = "text-xs font-bold py-2 px-3 rounded-xl bg-rose-50 text-rose-700 border border-rose-200";
-        msg.innerText = "Vui lòng nhập mật khẩu mới!";
-        return;
-      }
-      if (newPw !== confirmPw) {
-        msg.className = "text-xs font-bold py-2 px-3 rounded-xl bg-rose-50 text-rose-700 border border-rose-200";
-        msg.innerText = "Mật khẩu nhập lại không khớp!";
+        msg.innerText = "Vui lòng nhập mật khẩu đăng nhập Windows hiện tại!";
         return;
       }
       if (window.pywebview) {
-        const res = await window.pywebview.api.set_initial_fallback_password(newPw, winPw);
+        const res = await window.pywebview.api.set_initial_fallback_password(winPw, winPw);
         if (res && res.ok) {
           msg.className = "text-xs font-bold py-2 px-3 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200";
-          msg.innerText = "Đã lưu mật khẩu! Đang bật dịch vụ...";
+          msg.innerText = "Đã lưu mật khẩu an toàn! Đang bật dịch vụ...";
           const st = await window.pywebview.api.daemon_ctl('start');
           updateUIState(st);
           setTimeout(closeSetupPwModal, 600);

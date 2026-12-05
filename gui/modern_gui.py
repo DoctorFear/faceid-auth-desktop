@@ -308,27 +308,31 @@ class FaceIDApi:
             candidates.append(os.path.join(BASE_DIR, "data", "daemon", "daemon_err.log"))
         return list(dict.fromkeys(os.path.abspath(p) for p in candidates))
 
+    def _tool_cmd(self, flag: str, script_rel: str, *args: str) -> list[str]:
+        if getattr(sys, "frozen", False):
+            return [sys.executable, flag, *args]
+        return [sys.executable, os.path.join(BASE_DIR, *script_rel.split("/")), *args]
+
     def daemon_ctl(self, action):
-        ctl = os.path.join(BASE_DIR, "scripts", "faceidctl")
         if sys.platform == "win32":
             run_kw = {"capture_output": True, "creationflags": getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000)}
             if action == "start":
-                subprocess.run([sys.executable, ctl, "enable-autostart"], **run_kw)
-                subprocess.run([sys.executable, ctl, "start"], **run_kw)
+                subprocess.run(self._tool_cmd("--ctl", "scripts/faceidctl", "enable-autostart"), **run_kw)
+                subprocess.run(self._tool_cmd("--ctl", "scripts/faceidctl", "start"), **run_kw)
             elif action == "stop":
-                subprocess.run([sys.executable, ctl, "disable-autostart"], **run_kw)
-                subprocess.run([sys.executable, ctl, "stop"], **run_kw)
+                subprocess.run(self._tool_cmd("--ctl", "scripts/faceidctl", "disable-autostart"), **run_kw)
+                subprocess.run(self._tool_cmd("--ctl", "scripts/faceidctl", "stop"), **run_kw)
             else:
-                subprocess.run([sys.executable, ctl, action], **run_kw)
+                subprocess.run(self._tool_cmd("--ctl", "scripts/faceidctl", action), **run_kw)
         else:
             if action == "start":
-                subprocess.run([sys.executable, ctl, "enable-autostart"], capture_output=True)
-                subprocess.run([sys.executable, ctl, "start"], capture_output=True)
+                subprocess.run(self._tool_cmd("--ctl", "scripts/faceidctl", "enable-autostart"), capture_output=True)
+                subprocess.run(self._tool_cmd("--ctl", "scripts/faceidctl", "start"), capture_output=True)
             elif action == "stop":
-                subprocess.run([sys.executable, ctl, "disable-autostart"], capture_output=True)
-                subprocess.run([sys.executable, ctl, "stop"], capture_output=True)
+                subprocess.run(self._tool_cmd("--ctl", "scripts/faceidctl", "disable-autostart"), capture_output=True)
+                subprocess.run(self._tool_cmd("--ctl", "scripts/faceidctl", "stop"), capture_output=True)
             else:
-                subprocess.run([sys.executable, ctl, action], capture_output=True)
+                subprocess.run(self._tool_cmd("--ctl", "scripts/faceidctl", action), capture_output=True)
         time.sleep(0.3)
         st = fast_query_daemon("status")
 
@@ -693,21 +697,18 @@ class FaceIDApi:
         if name.lower() in existing_names:
             return {"ok": False, "msg": f"Tên '{name}' đã tồn tại trong hệ thống."}
 
-        script = os.path.join(BASE_DIR, "scripts", "enroll.py")
         popen_kw = {"cwd": BASE_DIR}
         if sys.platform == "win32":
             popen_kw["creationflags"] = getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000)
-        subprocess.Popen([sys.executable, script, "--user", name], **popen_kw)
+        subprocess.Popen(self._tool_cmd("--enroll", "scripts/enroll.py", "--user", name), **popen_kw)
         self._record_audit_log(f"FACE_ENROLLED: Bắt đầu tiến trình ghi nhận khuôn mặt mới: '{name}'")
         return {"ok": True}
 
     def verify_interactive(self, name):
         if self._cam_running:
             self.stop_cam()
-        script = os.path.join(BASE_DIR, "scripts", "verify_interactive.py")
-        cmd = [sys.executable, script]
-        if name:
-            cmd += ["--user", name]
+        extra = ["--user", name] if name else []
+        cmd = self._tool_cmd("--verify-interactive", "scripts/verify_interactive.py", *extra)
         popen_kw = {"cwd": BASE_DIR}
         if sys.platform == "win32":
             popen_kw["creationflags"] = getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000)
@@ -1557,9 +1558,50 @@ class FaceIDApi:
             cap.release()
 
 
+def _dispatch_frozen_subcommand() -> int | None:
+    if len(sys.argv) < 2:
+        return None
+    flag = sys.argv[1]
+    if flag == "--lsa-helper":
+        sys.argv = [sys.argv[0]] + sys.argv[2:]
+        from core.win_secret import _cli_main
+        return _cli_main()
+    if flag == "--enroll":
+        sys.argv = [sys.argv[0]] + sys.argv[2:]
+        from scripts.enroll import main as enroll_main
+        return int(enroll_main() or 0)
+    if flag == "--verify-interactive":
+        sys.argv = [sys.argv[0]] + sys.argv[2:]
+        from scripts.verify_interactive import main as verify_main
+        return int(verify_main() or 0)
+    if flag == "--ctl":
+        import importlib.util
+        ctl_path = os.path.join(getattr(sys, "_MEIPASS", BASE_DIR), "scripts", "faceidctl")
+        if not os.path.exists(ctl_path):
+            ctl_path = os.path.join(BASE_DIR, "scripts", "faceidctl")
+        sys.argv = [ctl_path] + sys.argv[2:]
+        spec = importlib.util.spec_from_file_location("faceidctl_mod", ctl_path)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        if hasattr(mod, "main"):
+            return int(mod.main() or 0)
+        return 0
+    return None
+
+
 def main():
+    sub_rc = _dispatch_frozen_subcommand()
+    if sub_rc is not None:
+        raise SystemExit(sub_rc)
+
     api = FaceIDApi()
-    html_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "web", "index.html")
+    if getattr(sys, "frozen", False):
+        meipass = getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(sys.executable)))
+        html_path = os.path.join(meipass, "gui", "web", "index.html")
+        if not os.path.exists(html_path):
+            html_path = os.path.join(os.path.dirname(os.path.abspath(sys.executable)), "gui", "web", "index.html")
+    else:
+        html_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "web", "index.html")
 
     window = webview.create_window(
         title="Baymax Authentication - Trung Tâm Quản Trị Hệ Thống",

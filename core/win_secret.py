@@ -154,10 +154,14 @@ def store_windows_unlock_secret(secret_value: str) -> Tuple[bool, str]:
         with open(tmp_path, "wb") as f:
             f.write(protected)
 
-        project_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-        args = f'-m core.win_secret --from-dpapi "{tmp_path}" --done "{done_path}"'
+        if getattr(sys, "frozen", False):
+            work_dir = os.path.dirname(os.path.abspath(sys.executable))
+            args = f'--lsa-helper --from-dpapi "{tmp_path}" --done "{done_path}"'
+        else:
+            work_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+            args = f'-m core.win_secret --from-dpapi "{tmp_path}" --done "{done_path}"'
         ret = ctypes.windll.shell32.ShellExecuteW(
-            None, "runas", sys.executable, args, project_root, 0
+            None, "runas", sys.executable, args, work_dir, 0
         )
         if ret <= 32:
             return False, "Bạn đã hủy hoặc không cấp quyền Administrator!"

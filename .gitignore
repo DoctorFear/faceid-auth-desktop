@@ -9,3 +9,8 @@ config/.template.key
 models/*.onnx
 Windows-classic-samples/
 *.o
+build/
+dist/
+*.spec
+*.exe
+packaging/

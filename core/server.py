@@ -251,6 +251,11 @@ def _is_windows_peer_allowed(peer_pid: int) -> Tuple[bool, str, bool]:
         if peer_exe_dir in allowed_dirs:
             return True, f"{exe_name} (trusted)", False
 
+    if getattr(sys, "frozen", False) and exe_name in ("baymaxdashboard.exe", "baymaxdaemon.exe") and full_path:
+        app_dir = os.path.normcase(os.path.dirname(os.path.abspath(sys.executable)))
+        if os.path.normcase(os.path.dirname(full_path)) == app_dir:
+            return True, f"{exe_name} (installed app)", False
+
     return False, f"Tien trinh khong duoc phep: {exe_name or 'unknown'} (PID {peer_pid})", False
 
 

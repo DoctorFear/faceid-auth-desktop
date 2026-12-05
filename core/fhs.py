@@ -8,7 +8,11 @@ except ImportError:
     pwd = None
 from typing import Optional
 
-BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+IS_FROZEN = bool(getattr(sys, "frozen", False))
+if IS_FROZEN:
+    BASE_DIR = os.path.dirname(os.path.abspath(sys.executable))
+else:
+    BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 # Regex kiem tra tinh hop le cua username theo chuan POSIX/Linux & Windows
 # Cho phep chu cai, so, gach duoi, gach ngang va dau cham (toi da 32 ky tu)
@@ -55,6 +59,21 @@ def get_fhs_path(sub_path: str, category: str = "data") -> str:
         fhs_root = fhs_roots.get(category, "/var/lib/faceid")
         if os.path.exists(fhs_root):
             return os.path.join(fhs_root, sub_path)
+
+    if sys.platform == "win32" and IS_FROZEN:
+        progdata = os.path.join(os.environ.get("PROGRAMDATA", r"C:\ProgramData"), "BaymaxFaceID")
+        if os.path.isdir(progdata) or not os.access(BASE_DIR, os.W_OK):
+            if category == "models":
+                return os.path.join(BASE_DIR, "models", sub_path)
+            if category == "data" and sub_path == "cohort_lfw.npy":
+                pd_cohort = os.path.join(progdata, "data", sub_path)
+                return pd_cohort if os.path.exists(pd_cohort) else os.path.join(BASE_DIR, "data", sub_path)
+            frozen_roots = {
+                "config": os.path.join(progdata, "config"),
+                "data": os.path.join(progdata, "data"),
+                "run": os.path.join(progdata, "data"),
+            }
+            return os.path.join(frozen_roots.get(category, os.path.join(progdata, "data")), sub_path)
 
     # Moi truong Dev local (Windows hoac Linux dev / fallback an toan)
     root = dev_roots.get(category, os.path.join(BASE_DIR, "data"))
