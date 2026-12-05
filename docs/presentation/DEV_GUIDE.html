@@ -1748,11 +1748,6 @@ systemctl status faceid-auth.service
                 </li>
                 <li><strong>Xác thực IPC bản đóng gói:</strong> <code>core/server.py</code> chỉ cho phép <code>BaymaxDashboard.exe</code>/<code>BaymaxDaemon.exe</code> nằm đúng thư mục cài đặt kèm <code>ipc_token</code>.</li>
               </ul>
-            </div>
-            <div>
-              <ul>
-                <li><strong>Ubuntu (<code>.deb</code> chuẩn FHS):</strong> Đóng gói binary vào <code>/opt/baymax-faceid/</code>, model vào <code>/usr/share/faceid/models/</code>, cấu hình vào <code>/etc/faceid/</code> (<code>conffiles</code>), dữ liệu vào <code>/var/lib/faceid/</code>; <code>DEBIAN/postinst</code> tự gắn PAM + <code>systemd</code>.</li>
-              </ul>
               <div class="code-block">
                 <div class="code-header">
                   <span>Build bộ cài Windows BaymaxFaceID_Setup.exe (local)</span>
@@ -1760,6 +1755,21 @@ systemctl status faceid-auth.service
                 </div>
                 <pre><code># Build PyInstaller (--onedir) + compile Inno Setup -&gt; dist\BaymaxFaceID_Setup.exe
 powershell -ExecutionPolicy Bypass -File .\packaging\windows\build_release.ps1</code></pre>
+              </div>
+            </div>
+            <div>
+              <ul>
+                <li><strong>Ubuntu (<code>.deb</code> chuẩn FHS — Python + <code>venv</code> offline):</strong> Đóng gói mã nguồn &amp; <code>venv</code> vào <code>/opt/baymax-faceid/</code>, model vào <code>/usr/share/faceid/models/</code>, cấu hình vào <code>/etc/faceid/</code> (<code>conffiles</code>), dữ liệu vào <code>/var/lib/faceid/</code>, kèm wrapper <code>faceidctl</code>, <code>baymax-gui</code> và shortcut menu.</li>
+                <li><strong>Tự động hóa cài &amp; gỡ (<code>DEBIAN/postinst</code>, <code>prerm</code>, <code>postrm</code>):</strong> <code>postinst</code> tạo group <code>faceid</code> (<code>2775</code>/<code>640</code>) để cả Daemon (<code>root</code>) và GUI user cùng đọc/ghi an toàn, ký HMAC manifest, gắn PAM và bật <code>faceid-auth.service</code>; <code>prerm</code> tự gỡ PAM và dừng service khi <code>apt remove</code>.</li>
+              </ul>
+              <div class="code-block">
+                <div class="code-header">
+                  <span>Build &amp; Cài đặt gói Ubuntu .deb (packaging/linux/build_deb.sh)</span>
+                  <button class="copy-btn" type="button">Copy</button>
+                </div>
+                <pre><code># Build goi .deb chuan FHS -&gt; dist/baymax-faceid_2.1.0_amd64.deb
+bash packaging/linux/build_deb.sh
+sudo apt install -y ./dist/baymax-faceid_2.1.0_amd64.deb</code></pre>
               </div>
             </div>
           </div>
