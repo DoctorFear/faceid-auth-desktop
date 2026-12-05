@@ -15,7 +15,7 @@ import socket
 import time
 
 DEFAULT_SOCKET_PATH = "/run/faceid/faceid.sock"
-DEFAULT_TCP_PORT = 9876
+DEFAULT_TCP_PORT = 8888
 
 
 def get_pam_environment():
@@ -119,6 +119,12 @@ def query_daemon(user: str, service: str = "sudo", action: str = "auth") -> dict
         retry_sec = 3.0 if action == "auth" else 0.0
         s = _connect_daemon_socket(timeout=20.0, retry_window_sec=retry_sec)
         req = {"action": action, "user": user, "service": service}
+        if sys.platform == "win32" and action != "status":
+            base_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+            if base_dir not in sys.path:
+                sys.path.insert(0, base_dir)
+            from core.security import get_or_create_ipc_token
+            req["ipc_token"] = get_or_create_ipc_token()
         s.sendall((json.dumps(req) + "\n").encode("utf-8"))
 
         sock_file = s.makefile("r", encoding="utf-8")

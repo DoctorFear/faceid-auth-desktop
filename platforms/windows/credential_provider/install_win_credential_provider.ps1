@@ -7,27 +7,62 @@ Write-Host "==========================================================" -Foregro
 Write-Host "  CAI DAT WINDOWS CREDENTIAL PROVIDER & AUTO-START DAEMON " -ForegroundColor Cyan
 Write-Host "==========================================================" -ForegroundColor Cyan
 
-# 1. Dat mat khau tai khoan Windows hien tai thanh 123456
+# 1. Giu nguyen mat khau Windows that cua nguoi dung (KHONG ep dat ve 123456) & don dep gia tri cu neu co
 $currentUser = $env:USERNAME
-Write-Host "[1/5] Dang thiet lap mat khau '123456' cho user '$currentUser'..." -ForegroundColor Yellow
-net user $currentUser 123456
+Write-Host "[1/5] Giu nguyen mat khau Windows cua '$currentUser' (lien ket trong Dashboard qua LSA Secret)..." -ForegroundColor Yellow
+Remove-ItemProperty -Path "HKLM:\SOFTWARE\FaceIDHybrid" -Name "FallbackPassword" -ErrorAction SilentlyContinue
 
-# 2. Copy SampleV2CredentialProvider.dll vao C:\Windows\System32
+# 2. Copy SampleV2CredentialProvider.dll vao C:\Windows\System32 (ho tro doi ten file cu neu dang bi Windows giu)
 $dllSrc = Join-Path $here "SampleV2CredentialProvider.dll"
 $dllDst = "C:\Windows\System32\SampleV2CredentialProvider.dll"
+$dllOld = "C:\Windows\System32\SampleV2CredentialProvider.dll.old"
 Write-Host "[2/5] Dang copy SampleV2CredentialProvider.dll vao C:\Windows\System32..." -ForegroundColor Yellow
-Copy-Item -Path $dllSrc -Destination $dllDst -Force
+Remove-Item $dllOld -Force -ErrorAction SilentlyContinue
+try {
+    Copy-Item -Path $dllSrc -Destination $dllDst -Force
+} catch {
+    if (Test-Path $dllDst) {
+        Move-Item -Path $dllDst -Destination $dllOld -Force
+        Copy-Item -Path $dllSrc -Destination $dllDst -Force
+    } else {
+        throw
+    }
+}
 
 # 3. Dang ky Registry cho Credential Provider
 $regFile = Join-Path $here "register.reg"
 Write-Host "[3/5] Dang dang ky Registry (register.reg) voi Windows LogonUI..." -ForegroundColor Yellow
 reg import $regFile
 
-# 4. Khoa quyen NTFS cho thu muc data\embeddings (chan user thuong / Everyone doc ghi)
+# 4. Khoa quyen NTFS cho cac thu muc nhay cam (data\embeddings, config, models, core, BaymaxFaceID keys) & ky HMAC config
 $embDir = Join-Path $projectRoot "data\embeddings"
 if (Test-Path $embDir) {
     Write-Host "[4/5] Dang khoa quyen NTFS cho thu muc template: $embDir..." -ForegroundColor Yellow
     icacls $embDir /inheritance:r /grant:r "SYSTEM:(OI)(CI)F" "Administrators:(OI)(CI)F" "${currentUser}:(OI)(CI)F" | Out-Null
+}
+$cfgDir = Join-Path $projectRoot "config"
+if (Test-Path $cfgDir) {
+    Write-Host "    [+] Khoa quyen NTFS thu muc cau hinh (chan user khac): $cfgDir" -ForegroundColor Cyan
+    icacls $cfgDir /inheritance:r /grant:r "SYSTEM:(OI)(CI)F" "Administrators:(OI)(CI)F" "${currentUser}:(OI)(CI)F" "Users:(OI)(CI)RX" | Out-Null
+}
+foreach ($roDirName in @("models", "core")) {
+    $roDir = Join-Path $projectRoot $roDirName
+    if (Test-Path $roDir) {
+        Write-Host "    [+] Khoa quyen ghi NTFS (chi SYSTEM/Administrators duoc sua): $roDir" -ForegroundColor Cyan
+        icacls $roDir /inheritance:r /grant:r "SYSTEM:(OI)(CI)F" "Administrators:(OI)(CI)F" "Users:(OI)(CI)RX" | Out-Null
+    }
+}
+$keyDir = Join-Path $env:PROGRAMDATA "BaymaxFaceID"
+if (Test-Path $keyDir) {
+    Write-Host "    [+] Khoa quyen NTFS cho thu muc khoa HMAC/IPC: $keyDir" -ForegroundColor Cyan
+    icacls $keyDir /inheritance:r /grant:r "SYSTEM:(OI)(CI)F" "Administrators:(OI)(CI)F" "${currentUser}:(OI)(CI)F" | Out-Null
+}
+$pyExe = Join-Path $projectRoot "venv\Scripts\python.exe"
+if (Test-Path $pyExe) {
+    $prevPref = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
+    & $pyExe -c "import sys; sys.path.insert(0, r'$projectRoot'); from core.security import sign_config_file; sign_config_file(r'$projectRoot\config\config.json'); sign_config_file(r'$projectRoot\config\policy.json')"
+    $ErrorActionPreference = $prevPref
 }
 
 # 5. Dang ky Scheduled Task 0s delay (tu dong kiem tra Session 0 Camera de chon AtStartup hoac AtLogon an toan 100%)
@@ -36,7 +71,10 @@ $pywExe = Join-Path $projectRoot "venv\Scripts\pythonw.exe"
 $daemonScript = Join-Path $projectRoot "daemon.py"
 if (Test-Path $pywExe) {
     Write-Host "[5/5] Dang cau hinh Scheduled Task 'FaceID_Hybrid_Daemon' (0s delay, Priority Normal)..." -ForegroundColor Yellow
-    & $pyExe (Join-Path $projectRoot "scripts\faceidctl") stop 2>$null | Out-Null
+    $prevPref = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
+    & $pyExe (Join-Path $projectRoot "scripts\faceidctl") stop *> $null
+    $ErrorActionPreference = $prevPref
 
     $action = New-ScheduledTaskAction -Execute $pywExe -Argument "`"$daemonScript`"" -WorkingDirectory $projectRoot
     $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable -ExecutionTimeLimit ([TimeSpan]::Zero) -Priority 4

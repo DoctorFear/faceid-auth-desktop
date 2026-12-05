@@ -48,19 +48,30 @@ class RateLimiter:
         self._lock = threading.Lock()
         # Per-user state: user -> {"failures": int, "locked_until": float, "last_attempt": float}
         self._user_states: Dict[str, dict] = {}
-        # Global request timestamps for flood/DoS detection
-        self._request_history: list[float] = []
+        # Per-peer request timestamps for flood/DoS detection (tranh DoS cheo giua cac client)
+        self._peer_histories: Dict[str, list[float]] = {}
                 
     #Chặn đứng hành vi spam request làm lag / tràn CPU máy tính.
-    def check_flood_attack(self) -> bool:
-        """Kiem tra DoS Flood: Neu co qua nhieu request gui toi socket trong 1 giay -> Chan ngay."""
+    def check_flood_attack(self, peer_id: Optional[str] = None) -> bool:
+        """Kiem tra DoS Flood theo tung peer_id: Neu 1 client gui qua nhieu request trong 1 giay -> Chan rieng client do."""
         now = time.time()
+        key = str(peer_id) if peer_id is not None else "global"
         with self._lock:
-            # Loai bo cac timestamp cu ngoai flood_window
-            self._request_history = [t for t in self._request_history if now - t < self.flood_window_sec]
-            if len(self._request_history) >= self.max_requests_per_window:
-                return True  # Flood detected!
-            self._request_history.append(now)
+            hist = [t for t in self._peer_histories.get(key, ()) if now - t < self.flood_window_sec]
+            if len(hist) >= self.max_requests_per_window:
+                self._peer_histories[key] = hist
+                return True  # Flood detected for this peer!
+            hist.append(now)
+            self._peer_histories[key] = hist
+
+            # Don dep cac peer cu het han de tranh phinh RAM
+            if len(self._peer_histories) > 64:
+                stale = [
+                    k for k, ts_list in self._peer_histories.items()
+                    if not ts_list or (now - ts_list[-1] >= self.flood_window_sec)
+                ]
+                for k in stale:
+                    del self._peer_histories[k]
             return False
 
     def get_lockout_status(self, user: str) -> LockoutStatus:
@@ -386,3 +397,121 @@ def bootstrap_embeddings_manifest(emb_root: Optional[str] = None) -> int:
                 sign_embedding_file(os.path.join(dirpath, fname), emb_root=root)
                 count += 1
     return count
+
+
+_IPC_TOKEN_LOCK = threading.Lock()
+
+
+def get_or_create_ipc_token() -> str:
+    """Lay hoac tao IPC shared secret (32-byte hex) bao ve cac lenh quan tri/auth qua loopback."""
+    with _IPC_TOKEN_LOCK:
+        if sys.platform == "win32":
+            base_dir = os.path.dirname(_get_hmac_key_path())
+            token_path = os.path.join(base_dir, "ipc.key")
+        else:
+            token_path = get_fhs_path(".ipc.key", category="config")
+
+        if os.path.exists(token_path):
+            try:
+                with open(token_path, "rb") as f:
+                    raw = f.read()
+                if sys.platform == "win32" and raw.startswith(b"DPAPI:"):
+                    dec = _dpapi_unprotect(raw[6:])
+                    if dec and len(dec) == 32:
+                        return dec.hex()
+                if len(raw) == 32:
+                    return raw.hex()
+            except Exception as e:
+                _sec_logger.warning(f"Loi doc IPC token tai {token_path}: {e}")
+
+        token_bytes = secrets.token_bytes(32)
+        os.makedirs(os.path.dirname(os.path.abspath(token_path)), exist_ok=True)
+        payload = token_bytes
+        if sys.platform == "win32":
+            protected = _dpapi_protect(token_bytes)
+            if protected:
+                payload = b"DPAPI:" + protected
+
+        with open(token_path, "wb") as f:
+            f.write(payload)
+        if sys.platform != "win32":
+            try:
+                os.chmod(token_path, 0o600)
+            except OSError:
+                pass
+        return token_bytes.hex()
+
+
+_CONFIG_MANIFEST_LOCK = threading.Lock()
+_CONFIG_MANIFEST_FILENAME = ".config_manifest.json"
+
+
+def _load_config_manifest(cfg_dir: str) -> Dict[str, str]:
+    manifest_path = os.path.join(cfg_dir, _CONFIG_MANIFEST_FILENAME)
+    if not os.path.exists(manifest_path):
+        return {}
+    try:
+        with open(manifest_path, "r", encoding="utf-8") as f:
+            data = json.load(f)
+        if isinstance(data, dict):
+            return {str(k): str(v) for k, v in data.items()}
+    except Exception as e:
+        _sec_logger.warning(f"Loi doc config manifest {manifest_path}: {e}")
+    return {}
+
+
+def _save_config_manifest_atomic(cfg_dir: str, manifest: Dict[str, str]) -> None:
+    os.makedirs(cfg_dir, exist_ok=True)
+    manifest_path = os.path.join(cfg_dir, _CONFIG_MANIFEST_FILENAME)
+    fd, tmp_path = tempfile.mkstemp(dir=cfg_dir, suffix=".cfgmanifest.tmp")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            json.dump(manifest, f, indent=2, sort_keys=True)
+            f.flush()
+            os.fsync(f.fileno())
+        if sys.platform != "win32":
+            try:
+                os.chmod(tmp_path, 0o600)
+            except OSError:
+                pass
+        os.replace(tmp_path, manifest_path)
+    except Exception:
+        if os.path.exists(tmp_path):
+            os.remove(tmp_path)
+        raise
+
+
+def sign_config_file(filepath: str) -> str:
+    """Ky HMAC-SHA256 cho file cau hinh (config.json / policy.json) va cap nhat .config_manifest.json."""
+    abs_fp = os.path.abspath(filepath)
+    cfg_dir = os.path.dirname(abs_fp)
+    rel_key = os.path.basename(abs_fp)
+    with _CONFIG_MANIFEST_LOCK:
+        key = _get_or_create_template_hmac_key()
+        sig = _compute_file_hmac(abs_fp, rel_key, key)
+        manifest = _load_config_manifest(cfg_dir)
+        manifest[rel_key] = sig
+        _save_config_manifest_atomic(cfg_dir, manifest)
+        return sig
+
+
+def verify_config_file(filepath: str) -> Tuple[bool, str]:
+    """Xac minh tinh toan ven HMAC-SHA256 cua file cau hinh (config.json / policy.json)."""
+    if not os.path.exists(filepath):
+        return False, "File cau hinh khong ton tai"
+    abs_fp = os.path.abspath(filepath)
+    cfg_dir = os.path.dirname(abs_fp)
+    manifest_path = os.path.join(cfg_dir, _CONFIG_MANIFEST_FILENAME)
+    if not os.path.exists(manifest_path):
+        return True, "Chua khoi tao config manifest"
+    rel_key = os.path.basename(abs_fp)
+    with _CONFIG_MANIFEST_LOCK:
+        manifest = _load_config_manifest(cfg_dir)
+        expected_sig = manifest.get(rel_key)
+        if not expected_sig:
+            return False, f"File '{rel_key}' chua co chu ky trong .config_manifest.json"
+        key = _get_or_create_template_hmac_key()
+        actual_sig = _compute_file_hmac(abs_fp, rel_key, key)
+        if not hmac.compare_digest(actual_sig, expected_sig):
+            return False, f"Chu ky HMAC cua '{rel_key}' KHONG KHOP (nghi ngo bi sua doi trai phep)"
+        return True, "OK"

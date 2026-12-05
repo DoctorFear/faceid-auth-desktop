@@ -8,3 +8,4 @@ data/daemon/
 config/.template.key
 models/*.onnx
 Windows-classic-samples/
+*.o

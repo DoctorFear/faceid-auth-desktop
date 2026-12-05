@@ -23,7 +23,7 @@ Kiem tra xem Daemon co bi crash, treo (freeze), hay ro ri thong tin khi nhan:
 """
 
 TARGET_HOST = "127.0.0.1"
-TARGET_PORT = 9876
+TARGET_PORT = 8888
 
 
 def _open_daemon_socket(timeout: float = 2.0) -> socket.socket:

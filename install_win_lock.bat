@@ -8,5 +8,10 @@ if %errorLevel% neq 0 (
     exit /b
 )
 
-reg delete "HKLM\SOFTWARE\FaceIDHybrid" /f >nul 2>&1
+reg delete "HKLM\SOFTWARE\FaceIDHybrid" /v FallbackPassword /f >nul 2>&1
 powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0platforms\windows\credential_provider\install_win_credential_provider.ps1"
+if %errorLevel% neq 0 (
+    echo.
+    echo [!] Co loi xay ra trong qua trinh cai dat. Nhan phim bat ky de dong...
+    pause >nul
+)

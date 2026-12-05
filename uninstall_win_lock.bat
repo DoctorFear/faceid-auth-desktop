@@ -12,4 +12,4 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0platforms\windows\cred
 schtasks /Delete /TN "FaceIDHybridDaemon" /F >nul 2>&1
 schtasks /Delete /TN "FaceID_Hybrid_Daemon" /F >nul 2>&1
 reg delete "HKLM\SOFTWARE\FaceIDHybrid" /f >nul 2>&1
-for /f "tokens=5" %%a in ('netstat -ano ^| findstr ":9876" ^| findstr "LISTENING"') do taskkill /F /PID %%a >nul 2>&1
+for /f "tokens=5" %%a in ('netstat -ano ^| findstr ":8888" ^| findstr "LISTENING"') do taskkill /F /PID %%a >nul 2>&1

@@ -1826,26 +1826,146 @@
     </div>
   </div>
 
-  <!-- MODAL HƯỚNG DẪN SỬ DỤNG (Sẽ bổ sung nội dung sau) -->
+  <!-- MODAL HƯỚNG DẪN SỬ DỤNG -->
   <div id="userGuideModal" onclick="if (event.target === this) closeUserGuideModal()" class="hidden fixed inset-0 z-[105] bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-sky-100 space-y-4">
+    <div class="bg-white rounded-3xl max-w-3xl w-full p-6 shadow-2xl border border-sky-100 space-y-4">
       <div class="flex items-center justify-between border-b border-sky-100 pb-3">
-        <div class="flex items-center gap-2.5 text-sm font-extrabold text-slate-900">
-          <span class="w-8 h-8 rounded-xl bg-sky-100 text-sky-600 flex items-center justify-center">
+        <div class="flex items-center gap-2.5 text-base font-extrabold text-slate-900">
+          <span class="w-9 h-9 rounded-xl bg-sky-100 text-sky-600 flex items-center justify-center">
             <i class="fa-solid fa-book-open"></i>
           </span>
-          Hướng dẫn sử dụng
+          <div>
+            <div>Hướng dẫn sử dụng Baymax FaceID</div>
+            <div class="text-[11px] font-medium text-slate-500">Quy trình cài đặt, vận hành mở khóa và xử lý sự cố</div>
+          </div>
         </div>
         <button type="button" onclick="closeUserGuideModal()" class="w-8 h-8 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 flex items-center justify-center transition">
           <i class="fa-solid fa-xmark"></i>
         </button>
       </div>
-      <div id="userGuideContent" class="text-xs text-slate-600 leading-relaxed py-6 text-center bg-slate-50/70 rounded-2xl border border-dashed border-slate-200">
-        Nội dung hướng dẫn sử dụng sẽ được cập nhật tại đây.
+
+      <div id="userGuideContent" class="max-h-[70vh] overflow-y-auto pr-2 space-y-4 text-xs text-slate-700 leading-relaxed">
+        <!-- 1. Bắt đầu nhanh -->
+        <div class="rounded-2xl border border-sky-100 bg-sky-50/60 p-4 space-y-2.5">
+          <div class="font-extrabold text-slate-900 text-sm flex items-center gap-2">
+            <i class="fa-solid fa-rocket text-sky-600"></i>
+            1. Thiết lập nhanh trong 3 bước (cho người mới)
+          </div>
+          <ol class="list-decimal pl-5 space-y-1.5 text-slate-700">
+            <li><span class="font-bold text-slate-900">Đăng ký khuôn mặt:</span> Mở tab <span class="font-semibold text-sky-700">Quản Lý Khuôn Mặt</span> &rarr; nhập tên &rarr; bấm <span class="font-semibold">Bắt Đầu Chụp Mặt</span>. Nhấn <kbd class="px-1.5 py-0.5 bg-white border border-slate-300 rounded text-[10px] font-mono">SPACE</kbd> và xoay nhẹ theo 5 bước (<em>Thẳng &rarr; Trái &rarr; Phải &rarr; Ngẩng &rarr; Cúi</em>), giữ yên ~0.7 giây ở mỗi góc để tự động chụp.</li>
+            <li><span class="font-bold text-slate-900">Liên kết mật khẩu &amp; bật màn hình khóa:</span> Mở tab <span class="font-semibold text-sky-700">Tổng Quan &amp; Cài Đặt</span> &rarr; liên kết mật khẩu đăng nhập Windows hiện tại (được mã hóa trong <em>Windows LSA Secret</em>, chỉ hệ thống đọc được) &rarr; cài đặt tích hợp màn hình khóa (<code>install_win_lock.bat</code> trên Windows hoặc <code>install_ubuntu_lock.sh</code> trên Ubuntu).</li>
+            <li><span class="font-bold text-slate-900">Kiểm tra trước khi dùng thật:</span> Vào tab <span class="font-semibold text-sky-700">Kiểm Tra Camera</span>, bật thử camera để xác nhận điểm tương đồng và chống giả mạo đạt chuẩn.</li>
+          </ol>
+        </div>
+
+        <!-- 2. Chức năng từng tab -->
+        <div class="rounded-2xl border border-slate-200 bg-white p-4 space-y-2.5">
+          <div class="font-extrabold text-slate-900 text-sm flex items-center gap-2">
+            <i class="fa-solid fa-layer-group text-blue-600"></i>
+            2. Chức năng chi tiết các mục trên Dashboard
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+            <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-3 space-y-1">
+              <div class="font-bold text-slate-900"><i class="fa-solid fa-sliders text-sky-600 mr-1"></i> Tổng Quan &amp; Cài Đặt</div>
+              <ul class="list-disc pl-4 space-y-0.5 text-[11px] text-slate-600">
+                <li>Bật/tắt <strong>Daemon chạy ngầm</strong> và công tắc <strong>FaceID</strong> toàn cục.</li>
+                <li>Chọn <strong>3 mức bảo mật</strong>: <em>Linh hoạt</em> (nhanh), <em>Cân bằng</em> (khuyên dùng), <em>Nghiêm ngặt</em> (an toàn cao).</li>
+                <li>Tùy chỉnh chế độ quét cho <strong>Win + L</strong> và <strong>Đăng nhập khởi động</strong> (Quét tức thì vs Chống giả mạo chủ động).</li>
+                <li>Bật/tắt <strong>Nhận diện khi đeo khẩu trang</strong> (Opt-in) và cập nhật mật khẩu Windows liên kết.</li>
+              </ul>
+            </div>
+            <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-3 space-y-1">
+              <div class="font-bold text-slate-900"><i class="fa-solid fa-camera text-sky-600 mr-1"></i> Kiểm Tra Camera</div>
+              <ul class="list-disc pl-4 space-y-0.5 text-[11px] text-slate-600">
+                <li><strong>Thông số AI:</strong> Xem FPS, độ nét/sáng (FIQA), góc mặt (Yaw/Pitch), điểm chống giả mạo (PAD), vân màn hình (2D FFT Moiré) và điểm khớp (Cosine).</li>
+                <li><strong>Mở khóa nhanh:</strong> Thử nghiệm mở khóa tức thì khi nhìn thẳng.</li>
+                <li><strong>Chống giả mạo chủ động:</strong> Thực hiện 1 cử động ngẫu nhiên (quay trái/phải, gật/ngẩng, chớp mắt, cười, giơ chữ V...) rồi nhìn thẳng lại để mở khóa.</li>
+              </ul>
+            </div>
+            <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-3 space-y-1">
+              <div class="font-bold text-slate-900"><i class="fa-solid fa-users-viewfinder text-sky-600 mr-1"></i> Quản Lý Khuôn Mặt</div>
+              <ul class="list-disc pl-4 space-y-0.5 text-[11px] text-slate-600">
+                <li>Xem danh sách hồ sơ khuôn mặt đã đăng ký và số lượng vector mẫu (5 góc chuẩn).</li>
+                <li>Đăng ký thêm người dùng mới, bổ sung mẫu đeo khẩu trang hoặc xóa hồ sơ cũ.</li>
+                <li>Mỗi file dữ liệu <code>.npy</code> đều được ký <strong>HMAC-SHA256</strong> chống sửa đổi, tráo file trái phép.</li>
+              </ul>
+            </div>
+            <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-3 space-y-1">
+              <div class="font-bold text-slate-900"><i class="fa-solid fa-scroll text-sky-600 mr-1"></i> Nhật Ký &amp; Bảo Mật</div>
+              <ul class="list-disc pl-4 space-y-0.5 text-[11px] text-slate-600">
+                <li>Theo dõi lịch sử mở khóa thành công/thất bại, khóa tạm thời (Lockout) và cảnh báo bảo mật.</li>
+                <li>Kiểm tra tình trạng toàn vẹn mô hình AI (SHA-256) và kết nối tới Daemon.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. Mở khóa máy tính -->
+        <div class="rounded-2xl border border-slate-200 bg-white p-4 space-y-2">
+          <div class="font-extrabold text-slate-900 text-sm flex items-center gap-2">
+            <i class="fa-solid fa-lock-open text-emerald-600"></i>
+            3. Khi mở khóa máy tính (Win + L / Ubuntu Login &amp; sudo)
+          </div>
+          <ul class="list-disc pl-5 space-y-1 text-slate-600">
+            <li><span class="font-semibold text-slate-800">Trên Windows:</span> Bấm <kbd class="px-1.5 py-0.5 bg-slate-100 border border-slate-300 rounded text-[10px] font-mono">Win + L</kbd> &rarr; chọn biểu tượng <strong>Baymax FaceID</strong> &rarr; nhìn thẳng vào camera (hoặc làm theo dòng nhắc cử động nếu đang bật Liveness). Nếu muốn dùng mật khẩu bất kỳ lúc nào, chỉ cần gõ trực tiếp mật khẩu Windows của bạn.</li>
+            <li><span class="font-semibold text-slate-800">Trên Ubuntu:</span> Hệ thống tự kích hoạt camera khi mở khóa màn hình hoặc chạy <code>sudo</code>/<code>polkit</code>. Có thể bật/tắt nhanh qua lệnh <code>faceidctl on</code> / <code>faceidctl off</code>.</li>
+            <li><span class="font-semibold text-slate-800">Cơ chế an toàn khi thử sai:</span> Nếu quét sai liên tiếp quá giới hạn (mặc định <strong>3 lần</strong>), FaceID sẽ tạm khóa <strong>45 giây</strong> và tự chuyển về nhập mật khẩu hệ thống.</li>
+          </ul>
+        </div>
+
+        <!-- 4. Lưu ý & Xử lý sự cố -->
+        <div class="rounded-2xl border border-amber-200 bg-amber-50/60 p-4 space-y-2">
+          <div class="font-extrabold text-slate-900 text-sm flex items-center gap-2">
+            <i class="fa-solid fa-triangle-exclamation text-amber-600"></i>
+            4. Lưu ý quan trọng &amp; Khắc phục sự cố nhanh
+          </div>
+          <ul class="list-disc pl-5 space-y-1 text-slate-700">
+            <li><strong>Vị trí &amp; ánh sáng:</strong> Ngồi cách webcam khoảng <strong>40–70 cm</strong>, đủ sáng; tránh ngồi ngược sáng cửa sổ/đèn mạnh chiếu thẳng sau lưng.</li>
+            <li><strong>Không dùng Camera ảo:</strong> Các phần mềm như OBS Virtual Camera, DroidCam, Iriun... sẽ bị chặn tự động để chống bơm video giả mạo.</li>
+            <li><strong>Khi đổi mật khẩu Windows:</strong> Hãy mở lại Dashboard &rarr; mục <strong>Cập nhật mật khẩu liên kết</strong> để đồng bộ mật khẩu mới vào LSA Secret, tránh lỗi không tự mở khóa sau khi nhận diện mặt.</li>
+            <li><strong>Không chỉnh tay file hệ thống:</strong> Không sửa thủ công các file <code>.npy</code>, <code>config.json</code> hoặc <code>policy.json</code> ngoài phần mềm, vì sẽ làm sai chữ ký HMAC và bị Daemon từ chối nạp.</li>
+          </ul>
+        </div>
+
+        <!-- 5. Đọc hiểu chỉ số trên tab Kiểm Tra Camera -->
+        <div class="rounded-2xl border border-slate-200 bg-white p-4 space-y-2.5">
+          <div class="font-extrabold text-slate-900 text-sm flex items-center gap-2">
+            <i class="fa-solid fa-gauge-high text-indigo-600"></i>
+            5. Cách đọc nhanh các chỉ số ở tab Kiểm Tra Camera
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
+            <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-2.5">
+              <span class="font-bold text-slate-900">FIQA (Chất lượng ảnh):</span> Kiểm tra độ nét, độ sáng và góc quay đầu. Hiện <span class="text-emerald-600 font-semibold">ĐẠT</span> là ảnh rõ, không bị lóa/tối hay nghiêng quá mức.
+            </div>
+            <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-2.5">
+              <span class="font-bold text-slate-900">PAD (MiniFASNet):</span> Chống giả mạo thụ động. Điểm từ <span class="font-mono font-semibold text-emerald-700">0.60</span> trở lên là người thật; thấp hơn là nghi ngờ ảnh in/điện thoại.
+            </div>
+            <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-2.5">
+              <span class="font-bold text-slate-900">Cosine Similarity:</span> Độ giống khuôn mặt (thang 0–1). Mức cân bằng mặc định cần <span class="font-mono font-semibold text-sky-700">&ge; 0.62</span> để khớp đúng người.
+            </div>
+            <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-2.5">
+              <span class="font-bold text-slate-900">FFT / Moiré &amp; Decision:</span> FFT kiểm tra vân sọc màn hình; <strong>Decision</strong> là điểm tổng hợp cuối cùng (mặc định cần <span class="font-mono font-semibold text-sky-700">&ge; 0.68</span> để mở khóa).
+            </div>
+          </div>
+        </div>
+
+        <!-- 6. Tạm tắt & Gỡ cài đặt -->
+        <div class="rounded-2xl border border-rose-200 bg-rose-50/50 p-4 space-y-1.5">
+          <div class="font-extrabold text-slate-900 text-sm flex items-center gap-2">
+            <i class="fa-solid fa-power-off text-rose-600"></i>
+            6. Tạm tắt hoặc Gỡ cài đặt khỏi màn hình khóa
+          </div>
+          <ul class="list-disc pl-5 space-y-1 text-slate-700">
+            <li><strong>Tạm tắt nhanh:</strong> Gạt tắt công tắc <strong>Trạng thái FaceID</strong> ngay trên tab <em>Tổng Quan &amp; Cài Đặt</em> — máy sẽ dùng lại mật khẩu bình thường mà không cần gỡ.</li>
+            <li><strong>Gỡ hoàn toàn trên Windows:</strong> Chạy file <code>uninstall_win_lock.bat</code> (quyền Administrator) để gỡ Credential Provider khỏi <code>System32</code> và xóa Task tự khởi động.</li>
+            <li><strong>Gỡ hoàn toàn trên Ubuntu:</strong> Chạy <code>sudo bash uninstall_ubuntu_lock.sh</code> để gỡ tích hợp PAM và dịch vụ <code>systemd</code>.</li>
+          </ul>
+        </div>
       </div>
-      <div class="flex justify-end">
-        <button type="button" onclick="closeUserGuideModal()" class="px-4 py-2 rounded-xl text-xs font-bold bg-sky-600 hover:bg-sky-700 text-white transition">
-          Đóng
+
+      <div class="flex justify-end pt-1 border-t border-slate-100">
+        <button type="button" onclick="closeUserGuideModal()" class="px-5 py-2 rounded-xl text-xs font-bold bg-sky-600 hover:bg-sky-700 text-white transition shadow-xs">
+          Đã hiểu
         </button>
       </div>
     </div>

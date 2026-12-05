@@ -25,7 +25,7 @@ def _is_already_listening() -> bool:
         return False
     try:
         if sys.platform == "win32":
-            with socket.create_connection(("127.0.0.1", 9876), timeout=0.15):
+            with socket.create_connection(("127.0.0.1", 8888), timeout=0.15):
                 return True
         else:
             for sp in ("/run/faceid/faceid.sock", "/tmp/faceid.sock"):

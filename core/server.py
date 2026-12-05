@@ -4,6 +4,7 @@ import sys
 if sys.platform == "win32":
     os.environ.setdefault("OPENCV_VIDEOIO_MSMF_ENABLE_HW_TRANSFORMS", "0")
 
+import hmac
 import json
 import time
 import socket
@@ -13,7 +14,7 @@ import hashlib
 from typing import Optional, Tuple
 import numpy as np
 
-from core.security import RateLimiter, LockoutStatus
+from core.security import RateLimiter, LockoutStatus, get_or_create_ipc_token, sign_config_file, verify_config_file
 from core.fhs import validate_username, get_fhs_path
 from platforms.linux.camera import LinuxCameraManager, CameraBusyError, CameraDeviceError, VirtualCameraDetectedError
 from core.detector import YuNetDetector
@@ -151,16 +152,18 @@ def _get_windows_tcp_peer_pid(sock: socket.socket) -> int:
     return 0
 
 
-def _get_windows_process_info(pid: int) -> Tuple[str, str]:
-    """Lay (ten_exe_thuong, duong_dan_day_du_thuong) cua PID tren Windows (ho tro ca tien trinh SYSTEM nhu LogonUI.exe)."""
+def _get_windows_process_info(pid: int) -> Tuple[str, str, bool]:
+    """Lay (ten_exe_thuong, duong_dan_day_du_thuong, access_denied) cua PID tren Windows."""
     if sys.platform != "win32" or pid <= 0:
-        return "", ""
+        return "", "", False
     import ctypes
     from ctypes import wintypes
 
     kernel32 = ctypes.windll.kernel32
     PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
+    ERROR_ACCESS_DENIED = 5
     full_path = ""
+    access_denied = False
     h_proc = kernel32.OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, False, pid)
     if h_proc:
         try:
@@ -170,9 +173,11 @@ def _get_windows_process_info(pid: int) -> Tuple[str, str]:
                 full_path = buf.value
         finally:
             kernel32.CloseHandle(h_proc)
+    else:
+        access_denied = (kernel32.GetLastError() == ERROR_ACCESS_DENIED)
 
     if full_path:
-        return os.path.basename(full_path).lower(), os.path.normcase(os.path.abspath(full_path))
+        return os.path.basename(full_path).lower(), os.path.normcase(os.path.abspath(full_path)), False
 
     # Fallback cho tien trinh SYSTEM (vd: LogonUI.exe) khi Daemon chay o quyen user thuong
     try:
@@ -201,31 +206,40 @@ def _get_windows_process_info(pid: int) -> Tuple[str, str]:
                 if kernel32.Process32FirstW(snap, ctypes.byref(pe)):
                     while True:
                         if pe.th32ProcessID == pid:
-                            return pe.szExeFile.lower(), ""
+                            return pe.szExeFile.lower(), "", access_denied
                         if not kernel32.Process32NextW(snap, ctypes.byref(pe)):
                             break
             finally:
                 kernel32.CloseHandle(snap)
     except Exception as e:
         logger.debug(f"Toolhelp32 fallback error cho PID {pid}: {e}")
-    return "", ""
+    return "", "", access_denied
 
 
-def _is_windows_peer_allowed(peer_pid: int) -> Tuple[bool, str]:
+def _is_windows_peer_allowed(peer_pid: int) -> Tuple[bool, str, bool]:
     """
-    Xac minh tien trinh goi IPC tren Windows:
-    - Cho phep LogonUI.exe (man hinh khoa Win + L).
-    - Cho phep python.exe / pythonw.exe cung moi truong thuc thi voi Daemon (faceidctl, GUI, PAM client, audit).
-    - Chan cac tien trinh la (PowerShell, curl, trinh duyet, tool ngoai...).
+    Xac minh tien trinh goi IPC tren Windows -> (allowed, reason, is_logonui):
+    - LogonUI.exe: Bat buoc duong dan C:\\Windows\\System32\\LogonUI.exe (hoac bi chan OpenProcess do quyen SYSTEM).
+    - python.exe / pythonw.exe: Cung moi truong thuc thi voi Daemon (se kiem tra them ipc_token cho lenh quan tri/auth).
+    - Chan cac tien trinh la (PowerShell, curl, trinh duyet, tool gia mao...).
     """
     if peer_pid <= 0:
-        return False, "Khong xac dinh duoc PID client"
+        return False, "Khong xac dinh duoc PID client", False
     if peer_pid == os.getpid():
-        return True, "self"
+        return True, "self", False
 
-    exe_name, full_path = _get_windows_process_info(peer_pid)
+    exe_name, full_path, access_denied = _get_windows_process_info(peer_pid)
     if exe_name == "logonui.exe":
-        return True, "LogonUI.exe"
+        expected_logonui = os.path.normcase(
+            os.path.abspath(os.path.join(os.environ.get("SystemRoot", r"C:\Windows"), "System32", "LogonUI.exe"))
+        )
+        if full_path:
+            if full_path == expected_logonui:
+                return True, "LogonUI.exe (System32 verified)", True
+            return False, f"Tu choi gia mao LogonUI.exe ngoai System32: {full_path}", False
+        if access_denied:
+            return True, "LogonUI.exe (SYSTEM-protected)", True
+        return False, "Khong xac minh duoc duong dan LogonUI.exe", False
 
     if exe_name in ("python.exe", "pythonw.exe") and full_path:
         allowed_dirs = {
@@ -235,9 +249,9 @@ def _is_windows_peer_allowed(peer_pid: int) -> Tuple[bool, str]:
         }
         peer_exe_dir = os.path.normcase(os.path.dirname(full_path))
         if peer_exe_dir in allowed_dirs:
-            return True, f"{exe_name} (trusted)"
+            return True, f"{exe_name} (trusted)", False
 
-    return False, f"Tien trinh khong duoc phep: {exe_name or 'unknown'} (PID {peer_pid})"
+    return False, f"Tien trinh khong duoc phep: {exe_name or 'unknown'} (PID {peer_pid})", False
 
 
 def get_peer_credentials(sock: socket.socket) -> Tuple[int, int, int]:
@@ -288,8 +302,12 @@ class FaceIDDaemon:
         self.config = {}
         if os.path.exists(self.cfg_file):
             try:
-                with open(self.cfg_file, "r", encoding="utf-8") as f:
-                    self.config = json.load(f)
+                cfg_ok, cfg_reason = verify_config_file(self.cfg_file)
+                if not cfg_ok:
+                    logger.error(f"[SECURITY] Tu choi nap {self.cfg_file}: {cfg_reason}")
+                else:
+                    with open(self.cfg_file, "r", encoding="utf-8") as f:
+                        self.config = json.load(f)
             except Exception:
                 self.config = {}
 
@@ -302,7 +320,7 @@ class FaceIDDaemon:
         self.mode = sys_cfg.get("mode", "standalone_test")
         self.debug = sys_cfg.get("debug", True)
         self.socket_path = socket_path or sys_cfg.get("socket_path", DEFAULT_SOCKET_PATH)
-        self.windows_port = sys_cfg.get("windows_port", 9876)
+        self.windows_port = sys_cfg.get("windows_port", 8888)
         self.verify_timeout_sec = verify_timeout_sec if verify_timeout_sec is not None else DEFAULT_VERIFY_TIMEOUT_SEC
         self.pid_file = get_fhs_path(os.path.join("daemon", "daemon.pid"), category="data")
 
@@ -312,13 +330,17 @@ class FaceIDDaemon:
         try:
             policy_file = get_fhs_path("policy.json", category="config")
             if os.path.exists(policy_file):
-                with open(policy_file, "r", encoding="utf-8") as pf:
-                    full_pol = json.load(pf)
-                pol_sys = full_pol.get("system", {})
-                self.enabled = bool(pol_sys.get("enabled", True))
-                self.allow_masked_face = bool(pol_sys.get("allow_masked_face", DEFAULT_ALLOW_MASKED_FACE))
-                self.policy = full_pol.get("contextual_policies", {})
-                rl_pol = full_pol.get("rate_limit", {})
+                pol_ok, pol_reason = verify_config_file(policy_file)
+                if not pol_ok:
+                    logger.error(f"[SECURITY] Tu choi nap {policy_file}: {pol_reason}")
+                else:
+                    with open(policy_file, "r", encoding="utf-8") as pf:
+                        full_pol = json.load(pf)
+                    pol_sys = full_pol.get("system", {})
+                    self.enabled = bool(pol_sys.get("enabled", True))
+                    self.allow_masked_face = bool(pol_sys.get("allow_masked_face", DEFAULT_ALLOW_MASKED_FACE))
+                    self.policy = full_pol.get("contextual_policies", {})
+                    rl_pol = full_pol.get("rate_limit", {})
         except Exception as e:
             logger.warning(f"[-] Khong the doc policy.json luc khoi dong: {e}")
 
@@ -497,18 +519,22 @@ class FaceIDDaemon:
             try:
                 cfg_mtime = os.stat(self.cfg_file).st_mtime_ns
                 if force or cfg_mtime != self._cfg_mtime_ns:
-                    with open(self.cfg_file, "r", encoding="utf-8") as f:
-                        self.config = json.load(f)
-                    self._cfg_mtime_ns = cfg_mtime
-                    sys_cfg = self.config.get("system", {})
-                    self.mode = sys_cfg.get("mode", "standalone_test")
+                    cfg_ok, cfg_reason = verify_config_file(self.cfg_file)
+                    if not cfg_ok:
+                        logger.error(f"[SECURITY] Tu choi hot-reload {self.cfg_file}: {cfg_reason}")
+                    else:
+                        with open(self.cfg_file, "r", encoding="utf-8") as f:
+                            self.config = json.load(f)
+                        self._cfg_mtime_ns = cfg_mtime
+                        sys_cfg = self.config.get("system", {})
+                        self.mode = sys_cfg.get("mode", "standalone_test")
 
-                    # Hot-reload camera device_index
-                    cam_cfg = self.config.get("camera", {})
-                    new_dev_idx = cam_cfg.get("device_index", 0)
-                    if hasattr(self.camera_mgr, "device_index") and self.camera_mgr.device_index != new_dev_idx:
-                        logger.info(f"[*] Hot-Reload: Cap nhat Camera Device Index: {self.camera_mgr.device_index} -> {new_dev_idx}")
-                        self.camera_mgr.device_index = new_dev_idx
+                        # Hot-reload camera device_index
+                        cam_cfg = self.config.get("camera", {})
+                        new_dev_idx = cam_cfg.get("device_index", 0)
+                        if hasattr(self.camera_mgr, "device_index") and self.camera_mgr.device_index != new_dev_idx:
+                            logger.info(f"[*] Hot-Reload: Cap nhat Camera Device Index: {self.camera_mgr.device_index} -> {new_dev_idx}")
+                            self.camera_mgr.device_index = new_dev_idx
             except Exception as e:
                 logger.warning(f"[-] Khong the doc file config {self.cfg_file}: {e}")
 
@@ -517,28 +543,32 @@ class FaceIDDaemon:
             try:
                 pol_mtime = os.stat(policy_file).st_mtime_ns
                 if force or pol_mtime != self._pol_mtime_ns:
-                    with open(policy_file, "r", encoding="utf-8") as pf:
-                        full_pol = json.load(pf)
-                    self._pol_mtime_ns = pol_mtime
-                    self.policy = full_pol.get("contextual_policies", {})
-                    pol_sys = full_pol.get("system", {})
-                    self.enabled = bool(pol_sys.get("enabled", True))
-                    prev_masked = self.allow_masked_face
-                    self.allow_masked_face = bool(
-                        pol_sys.get("allow_masked_face", DEFAULT_ALLOW_MASKED_FACE)
-                    )
-                    if self.allow_masked_face and not prev_masked:
-                        threading.Thread(target=warmup_face_mesh, daemon=True).start()
-                    rl_data = full_pol.get("rate_limit", {})
-                    new_max_fail = int(rl_data.get("max_consecutive_failures", DEFAULT_MAX_FAILURES))
-                    new_lockout = float(rl_data.get("lockout_duration_sec", DEFAULT_LOCKOUT_SEC))
-                    if hasattr(self, "rate_limiter"):
-                        if self.rate_limiter.max_failures != new_max_fail:
-                            self.rate_limiter.max_failures = new_max_fail
-                            logger.info(f"[*] Hot-Reload: Cap nhat Max Failures -> {new_max_fail}")
-                        if self.rate_limiter.lockout_duration_sec != new_lockout:
-                            self.rate_limiter.lockout_duration_sec = new_lockout
-                            logger.info(f"[*] Hot-Reload: Cap nhat Lockout Duration -> {new_lockout}s")
+                    pol_ok, pol_reason = verify_config_file(policy_file)
+                    if not pol_ok:
+                        logger.error(f"[SECURITY] Tu choi hot-reload {policy_file}: {pol_reason}")
+                    else:
+                        with open(policy_file, "r", encoding="utf-8") as pf:
+                            full_pol = json.load(pf)
+                        self._pol_mtime_ns = pol_mtime
+                        self.policy = full_pol.get("contextual_policies", {})
+                        pol_sys = full_pol.get("system", {})
+                        self.enabled = bool(pol_sys.get("enabled", True))
+                        prev_masked = self.allow_masked_face
+                        self.allow_masked_face = bool(
+                            pol_sys.get("allow_masked_face", DEFAULT_ALLOW_MASKED_FACE)
+                        )
+                        if self.allow_masked_face and not prev_masked:
+                            threading.Thread(target=warmup_face_mesh, daemon=True).start()
+                        rl_data = full_pol.get("rate_limit", {})
+                        new_max_fail = int(rl_data.get("max_consecutive_failures", DEFAULT_MAX_FAILURES))
+                        new_lockout = float(rl_data.get("lockout_duration_sec", DEFAULT_LOCKOUT_SEC))
+                        if hasattr(self, "rate_limiter"):
+                            if self.rate_limiter.max_failures != new_max_fail:
+                                self.rate_limiter.max_failures = new_max_fail
+                                logger.info(f"[*] Hot-Reload: Cap nhat Max Failures -> {new_max_fail}")
+                            if self.rate_limiter.lockout_duration_sec != new_lockout:
+                                self.rate_limiter.lockout_duration_sec = new_lockout
+                                logger.info(f"[*] Hot-Reload: Cap nhat Lockout Duration -> {new_lockout}s")
             except Exception:
                 pass
 
@@ -559,6 +589,7 @@ class FaceIDDaemon:
                 pol.setdefault("system", {})["enabled"] = enabled_state
                 with open(policy_file, "w", encoding="utf-8") as pf:
                     json.dump(pol, pf, indent=2)
+                sign_config_file(policy_file)
                 self._pol_mtime_ns = os.stat(policy_file).st_mtime_ns
             except Exception as e:
                 logger.warning(f"[-] Khong the luu trang thai enabled vao {policy_file}: {e}")
@@ -912,15 +943,6 @@ class FaceIDDaemon:
                 "message": "Camera đang bận hoặc không thể mở. Vui lòng sử dụng mật mã dự phòng",
                 "error": "CAMERA_BUSY"
             }
-        except CameraDeviceError as e:
-            logger.warning(f"[AUDIT] CAMERA_DEVICE_ERROR tu PID {peer_pid}: {e}. Fallback password ngay.")
-            send_progress("Không thể kết nối camera. Vui lòng sử dụng mật mã dự phòng")
-            return {
-                "status": "CAMERA_BUSY",
-                "fallback": "PASSWORD",
-                "message": "Không thể kết nối camera. Vui lòng sử dụng mật mã dự phòng",
-                "error": "CAMERA_DEVICE_ERROR"
-            }
         except VirtualCameraDetectedError as e:
             logger.error(f"[AUDIT] VIRTUAL_CAMERA_BLOCKED tu PID {peer_pid}: {e}")
             send_progress("Camera không hợp lệ. Vui lòng sử dụng mật mã dự phòng")
@@ -929,6 +951,15 @@ class FaceIDDaemon:
                 "fallback": "PASSWORD",
                 "message": "Camera không hợp lệ. Vui lòng sử dụng mật mã dự phòng",
                 "error": "VIRTUAL_CAMERA_BLOCKED"
+            }
+        except CameraDeviceError as e:
+            logger.warning(f"[AUDIT] CAMERA_DEVICE_ERROR tu PID {peer_pid}: {e}. Fallback password ngay.")
+            send_progress("Không thể kết nối camera. Vui lòng sử dụng mật mã dự phòng")
+            return {
+                "status": "CAMERA_BUSY",
+                "fallback": "PASSWORD",
+                "message": "Không thể kết nối camera. Vui lòng sử dụng mật mã dự phòng",
+                "error": "CAMERA_DEVICE_ERROR"
             }
         except Exception as e:
             logger.error(f"[AUDIT] System Error / Camera Error: {e}")
@@ -958,8 +989,9 @@ class FaceIDDaemon:
             if not data:
                 return
 
+            win_is_logonui = False
             if sys.platform == "win32":
-                win_ok, win_reason = _is_windows_peer_allowed(peer_pid)
+                win_ok, win_reason, win_is_logonui = _is_windows_peer_allowed(peer_pid)
                 if not win_ok:
                     logger.warning(f"[SECURITY] Tu choi ket noi IPC tren Windows: {win_reason}! BI CHAN.")
                     conn.sendall(json.dumps({"status": "PERMISSION_DENIED", "fallback": "PASSWORD"}).encode("utf-8") + b"\n")
@@ -970,11 +1002,25 @@ class FaceIDDaemon:
             user = req.get("user", "").strip()
             service = req.get("service", "sudo").strip()
 
+            ADMIN_ACTIONS = ("enable", "disable", "reload", "stop")
+            if sys.platform == "win32":
+                if win_is_logonui:
+                    if action not in ("auth", "status"):
+                        logger.warning(f"[SECURITY] Tu choi lenh '{action}' tu LogonUI.exe (PID {peer_pid})! BI CHAN.")
+                        conn.sendall(json.dumps({"status": "PERMISSION_DENIED", "fallback": "PASSWORD"}).encode("utf-8") + b"\n")
+                        return
+                elif action in ADMIN_ACTIONS or action == "auth":
+                    provided_tok = str(req.get("ipc_token", ""))
+                    expected_tok = get_or_create_ipc_token()
+                    if not provided_tok or not hmac.compare_digest(provided_tok, expected_tok):
+                        logger.warning(f"[SECURITY] Tu choi lenh '{action}' tren Windows: thieu/sai IPC token (PID {peer_pid})! BI CHAN.")
+                        conn.sendall(json.dumps({"status": "PERMISSION_DENIED", "fallback": "PASSWORD"}).encode("utf-8") + b"\n")
+                        return
+
             # Kiem tra SO_PEERCRED (Fail-Closed tren Linux):
             # 1. Cac lenh quan tri (enable, disable, reload, stop) chi cho phep root (UID 0), chinh UID chay Daemon,
             #    hoac chu so huu thu muc du an (de Dashboard GUI cua chu may tren Ubuntu van dieu khien duoc) qua AF_UNIX.
             # 2. Lenh AUTH chi cho phep root (PAM), chinh UID chay Daemon, hoac chinh user do qua AF_UNIX (chan bypass qua TCP peer_uid == -1).
-            ADMIN_ACTIONS = ("enable", "disable", "reload", "stop")
             if sys.platform != "win32":
                 allowed_admin_uids = {0, os.getuid()}
                 try:
@@ -1014,7 +1060,9 @@ class FaceIDDaemon:
                     "mode": self.mode,
                     "ready": self._models_ready.is_set(),
                 }
-            elif self.rate_limiter.check_flood_attack():
+            elif self.rate_limiter.check_flood_attack(
+                f"pid:{peer_pid}" if sys.platform == "win32" else f"uid:{peer_uid}"
+            ):
                 resp = {"status": "RATE_LIMITED", "fallback": "PASSWORD"}
             elif action == "enable":
                 self._save_enabled_state(True)
@@ -1114,16 +1162,17 @@ class FaceIDDaemon:
             self._server_sock.listen(16)
             logger.info(f"[+] Lang nghe Unix Socket tai: {self.socket_path}")
 
-            # Mo them cong TCP loopback 127.0.0.1:9876 tren Linux de ho tro GUI / Fuzz test / Dual-mode
-            try:
-                self._tcp_sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-                self._tcp_sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-                self._tcp_sock.bind(("127.0.0.1", self.windows_port))
-                self._tcp_sock.listen(16)
-                logger.info(f"[+] Lang nghe song song TCP Loopback tai: 127.0.0.1:{self.windows_port}")
-            except Exception as e:
-                logger.warning(f"[-] Khong the mo cong TCP phu {self.windows_port}: {e}")
-                self._tcp_sock = None
+            # Chi mo cong TCP loopback phu 127.0.0.1:8888 tren Linux khi khong o che do production
+            if self.mode != "production":
+                try:
+                    self._tcp_sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+                    self._tcp_sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+                    self._tcp_sock.bind(("127.0.0.1", self.windows_port))
+                    self._tcp_sock.listen(16)
+                    logger.info(f"[+] Lang nghe song song TCP Loopback tai: 127.0.0.1:{self.windows_port}")
+                except Exception as e:
+                    logger.warning(f"[-] Khong the mo cong TCP phu {self.windows_port}: {e}")
+                    self._tcp_sock = None
         else:
             self._server_sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
             self._server_sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)

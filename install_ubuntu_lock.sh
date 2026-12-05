@@ -48,6 +48,7 @@ chmod 755 /etc/faceid /run/faceid /usr/share/faceid
 ln -sf "$SCRIPT_DIR/config/config.json" /etc/faceid/config.json
 ln -sf "$SCRIPT_DIR/config/policy.json" /etc/faceid/policy.json
 ln -sf "$SCRIPT_DIR/config/fusion_model.json" /etc/faceid/fusion_model.json
+ln -sf "$SCRIPT_DIR/config/.config_manifest.json" /etc/faceid/.config_manifest.json
 if [ -d /var/lib/faceid ] && [ ! -L /var/lib/faceid ]; then
     if [ -d /var/lib/faceid/embeddings ]; then
         mkdir -p "$SCRIPT_DIR/data/embeddings"
@@ -64,7 +65,7 @@ fi
 
 # Dong bo khoa HMAC & ky manifest cho cac file .npy hien co (tranh lech khoa giua root Daemon va GUI user)
 PROJECT_OWNER="$(stat -c '%U:%G' "$SCRIPT_DIR" 2>/dev/null || echo 'root:root')"
-"$PYTHON_EXE" -c "import sys; sys.path.insert(0, '$SCRIPT_DIR'); from core.security import _get_or_create_template_hmac_key, bootstrap_embeddings_manifest; _get_or_create_template_hmac_key(); bootstrap_embeddings_manifest()" 2>/dev/null || true
+"$PYTHON_EXE" -c "import sys; sys.path.insert(0, '$SCRIPT_DIR'); from core.security import _get_or_create_template_hmac_key, bootstrap_embeddings_manifest, sign_config_file; _get_or_create_template_hmac_key(); bootstrap_embeddings_manifest(); sign_config_file('$SCRIPT_DIR/config/config.json'); sign_config_file('$SCRIPT_DIR/config/policy.json')" 2>/dev/null || true
 if [ -f "$SCRIPT_DIR/config/.template.key" ]; then
     ln -sf "$SCRIPT_DIR/config/.template.key" /etc/faceid/.template.key
     chown "$PROJECT_OWNER" "$SCRIPT_DIR/config/.template.key" 2>/dev/null || true

@@ -160,7 +160,7 @@ try:
     rel_resp = fast_query_daemon("reload", timeout=3.0)
     assert rel_resp.get("status") == "OK", "Daemon reload phai thanh cong"
 
-    sock_desc = "127.0.0.1:9876" if sys.platform == "win32" else "/run/faceid/faceid.sock"
+    sock_desc = "127.0.0.1:8888" if sys.platform == "win32" else "/run/faceid/faceid.sock"
     report("7. Giao tiếp Socket tiến trình nền", True, f"Socket {sock_desc} phản hồi OK (PID: {stat_resp.get('pid')}, reload=OK)")
 except Exception as e:
     report("7. Giao tiếp Socket tiến trình nền", False, str(e))

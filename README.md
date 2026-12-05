@@ -1,116 +1,62 @@
-```markdown
-# FaceID Auth Desktop
+# Baymax FaceID Hybrid Authentication System (v2.1.0)
 
-Hệ thống xác thực khuôn mặt cục bộ hiệu năng cao, bảo mật và hỗ trợ chống giả mạo thời gian thực dựa trên pipeline ONNX Runtime.
+Hệ thống xác thực khuôn mặt sinh trắc học cục bộ **100% Offline (Zero-Image Retention)**, tích hợp trực tiếp vào màn hình khóa & đăng nhập của cả **Windows 10/11** (`Win + L` / LogonUI qua C++ Credential Provider DLL) và **Ubuntu 24.04 Linux** (PAM `pam_exec.so` + `systemd` + GDM).
 
----
-
-## 1. Kiến trúc hệ thống
-
-### Nhóm module xử lý lõi (`core/`)
-- `core/detector.py` (YuNet - `face_detection_yunet.onnx`): Dò tìm khuôn mặt (bounding box) và trích xuất 5 điểm mốc đặc trưng (landmarks: 2 mắt, mũi, 2 khóe miệng).
-- `core/fiqa.py` (Chất lượng ảnh & Pose Estimation): Sử dụng `cv2.solvePnP` (cờ `SOLVEPNP_EPNP`) và Laplacian để đo độ nét, ánh sáng và ước lượng 3 góc quay đầu (Yaw, Pitch, Roll).
-- `core/embedder.py` (ArcFace - `arcface.onnx`): Trích xuất vector đặc trưng 512 chiều ($512\text{-d}$), chuẩn hóa $L_2$ để so khớp qua khoảng cách Cosine.
-- `core/anti_spoof.py` (MiniFASNetV2 - `minifasnet_v2.onnx`): Phát hiện tấn công giả mạo (ảnh in, màn hình số).
-
-### Kịch bản thực thi (`scripts/`)
-- `scripts/enroll.py`: Quy trình đăng ký khuôn mặt 5 góc tự động (Thẳng $\rightarrow$ Trái $\rightarrow$ Phải $\rightarrow$ Ngước $\rightarrow$ Cúi). Dữ liệu được lưu dạng ma trận $5 \times 512$ vào `data/embeddings/<username>.npy` bằng cơ chế ghi nguyên tử (Atomic Write qua file tạm) và phân quyền an toàn `0600`.
-- `scripts/verify_live.py`: Kịch bản kiểm thử nhận diện và chống giả mạo trực tiếp qua webcam.
-
-### Luồng xử lý dữ liệu
-```text
-Camera Frame
-     │
-     ▼
-[core/detector.py] ──> Tọa độ Box + 5 Landmarks
-     │
-     ├───> [core/fiqa.py] ───────> Kiểm tra nét/sáng + Tính góc Yaw/Pitch/Roll
-     │                                    │
-     │                                    ▼ (Góc chuẩn & ảnh nét)
-     ├───> [core/embedder.py] ───> Trích xuất vector 512 chiều
-     │                                    │
-     │                                    ▼
-     └───> [scripts/enroll.py] ──> Lưu ma trận 5x512 vào data/embeddings/<user>.npy
-
-```
+> **Tài liệu kỹ thuật chuẩn cho Developer (mới nhất, đồng bộ 100% mã nguồn):**
+> Mở trực tiếp [docs/DEV_GUIDE.html](docs/DEV_GUIDE.html) bằng trình duyệt (100% offline, có sơ đồ kiến trúc & Sequence SVG, từ điển 100% file, tìm kiếm nhanh và hỗ trợ in PDF).
 
 ---
 
-## 2. Cài đặt môi trường
+## 1. Tính năng nổi bật
 
-### Khởi tạo môi trường ảo
+- **Pipeline AI đa tầng (ONNX Runtime):** YuNet (phát hiện mặt & 5 mốc) → FIQA & 2D FFT Moiré → MiniFASNetV2 (chống giả mạo thụ động) → ArcFace 512-D + S-Norm (128 Cohort LFW) + Top-2 Regularized Prototypes → Multi-Modal Logistic Fusion (`AUC = 1.0000`).
+- **Nhận diện khi đeo khẩu trang (Periocular Mode):** Căn chỉnh theo 2 mắt + Synthetic Mask (`data/embeddings/masked/*.npy`), bộ lọc `MaskStateSmoother` (EMA + Hysteresis `0.55 / 0.37`) chống nhấp nháy và kiểm tra bám 5 mốc chống quay nghiêng.
+- **8 hành động Liveness chủ động:** `TURN_LEFT`, `TURN_RIGHT`, `NOD_DOWN`, `LOOK_UP`, `BLINK_ONCE`, `BLINK_TWICE`, `SMILE`, `TWO_FINGERS` (MediaPipe Hands), tự chuyển sang 5 hành động an toàn khi đeo khẩu trang.
+- **Bảo mật Fail-Closed:**
+  - Chữ ký toàn vẹn **HMAC-SHA256** (`.manifest.json`) cho toàn bộ file `.npy` với khóa bảo vệ bằng **Windows DPAPI** (`C:\ProgramData\BaymaxFaceID\template.key`) / quyền root trên Linux.
+  - Xác thực tiến trình IPC: `GetExtendedTcpTable` (Windows) & `SO_PEERCRED` Fail-Closed (Linux).
+  - Kiểm tra SHA-256 cho cả 3 model ONNX, chống Brute-Force (3 lần sai → khóa 45s), chống Flood (5 req/s), chặn Virtual Camera.
+- **Giao diện quản trị Modern GUI 100% Offline:** `gui/modern_gui.py` (PyWebView + MJPEG) + `gui/web/index.html` kèm toàn bộ tài nguyên Tailwind, Font Awesome và Plus Jakarta Sans cục bộ tại `gui/web/assets/`.
 
-Trên Windows (PowerShell):
+---
 
+## 2. Cài đặt môi trường nhanh
+
+### Trên Windows (PowerShell)
 ```powershell
 python -m venv venv
 .\venv\Scripts\Activate.ps1
-
+pip install -r requirements.txt
 ```
 
-Trên Linux:
-
+### Trên Ubuntu / Linux (Bash)
 ```bash
 python3 -m venv venv
 source venv/bin/activate
-
-```
-
-### Cài đặt thư viện phụ thuộc
-
-```bash
 pip install -r requirements.txt
-
 ```
 
-### Chuẩn bị trọng số mô hình
-
-Đặt các file sau vào thư mục `models/`:
-
-* `face_detection_yunet.onnx`
-* `arcface.onnx`
-* `minifasnet_v2.onnx`
+Đặt 3 tệp trọng số ONNX vào thư mục `models/`:
+- `models/face_detection_yunet.onnx`
+- `models/minifasnet_v2.onnx`
+- `models/arcface.onnx`
 
 ---
 
-## 3. Hướng dẫn sử dụng
+## 3. Lệnh vận hành & kiểm thử thường dùng
 
-### Đăng ký khuôn mặt mới (Enrollment)
-
-Chạy lệnh đăng ký với tên tài khoản:
-
-```bash
-python scripts/enroll.py testuser
-
-```
-
-Giao diện sẽ tự động hướng dẫn 5 tư thế và tự chụp khi người dùng giữ đúng góc:
-
-1. Nhìn thẳng vào camera
-2. Quay nhẹ sang trái
-3. Quay nhẹ sang phải
-4. Hơi ngước cằm lên
-5. Hơi cúi cằm xuống
-
-### Kiểm thử nhận diện trực quan tương tác (HUD & Challenge)
-
-```powershell
-.\venv\Scripts\python.exe scripts/verify_interactive.py --user <username>
-```
-
-* Hiển thị bảng HUD OSD đo lường thời gian thực (FPS, Quality FIQA, 2D FFT Moiré, PAD MiniFASNet, ArcFace 512-D, Logistic Regression Confidence).
-* Thử thách cử động chủ động ngẫu nhiên: Chớp mắt 2 cái (`[o_o]x2`), Mỉm cười (`:D`), Nghiêng đầu.
-* Khung **Xanh lá**: Xác thực thành công chính chủ.
-* Khung **Đỏ**: Phát hiện khuôn mặt giả mạo (`SPOOF`) hoặc không khớp danh tính.
-* Nhấn phím `q` hoặc `ESC` để thoát.
+| Tác vụ | Lệnh thực thi |
+| :--- | :--- |
+| **Mở giao diện quản trị Modern GUI** | `.\open_modern_dashboard.bat` (Windows) / `./open_modern_dashboard.sh` (Ubuntu) |
+| **Cài đặt khóa màn hình OS** | `.\install_win_lock.bat` (Admin, Windows) / `sudo bash install_ubuntu_lock.sh` (Ubuntu) |
+| **Gỡ bỏ khóa màn hình OS** | `.\uninstall_win_lock.bat` (Windows) / `sudo bash uninstall_ubuntu_lock.sh` (Ubuntu) |
+| **Đăng ký khuôn mặt (5 góc chuẩn)** | `.\venv\Scripts\python.exe scripts/enroll.py <TenUser>` |
+| **Kiểm thử nhận diện trực quan 1:N** | `.\venv\Scripts\python.exe scripts/verify_interactive.py` |
+| **Kiểm toán sức khỏe hệ thống (10/10)** | `.\venv\Scripts\python.exe scripts/system_health_audit.py` |
+| **Build lại C++ DLL (`Win + L`)** | `powershell -ExecutionPolicy Bypass -File platforms\windows\credential_provider\build_dll.ps1` |
 
 ---
 
-## 4. Tài liệu hướng dẫn & Báo cáo kỹ thuật (`docs/`)
+## 4. Tài liệu kỹ thuật
 
-Hệ thống đi kèm bộ 4 tài liệu kỹ thuật đầy đủ:
-
-1. **[TEST_AND_DEMO_GUIDE.md](docs/TEST_AND_DEMO_GUIDE.md)**: Hướng dẫn chi tiết từng bước kiểm thử, demo trực quan, thử thách chống ảnh in/màn hình, kiểm tra Daemon socket và Fuzz testing.
-2. **[SYSTEM_GUIDE.html](docs/SYSTEM_GUIDE.html)**: Bản đồ hệ thống trực quan tương tác dạng Web Dashboard (có thể mở trên trình duyệt và xuất ra PDF).
-3. **[ARCHITECTURE_AND_CODEBASE.md](docs/ARCHITECTURE_AND_CODEBASE.md)**: Sơ đồ kiến trúc tuần tự Mermaid, mô hình luồng dữ liệu đầu-cuối và danh mục tra cứu hàm chi tiết.
-4. **[MATHEMATICAL_AND_TECHNICAL_SPECS.md](docs/MATHEMATICAL_AND_TECHNICAL_SPECS.md)**: Cơ sở toán học giải tích, chứng minh chống FAR Inflation, chuẩn hóa S-Norm, 2D FFT và chuẩn ISO/IEC.
+- **[docs/DEV_GUIDE.html](docs/DEV_GUIDE.html)** — **Tài liệu kỹ thuật chính thức cho Developer** (Kiến trúc, Sequence, Từ điển 100% file, Bản đồ sửa nhanh, AI/Toán học, Bảo mật, Giao thức IPC, Build DLL & Ubuntu PAM).

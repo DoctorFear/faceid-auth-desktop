@@ -1,7 +1,7 @@
 //
 // FaceID Hybrid Credential Provider - Implementation of CSampleCredential
-// Connects to FaceID Python Daemon over TCP 127.0.0.1:9876 on Win + L (LogonUI.exe)
-// Fallback password: 123456
+// Connects to FaceID Python Daemon over TCP 127.0.0.1:8888 on Win + L (LogonUI.exe)
+// Unlock credential is stored securely in Windows LSA Private Data (SYSTEM-only).
 //
 
 #ifndef WIN32_NO_STATUS
@@ -10,6 +10,7 @@
 #endif
 #include <winsock2.h>
 #include <ws2tcpip.h>
+#include <ntsecapi.h>
 #include <unknwn.h>
 #include <stdio.h>
 #include <string.h>
@@ -17,9 +18,9 @@
 #include "CSampleProvider.h"
 #include "guid.h"
 
-#define FACEID_DEFAULT_PASSWORD L"123456"
 #define FACEID_DAEMON_HOST       "127.0.0.1"
-#define FACEID_DAEMON_PORT       9876
+#define FACEID_DAEMON_PORT       8888
+#define FACEID_LSA_SECRET_NAME   L"L$FaceIDHybridWinPassword"
 
 // Xac dinh chinh xac service thuc te ("windows-unlock" cho Win + L, "windows-logon" cho luc moi bat may)
 // Luu y: Tren Windows 10/11, khi bam Win + L, LogonUI thuong truyen CPUS_LOGON thay vi CPUS_UNLOCK_WORKSTATION.
@@ -63,27 +64,53 @@ static const char* ResolveEffectiveServiceName(CREDENTIAL_PROVIDER_USAGE_SCENARI
     return "windows-logon";
 }
 
-// Doc mat khau du phong dong tu Registry HKLM\SOFTWARE\FaceIDHybrid (hoac dung mac dinh 123456)
-static void GetDynamicFallbackPassword(wchar_t* pwzOut, size_t cchOut)
+// Doc mat khau Windows tu LSA Private Data (chi SYSTEM / LogonUI.exe moi doc duoc, khong hardcode)
+static bool GetStoredWindowsPassword(wchar_t* pwzOut, size_t cchOut)
 {
-    if (!pwzOut || cchOut == 0) return;
-    StringCchCopyW(pwzOut, cchOut, FACEID_DEFAULT_PASSWORD);
+    if (!pwzOut || cchOut == 0) return false;
+    SecureZeroMemory(pwzOut, cchOut * sizeof(wchar_t));
 
-    HKEY hKey;
-    if (RegOpenKeyExW(HKEY_LOCAL_MACHINE, L"SOFTWARE\\FaceIDHybrid", 0, KEY_READ, &hKey) == ERROR_SUCCESS)
+    LSA_OBJECT_ATTRIBUTES objAttr;
+    ZeroMemory(&objAttr, sizeof(objAttr));
+    objAttr.Length = sizeof(objAttr);
+
+    LSA_HANDLE hPolicy = NULL;
+    NTSTATUS status = LsaOpenPolicy(NULL, &objAttr, POLICY_GET_PRIVATE_INFORMATION, &hPolicy);
+    if (status != 0 || hPolicy == NULL)
     {
-        wchar_t szBuf[128] = {0};
-        DWORD cbData = sizeof(szBuf);
-        DWORD dwType = REG_SZ;
-        if (RegQueryValueExW(hKey, L"FallbackPassword", NULL, &dwType, (LPBYTE)szBuf, &cbData) == ERROR_SUCCESS)
-        {
-            if (szBuf[0] != L'\0')
-            {
-                StringCchCopyW(pwzOut, cchOut, szBuf);
-            }
-        }
-        RegCloseKey(hKey);
+        return false;
     }
+
+    bool ok = false;
+    LSA_UNICODE_STRING usKeyName;
+    usKeyName.Buffer = (PWSTR)FACEID_LSA_SECRET_NAME;
+    usKeyName.Length = (USHORT)(wcslen(FACEID_LSA_SECRET_NAME) * sizeof(wchar_t));
+    usKeyName.MaximumLength = usKeyName.Length + sizeof(wchar_t);
+
+    PLSA_UNICODE_STRING pSecretData = NULL;
+    status = LsaRetrievePrivateData(hPolicy, &usKeyName, &pSecretData);
+    if (status == 0 && pSecretData != NULL && pSecretData->Buffer != NULL && pSecretData->Length > 0)
+    {
+        size_t chars = pSecretData->Length / sizeof(wchar_t);
+        if (chars > 0 && chars < cchOut)
+        {
+            memcpy(pwzOut, pSecretData->Buffer, chars * sizeof(wchar_t));
+            pwzOut[chars] = L'\0';
+            ok = (pwzOut[0] != L'\0');
+        }
+    }
+
+    if (pSecretData != NULL)
+    {
+        if (pSecretData->Buffer != NULL && pSecretData->MaximumLength > 0)
+        {
+            SecureZeroMemory(pSecretData->Buffer, pSecretData->MaximumLength);
+        }
+        LsaFreeMemory(pSecretData);
+    }
+
+    LsaClose(hPolicy);
+    return ok;
 }
 
 // Trich xuat gia tri chuoi cua mot key trong dong JSON (vi du: "message": "...")
@@ -585,11 +612,16 @@ void CSampleCredential::UpdateStatusText(PCWSTR pszText)
 void CSampleCredential::OnFaceIDSuccess(PCWSTR pszSuccessStatus)
 {
     wchar_t szPw[128] = {0};
-    GetDynamicFallbackPassword(szPw, ARRAYSIZE(szPw));
+    if (!GetStoredWindowsPassword(szPw, ARRAYSIZE(szPw)))
+    {
+        UpdateStatusText(L"FaceID khớp, nhưng chưa liên kết mật khẩu Windows trong Dashboard! Vui lòng nhập mật khẩu.");
+        return;
+    }
 
     EnterCriticalSection(&_csLock);
     CoTaskMemFree(_rgFieldStrings[SFI_PASSWORD]);
     SHStrDupW(szPw, &_rgFieldStrings[SFI_PASSWORD]);
+    SecureZeroMemory(szPw, sizeof(szPw));
 
     PCWSTR pszFinalMsg = (pszSuccessStatus && pszSuccessStatus[0] != L'\0') 
         ? pszSuccessStatus 
@@ -1102,9 +1134,6 @@ HRESULT CSampleCredential::GetSerialization(_Out_ CREDENTIAL_PROVIDER_GET_SERIAL
     }
 
     PCWSTR pwzPassToSend = _rgFieldStrings[SFI_PASSWORD];
-    wchar_t szCustomPw[128] = {0};
-    GetDynamicFallbackPassword(szCustomPw, ARRAYSIZE(szCustomPw));
-    if (szCustomPw[0] != L'\0' && wcscmp(_rgFieldStrings[SFI_PASSWORD], szCustomPw) == 0) { pwzPassToSend = FACEID_DEFAULT_PASSWORD; }
 
     if (_fIsLocalUser)
     {

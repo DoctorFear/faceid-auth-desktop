@@ -5,7 +5,7 @@
     "mode": "standalone_test",
     "debug": true,
     "socket_path": "/run/faceid/faceid.sock",
-    "windows_port": 9876
+    "windows_port": 8888
   },
   "security": {
     "verify_model_sha256": true,

@@ -15,7 +15,7 @@ Write-Host "[*] Compiling SampleV2CredentialProvider.dll (64-bit)..." -Foregroun
     CSampleCredential.cpp CSampleProvider.cpp Dll.cpp guid.cpp helpers.cpp resources.o `
     samplev2credentialprovider.def `
     -o SampleV2CredentialProvider.dll `
-    -lws2_32 -lshlwapi -lcredui -lsecur32 -lole32 -luuid -lgdi32 -lpropsys -static-libgcc -static-libstdc++
+    -lws2_32 -lshlwapi -lcredui -lsecur32 -lole32 -luuid -lgdi32 -lpropsys -ladvapi32 -static-libgcc -static-libstdc++
 
 $item = Get-Item "SampleV2CredentialProvider.dll"
 Write-Host "[+] Build SUCCESS: $($item.FullName) ($($item.Length) bytes, $($item.LastWriteTime))" -ForegroundColor Green

@@ -65,7 +65,7 @@ POLICY_FILE = get_fhs_path("policy.json", category="config")
 EMB_DIR = get_fhs_path("embeddings", category="data")
 LOG_FILE = get_fhs_path(os.path.join("daemon", "daemon.log"), category="data")
 DEFAULT_SOCKET_PATH = "/run/faceid/faceid.sock"
-DEFAULT_TCP_PORT = 9876
+DEFAULT_TCP_PORT = 8888
 
 
 def fast_query_daemon(action: str = "status", timeout: float = 0.20) -> dict:
@@ -89,7 +89,11 @@ def fast_query_daemon(action: str = "status", timeout: float = 0.20) -> dict:
             s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
             s.settimeout(timeout)
             s.connect(("127.0.0.1", DEFAULT_TCP_PORT))
-        req = json.dumps({"action": action}) + "\n"
+        payload = {"action": action}
+        if sys.platform == "win32" and action != "status":
+            from core.security import get_or_create_ipc_token
+            payload["ipc_token"] = get_or_create_ipc_token()
+        req = json.dumps(payload) + "\n"
         s.sendall(req.encode("utf-8"))
         buf = s.recv(4096)
         if buf:
@@ -220,7 +224,6 @@ class FaceIDApi:
 
         cfg_data = {
             "cam_idx": 0,
-            "fallback_pw": "123456",
             "timeout_sec": 8,
             "max_failures": 3,
             "lockout_sec": 45,
@@ -275,15 +278,6 @@ class FaceIDApi:
                 )
             except Exception:
                 pass
-
-        try:
-            import winreg
-            with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\FaceIDHybrid", 0, winreg.KEY_READ) as k:
-                val, _ = winreg.QueryValueEx(k, "FallbackPassword")
-                if val:
-                    cfg_data["fallback_pw"] = val
-        except Exception:
-            pass
 
         winlock_installed = False
         if sys.platform == "win32" and os.path.exists(r"C:\Windows\System32\SampleV2CredentialProvider.dll"):
@@ -415,6 +409,8 @@ class FaceIDApi:
 
                 with open(POLICY_FILE, "w", encoding="utf-8") as f:
                     json.dump(pol, f, indent=2)
+                from core.security import sign_config_file
+                sign_config_file(POLICY_FILE)
 
             if "cam_idx" in data and data.get("cam_idx") is not None and os.path.exists(CONFIG_FILE):
                 cam_idx = max(0, int(data["cam_idx"]))
@@ -423,6 +419,8 @@ class FaceIDApi:
                 cfg.setdefault("camera", {})["device_index"] = cam_idx
                 with open(CONFIG_FILE, "w", encoding="utf-8") as f:
                     json.dump(cfg, f, indent=2)
+                from core.security import sign_config_file
+                sign_config_file(CONFIG_FILE)
 
             # Chi cap nhat fallback_pw qua ham change_fallback_password rieng
             u_mode = "Quét tức thì" if u_instant else "Chống giả mạo chủ động"
@@ -444,6 +442,8 @@ class FaceIDApi:
             pol.setdefault("system", {})["allow_masked_face"] = state
             with open(POLICY_FILE, "w", encoding="utf-8") as f:
                 json.dump(pol, f, indent=2)
+            from core.security import sign_config_file
+            sign_config_file(POLICY_FILE)
             state_txt = "BẬT" if state else "TẮT"
             self._record_audit_log(f"MASK_MODE_CHANGED: Đã {state_txt} chế độ nhận diện khi đeo khẩu trang")
             fast_query_daemon("reload", timeout=0.18)
@@ -453,37 +453,9 @@ class FaceIDApi:
 
     def has_fallback_password(self):
         if sys.platform == "win32":
-            try:
-                import winreg
-                with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\FaceIDHybrid", 0, winreg.KEY_READ) as k:
-                    val, _ = winreg.QueryValueEx(k, "FallbackPassword")
-                    return bool(str(val).strip())
-            except Exception:
-                return False
+            from core.win_secret import is_windows_unlock_secret_configured
+            return is_windows_unlock_secret_configured()
         return True
-
-    def _write_fallback_pw_registry(self, new_pw):
-        import winreg, ctypes
-        try:
-            with winreg.CreateKey(winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\FaceIDHybrid") as k:
-                winreg.SetValueEx(k, "FallbackPassword", 0, winreg.REG_SZ, new_pw)
-            return True
-        except PermissionError:
-            safe_pw = new_pw.replace('"', '\\"')
-            args = f'add "HKLM\\SOFTWARE\\FaceIDHybrid" /v FallbackPassword /t REG_SZ /d "{safe_pw}" /f'
-            ret = ctypes.windll.shell32.ShellExecuteW(None, "runas", "reg.exe", args, None, 0)
-            if ret <= 32:
-                return False
-            for _ in range(15):
-                time.sleep(0.4)
-                try:
-                    with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\FaceIDHybrid", 0, winreg.KEY_READ) as k:
-                        val, _ = winreg.QueryValueEx(k, "FallbackPassword")
-                        if str(val) == new_pw:
-                            return True
-                except Exception:
-                    pass
-            return False
 
     def _verify_windows_password(self, win_pw):
         if sys.platform != "win32":
@@ -513,19 +485,17 @@ class FaceIDApi:
             win_pw = str(win_pw or "")
             if not new_pw:
                 return {"ok": False, "msg": "Mật khẩu không được để trống!"}
-            if self.has_windows_password() and not self._verify_windows_password(win_pw):
-                return {"ok": False, "msg": "Mật khẩu Windows không đúng!"}
             if sys.platform == "win32":
-                if not self._write_fallback_pw_registry(new_pw):
-                    return {"ok": False, "msg": "Bạn đã hủy hoặc không cấp quyền Administrator!"}
-            else:
-                if os.path.exists(CONFIG_FILE):
-                    with open(CONFIG_FILE, "r", encoding="utf-8") as f:
-                        cfg = json.load(f)
-                    cfg.setdefault("security", {})["fallback_password"] = new_pw
-                    with open(CONFIG_FILE, "w", encoding="utf-8") as f:
-                        json.dump(cfg, f, indent=2)
-            return {"ok": True, "msg": "Đã thiết lập mật khẩu dự phòng!"}
+                check_pw = win_pw if win_pw else new_pw
+                if self.has_windows_password() and not self._verify_windows_password(check_pw):
+                    return {"ok": False, "msg": "Mật khẩu Windows không đúng!"}
+                if self.has_windows_password() and not self._verify_windows_password(new_pw):
+                    return {"ok": False, "msg": "Mật khẩu liên kết phải trùng với mật khẩu đăng nhập Windows hiện tại!"}
+                from core.win_secret import store_windows_unlock_secret
+                ok, err = store_windows_unlock_secret(new_pw)
+                if not ok:
+                    return {"ok": False, "msg": err}
+            return {"ok": True, "msg": "Đã liên kết mật khẩu Windows an toàn (LSA Secret)!"}
         except Exception as e:
             return {"ok": False, "msg": f"Lỗi: {e}"}
 
@@ -536,43 +506,18 @@ class FaceIDApi:
             win_pw = str(win_pw or "")
             if not new_pw:
                 return {"ok": False, "msg": "Mật khẩu mới không được để trống!"}
-            if self.has_windows_password() and not self._verify_windows_password(win_pw):
-                return {"ok": False, "msg": "Mật khẩu Windows không đúng!"}
-
-            current_pw = "123456"
             if sys.platform == "win32":
-                import winreg
-                try:
-                    with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\FaceIDHybrid", 0, winreg.KEY_READ) as k:
-                        val, _ = winreg.QueryValueEx(k, "FallbackPassword")
-                        if val:
-                            current_pw = str(val)
-                except Exception:
-                    pass
-
-                if old_pw != current_pw:
-                    return {"ok": False, "msg": "Mật khẩu hiện tại không đúng!"}
-
-                if not self._write_fallback_pw_registry(new_pw):
-                    return {"ok": False, "msg": "Bạn đã hủy hoặc không cấp quyền Administrator!"}
-            else:
-                if os.path.exists(CONFIG_FILE):
-                    try:
-                        with open(CONFIG_FILE, "r", encoding="utf-8") as f:
-                            cfg = json.load(f)
-                        current_pw = str(cfg.get("security", {}).get("fallback_password", "123456"))
-                    except Exception:
-                        pass
-                if old_pw != current_pw:
-                    return {"ok": False, "msg": "Mật khẩu hiện tại không đúng!"}
-                if os.path.exists(CONFIG_FILE):
-                    with open(CONFIG_FILE, "r", encoding="utf-8") as f:
-                        cfg = json.load(f)
-                    cfg.setdefault("security", {})["fallback_password"] = new_pw
-                    with open(CONFIG_FILE, "w", encoding="utf-8") as f:
-                        json.dump(cfg, f, indent=2)
-            self._record_audit_log("PASSWORD_UPDATED: Mật mã dự phòng (PIN/Password) đã được thay đổi thành công")
-            return {"ok": True, "msg": "Đã đổi mật khẩu dự phòng thành công!"}
+                verify_cur = win_pw if win_pw else old_pw
+                if self.has_windows_password() and not self._verify_windows_password(verify_cur):
+                    return {"ok": False, "msg": "Mật khẩu Windows hiện tại không đúng!"}
+                if self.has_windows_password() and not self._verify_windows_password(new_pw):
+                    return {"ok": False, "msg": "Mật khẩu mới phải trùng với mật khẩu đăng nhập Windows hiện tại!"}
+                from core.win_secret import store_windows_unlock_secret
+                ok, err = store_windows_unlock_secret(new_pw)
+                if not ok:
+                    return {"ok": False, "msg": err}
+            self._record_audit_log("PASSWORD_UPDATED: Mật khẩu liên kết mở khóa (LSA Secret) đã được cập nhật an toàn")
+            return {"ok": True, "msg": "Đã cập nhật mật khẩu mở khóa Windows (LSA Secret) thành công!"}
         except Exception as e:
             return {"ok": False, "msg": f"Lỗi: {e}"}
 
