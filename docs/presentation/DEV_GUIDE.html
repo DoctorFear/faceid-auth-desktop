@@ -1715,7 +1715,7 @@ cd ..\..\..
             <h3>8.2. Ubuntu 24.04 / Linux (PAM + systemd + GDM)</h3>
             <ul>
               <li><strong>Tích hợp PAM:</strong> Chèn <code>pam_exec.so</code> gọi <code>scripts/faceid_pam_client.py</code> vào các dịch vụ <code>sudo</code>, <code>su</code>, <code>polkit-1</code>, <code>gdm-password</code>, <code>gnome-screensaver</code>.</li>
-              <li><strong>Systemd Service:</strong> <code>platforms/linux/service/faceid-auth.service</code> chạy kiểu <code>Type=notify</code>, <code>User=root</code>, <code>Group=video</code>, cấu hình thiết bị <code>PrivateDevices=false</code> + <code>DeviceAllow=char-video4linux rw</code> + <code>DevicePolicy=closed</code> để truy cập <code>/dev/video0</code> ổn định và tạo symlink <code>/var/lib/faceid</code> đồng bộ khóa/template.</li>
+              <li><strong>Systemd Service:</strong> <code>platforms/linux/service/faceid-auth.service</code> chạy kiểu <code>Type=notify</code>, <code>User=root</code>, <code>Group=video</code>, cấu hình thiết bị <code>PrivateDevices=false</code> (không đặt <code>DevicePolicy=closed</code> để hỗ trợ USB/VM webcam gắn sau boot không bị chặn <code>EPERM</code>) và tạo symlink <code>/var/lib/faceid</code> đồng bộ khóa/template.</li>
               <li><strong>GUI Onboarding thông minh:</strong> <code>modern_gui.py</code> thử kích hoạt bằng <code>pkexec</code> trước; nếu môi trường desktop không hiện hộp thoại Polkit, UI tự mở ô nhập mật khẩu <code>sudo -S</code> fallback (<code>#linuxSudoFallback</code>).</li>
               <li><strong>Quy ước xuống dòng:</strong> Toàn bộ file <code>*.sh</code>, <code>platforms/linux/*</code>, <code>scripts/faceidctl</code> <strong>bắt buộc dùng LF</strong> (không CRLF).</li>
             </ul>
@@ -1872,7 +1872,7 @@ pip install -r requirements.txt
                   </tr>
                   <tr>
                     <td>Linux lỗi không mở được <code>/dev/video0</code> trong systemd</td>
-                    <td>Đảm bảo unit <code>faceid-auth.service</code> có <code>Group=video</code>, <code>PrivateDevices=false</code>, <code>DeviceAllow=char-video4linux rw</code> và reload systemd.</td>
+                    <td>Đảm bảo unit <code>faceid-auth.service</code> có <code>Group=video</code>, <code>PrivateDevices=false</code> và gỡ bỏ <code>DevicePolicy=closed</code> / <code>DeviceAllow=...</code> (tránh chặn webcam gắn sau boot với lỗi <code>EPERM</code>), rồi reload systemd.</td>
                   </tr>
                   <tr>
                     <td>Chạy <code>build_dll.ps1</code> báo không tìm thấy <code>g++.exe</code> / <code>windres.exe</code></td>

@@ -2,7 +2,7 @@
   "system": {
     "name": "FaceID Hybrid (Ubuntu 24.04 / Windows Dual-Platform)",
     "version": "2.1.0",
-    "mode": "standalone_test",
+    "mode": "production",
     "debug": true,
     "socket_path": "/run/faceid/faceid.sock",
     "windows_port": 8888

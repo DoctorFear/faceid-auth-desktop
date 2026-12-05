@@ -1008,6 +1008,13 @@ class FaceIDDaemon:
             service = req.get("service", "sudo").strip()
 
             ADMIN_ACTIONS = ("enable", "disable", "reload", "stop")
+            # DoS Flood Protection: chan ngay tai cua ngo truoc khi kiem tra quyen (tru lenh status read-only)
+            if action != "status" and self.rate_limiter.check_flood_attack(
+                f"pid:{peer_pid}" if sys.platform == "win32" else f"uid:{peer_uid}"
+            ):
+                conn.sendall(json.dumps({"status": "RATE_LIMITED", "fallback": "PASSWORD"}).encode("utf-8") + b"\n")
+                return
+
             if sys.platform == "win32":
                 if win_is_logonui:
                     if action not in ("auth", "status"):
@@ -1054,7 +1061,7 @@ class FaceIDDaemon:
                         conn.sendall(json.dumps({"status": "PERMISSION_DENIED", "fallback": "PASSWORD"}).encode("utf-8") + b"\n")
                         return
 
-            # Xu ly lenh status (read-only) truoc rate limit de faceidctl/GUI poll khong bi nghen
+            # Xu ly lenh status (read-only)
             if action == "status":
                 self._reload_config()
                 resp = {
@@ -1065,10 +1072,6 @@ class FaceIDDaemon:
                     "mode": self.mode,
                     "ready": self._models_ready.is_set(),
                 }
-            elif self.rate_limiter.check_flood_attack(
-                f"pid:{peer_pid}" if sys.platform == "win32" else f"uid:{peer_uid}"
-            ):
-                resp = {"status": "RATE_LIMITED", "fallback": "PASSWORD"}
             elif action == "enable":
                 self._save_enabled_state(True)
                 logger.info(f"[AUDIT] Cong tac FaceID da duoc BAT (ENABLED) qua IPC (PID: {peer_pid}).")

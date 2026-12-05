@@ -329,7 +329,7 @@ def _save_manifest_atomic(emb_root: str, manifest: Dict[str, str]) -> None:
             os.fsync(f.fileno())
         if sys.platform != "win32":
             try:
-                os.chmod(tmp_path, 0o600)
+                os.chmod(tmp_path, 0o640)
             except OSError:
                 pass
         os.replace(tmp_path, manifest_path)
@@ -471,7 +471,7 @@ def _save_config_manifest_atomic(cfg_dir: str, manifest: Dict[str, str]) -> None
             os.fsync(f.fileno())
         if sys.platform != "win32":
             try:
-                os.chmod(tmp_path, 0o600)
+                os.chmod(tmp_path, 0o640)
             except OSError:
                 pass
         os.replace(tmp_path, manifest_path)
@@ -483,7 +483,7 @@ def _save_config_manifest_atomic(cfg_dir: str, manifest: Dict[str, str]) -> None
 
 def sign_config_file(filepath: str) -> str:
     """Ky HMAC-SHA256 cho file cau hinh (config.json / policy.json) va cap nhat .config_manifest.json."""
-    abs_fp = os.path.abspath(filepath)
+    abs_fp = os.path.realpath(filepath)
     cfg_dir = os.path.dirname(abs_fp)
     rel_key = os.path.basename(abs_fp)
     with _CONFIG_MANIFEST_LOCK:
@@ -499,7 +499,7 @@ def verify_config_file(filepath: str) -> Tuple[bool, str]:
     """Xac minh tinh toan ven HMAC-SHA256 cua file cau hinh (config.json / policy.json)."""
     if not os.path.exists(filepath):
         return False, "File cau hinh khong ton tai"
-    abs_fp = os.path.abspath(filepath)
+    abs_fp = os.path.realpath(filepath)
     cfg_dir = os.path.dirname(abs_fp)
     manifest_path = os.path.join(cfg_dir, _CONFIG_MANIFEST_FILENAME)
     if not os.path.exists(manifest_path):

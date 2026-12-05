@@ -9,9 +9,9 @@
       "description": "[Windows] Mo khoa man hinh (Win + L Credential Provider): Mo khoa nhanh, chong gia mao",
       "decision_threshold": 0.68,
       "sim_threshold": 0.62,
-      "require_active_liveness": false,
+      "require_active_liveness": true,
       "active_timeout_sec": 8.0,
-      "auto_scan": true
+      "auto_scan": false
     },
     "windows-logon": {
       "description": "[Windows] Dang nhap Windows LogonUI khi khoi dong may: Bao mat cao",
@@ -25,10 +25,10 @@
       "description": "[Ubuntu] Mo khoa man hinh (Lock Screen): Uu tien mo khoa nhanh, tien loi",
       "decision_threshold": 0.68,
       "sim_threshold": 0.62,
-      "require_active_liveness": false,
+      "require_active_liveness": true,
       "active_timeout_sec": 8.0,
       "gnome_keyring_impact": "NONE_KEYRING_ALREADY_UNLOCKED",
-      "auto_scan": true
+      "auto_scan": false
     },
     "gdm-password": {
       "description": "[Ubuntu] Dang nhap khoi dong (Login Boot): Canh bao GNOME Keyring",
@@ -44,10 +44,10 @@
       "description": "[Ubuntu] Xac thuc do hoa cho cac tac vu can quyen root (vd: cai dat phan mem)",
       "decision_threshold": 0.68,
       "sim_threshold": 0.62,
-      "require_active_liveness": false,
+      "require_active_liveness": true,
       "active_timeout_sec": 8.0,
       "gnome_keyring_impact": "NONE",
-      "auto_scan": true
+      "auto_scan": false
     },
     "sudo": {
       "description": "[Ubuntu] Nang quyen quan tri he thong trong Terminal: Muc do bao mat cao nhat",

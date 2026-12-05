@@ -80,6 +80,10 @@ if [ -f "$SCRIPT_DIR/data/embeddings/.manifest.json" ]; then
     chown "$PROJECT_OWNER" "$SCRIPT_DIR/data/embeddings/.manifest.json" 2>/dev/null || true
     chmod 640 "$SCRIPT_DIR/data/embeddings/.manifest.json" 2>/dev/null || true
 fi
+if [ -f "$SCRIPT_DIR/config/.config_manifest.json" ]; then
+    chown "$PROJECT_OWNER" "$SCRIPT_DIR/config/.config_manifest.json" 2>/dev/null || true
+    chmod 640 "$SCRIPT_DIR/config/.config_manifest.json" 2>/dev/null || true
+fi
 
 # 2. Tao va kich hoat systemd service (co Systemd Security Hardening) chay ngay tu luc Boot
 SERVICE_FILE="/etc/systemd/system/faceid-auth.service"
