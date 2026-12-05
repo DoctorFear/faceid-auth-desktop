@@ -696,9 +696,8 @@ class FaceIDDaemon:
             self.anti_spoof.reset()
             with self.camera_mgr.acquire() as cap:
                 logger.info(f"[*] Camera BAT thanh cong. Tien hanh quet khuon mat...")
-                if service in ("gdm-password", "gnome-screensaver"):
-                    send_progress("Camera đang quét — Vui lòng nhìn thẳng...")
-                else:
+                is_gdm_svc = service in ("gdm-password", "gnome-screensaver")
+                if not is_gdm_svc:
                     send_progress("Camera đã bật — Đang tìm kiếm khuôn mặt, vui lòng nhìn thẳng...")
                 challenge = ChallengeResponseDetector(timeout_sec=timeout_sec, preload_hands=False)
                 if require_active:
@@ -726,7 +725,10 @@ class FaceIDDaemon:
                     if len(detections) == 0:
                         frontal_streak = 0
                         off_angle_since = 0.0
-                        if time.time() - no_face_since >= 1.5 and last_phase_sent != "NO_FACE":
+                        if is_gdm_svc and not last_phase_sent and (time.time() - t_start >= 0.7):
+                            send_progress("Camera đang quét — Vui lòng nhìn thẳng...")
+                            last_phase_sent = "NO_FACE"
+                        elif time.time() - no_face_since >= 1.5 and last_phase_sent != "NO_FACE":
                             send_progress("Chưa thấy khuôn mặt — Vui lòng đưa mặt vào trước camera...")
                             last_phase_sent = "NO_FACE"
                         continue
@@ -808,10 +810,11 @@ class FaceIDDaemon:
                             continue
                         scan_phase = "SCANNING_MASKED" if (self.allow_masked_face and is_masked and masked_candidates) else "SCANNING"
                         if last_phase_sent != scan_phase:
-                            if scan_phase == "SCANNING_MASKED":
-                                send_progress("Đã thấy khuôn mặt (đeo khẩu trang) — Đang quét xác thực...")
-                            else:
-                                send_progress("Đã thấy khuôn mặt — Đang quét xác thực danh tính...")
+                            if not is_gdm_svc or last_phase_sent in ("NO_FACE", "LOOK_STRAIGHT"):
+                                if scan_phase == "SCANNING_MASKED":
+                                    send_progress("Đã thấy khuôn mặt (đeo khẩu trang) — Đang quét xác thực...")
+                                else:
+                                    send_progress("Đã thấy khuôn mặt — Đang quét xác thực danh tính...")
                             last_phase_sent = scan_phase
                         is_real, passive_score, _ = self.anti_spoof.predict_smoothed(frame, box)
                         use_masked_branch = bool(self.allow_masked_face and is_masked and masked_candidates)
@@ -876,14 +879,19 @@ class FaceIDDaemon:
                 if best_decision and best_decision.success and best_decision.confidence_score >= final_dec_thresh:
                     self.rate_limiter.record_success(user)
                     cand_display = cand_name if 'cand_name' in locals() and cand_name else user
-                    send_progress(f"Xác thực thành công ({cand_display})! Đang mở khóa...")
+                    matched_masked = bool(locals().get("use_masked_branch", False))
+                    if matched_masked:
+                        send_progress(f"Xác thực thành công ({cand_display}) đang đeo khẩu trang! Đang mở khóa...")
+                    else:
+                        send_progress(f"Xác thực thành công ({cand_display})! Đang mở khóa...")
                     time.sleep(0.1) # Cho 100ms de man hinh LogonUI kip hien thi thong bao truoc khi mo khoa
-                    logger.info(f"[AUDIT] AUTH_SUCCESS user='{user}' svc='{service}' conf={best_decision.confidence_score:.3f}")
+                    logger.info(f"[AUDIT] AUTH_SUCCESS user='{user}' svc='{service}' conf={best_decision.confidence_score:.3f} masked={matched_masked}")
                     return {
                         "status": "SUCCESS",
                         "user": user,
                         "confidence": float(best_decision.confidence_score),
-                        "matched_user": cand_display
+                        "matched_user": cand_display,
+                        "masked": matched_masked
                     }
                 else:
                     new_status = self.rate_limiter.record_failure(user)

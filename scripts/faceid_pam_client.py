@@ -162,7 +162,13 @@ def main():
 
     if status == "SUCCESS":
         matched_user = res.get("matched_user") or user
-        msg = f"Xác thực thành công ({matched_user})! Đang mở khóa..."
+        is_masked = bool(res.get("masked", False))
+        if is_masked:
+            msg = f"Xác thực thành công ({matched_user}) đang đeo khẩu trang! Đang mở khóa..."
+            notif_title = f"Xác thực thành công ({matched_user}) đang đeo khẩu trang"
+        else:
+            msg = f"Xác thực thành công ({matched_user})! Đang mở khóa..."
+            notif_title = f"Xác thực thành công ({matched_user})"
         if msg not in printed:
             print(msg, flush=True)
 
@@ -173,19 +179,23 @@ def main():
             dbus_addr = f"unix:path=/run/user/{uid_str}/bus"
             subprocess.Popen([
                 "notify-send", "-a", "Baymax", "-i", "security-high",
-                f"Xác thực thành công ({matched_user})",
+                notif_title,
                 "Đã mở khóa máy tính an toàn."
             ], env=dict(os.environ, DBUS_SESSION_BUS_ADDRESS=dbus_addr), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         except Exception:
             pass
 
-        # Giu thong bao ngan gon (0.5s sau khi hien thong bao thanh cong) de mo khoa nhanh, khong gay cam giac delay
+        # Toi uu thoi gian mo khoa: neu khop ngay chi giu 0.6s de thay dong "Xac thuc thanh cong...",
+        # neu co canh bao truoc do thi cho du hang doi GNOME Shell (toi da 4.5s)
         if service in ("gdm-password", "gnome-screensaver"):
             prior_msgs = [m for m in printed_list if m != msg]
-            queue_sec = sum(max(1.8, len(m) * 0.042) for m in prior_msgs)
-            elapsed = (time.time() - first_msg_time) if first_msg_time else 0.0
-            wait_sec = min(1.8, max(0.5, (queue_sec - elapsed) + 0.5))
-            time.sleep(wait_sec)
+            if not prior_msgs:
+                time.sleep(0.6)
+            else:
+                queue_sec = sum(max(2.0, len(m) * 0.048) for m in prior_msgs)
+                elapsed = (time.time() - first_msg_time) if first_msg_time else 0.0
+                wait_sec = min(4.5, max(0.6, (queue_sec - elapsed) + 0.6))
+                time.sleep(wait_sec)
         else:
             time.sleep(0.15)
         sys.exit(0)  # PAM_SUCCESS
