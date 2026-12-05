@@ -1,0 +1,2029 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Baymax FaceID Hybrid — Developer Documentation (v2.1.0)</title>
+  <link rel="stylesheet" href="../gui/web/assets/fonts/plus-jakarta-sans.css">
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-alt: #f1f5f9;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --text-soft: #64748b;
+      --primary: #0284c7;
+      --primary-soft: #e0f2fe;
+      --primary-text: #0369a1;
+      --emerald: #059669;
+      --emerald-soft: #d1fae5;
+      --amber: #d97706;
+      --amber-soft: #fef3c7;
+      --rose: #e11d48;
+      --rose-soft: #ffe4e6;
+      --violet: #7c3aed;
+      --violet-soft: #ede9fe;
+      --code-bg: #0f172a;
+      --code-text: #e2e8f0;
+      --sidebar-w: 290px;
+      --radius: 14px;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 4px 14px rgba(15, 23, 42, 0.04);
+    }
+
+    [data-theme="dark"] {
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-alt: #1e293b;
+      --border: #1f2937;
+      --border-strong: #334155;
+      --text: #f1f5f9;
+      --text-muted: #cbd5e1;
+      --text-soft: #94a3b8;
+      --primary: #38bdf8;
+      --primary-soft: rgba(56, 189, 248, 0.14);
+      --primary-text: #7dd3fc;
+      --emerald: #34d399;
+      --emerald-soft: rgba(52, 211, 153, 0.14);
+      --amber: #fbbf24;
+      --amber-soft: rgba(251, 191, 36, 0.14);
+      --rose: #fb7185;
+      --rose-soft: rgba(251, 113, 133, 0.14);
+      --violet: #a78bfa;
+      --violet-soft: rgba(167, 139, 250, 0.14);
+      --code-bg: #020617;
+      --code-text: #e2e8f0;
+      --shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: "Plus Jakarta Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+      font-size: 14.5px;
+    }
+
+    /* Layout */
+    .layout {
+      display: flex;
+      min-height: 100vh;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      width: var(--sidebar-w);
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      z-index: 40;
+      transition: transform 0.25s ease;
+    }
+
+    .brand {
+      padding: 20px 18px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #0284c7, #2563eb);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 17px;
+      flex-shrink: 0;
+      box-shadow: 0 6px 14px rgba(2, 132, 199, 0.28);
+    }
+
+    .brand-title {
+      font-weight: 800;
+      font-size: 15px;
+      line-height: 1.25;
+      letter-spacing: -0.01em;
+    }
+
+    .brand-sub {
+      font-size: 11.5px;
+      color: var(--text-soft);
+      font-weight: 600;
+    }
+
+    .search-wrap {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .search-input {
+      width: 100%;
+      padding: 8px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-alt);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 12.5px;
+      outline: none;
+    }
+
+    .search-input:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px var(--primary-soft);
+    }
+
+    .nav {
+      flex: 1;
+      overflow-y: auto;
+      padding: 10px 10px 20px;
+    }
+
+    .nav-group {
+      font-size: 10.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-soft);
+      padding: 12px 10px 5px;
+    }
+
+    .nav a {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7.5px 10px;
+      border-radius: 9px;
+      color: var(--text-muted);
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 600;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .nav a:hover {
+      background: var(--surface-alt);
+      color: var(--text);
+    }
+
+    .nav a.active {
+      background: var(--primary-soft);
+      color: var(--primary-text);
+    }
+
+    .nav-num {
+      font-size: 11px;
+      font-weight: 800;
+      opacity: 0.7;
+      min-width: 18px;
+    }
+
+    .sidebar-footer {
+      padding: 12px 14px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      gap: 8px;
+    }
+
+    .btn {
+      flex: 1;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-alt);
+      color: var(--text);
+      border-radius: 9px;
+      padding: 7px 10px;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .btn:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    .btn-primary:hover {
+      opacity: 0.92;
+      color: #fff;
+    }
+
+    /* Main Content */
+    .main {
+      margin-left: var(--sidebar-w);
+      flex: 1;
+      min-width: 0;
+      padding: 28px 40px 80px;
+      max-width: 1140px;
+    }
+
+    .hero {
+      background: linear-gradient(135deg, #0f172a 0%, #0c4a6e 55%, #0284c7 100%);
+      color: #fff;
+      border-radius: 20px;
+      padding: 32px 34px;
+      margin-bottom: 28px;
+      box-shadow: 0 12px 30px rgba(2, 132, 199, 0.2);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .hero-badge {
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 4px 11px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.15);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+    }
+
+    .hero h1 {
+      margin: 0 0 8px;
+      font-size: 28px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.25;
+    }
+
+    .hero p {
+      margin: 0;
+      color: rgba(241, 245, 249, 0.9);
+      max-width: 780px;
+      font-size: 14.5px;
+    }
+
+    .hero-meta {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 12px;
+      margin-top: 22px;
+      padding-top: 18px;
+      border-top: 1px solid rgba(255, 255, 255, 0.18);
+    }
+
+    .hero-stat strong {
+      display: block;
+      font-size: 15px;
+      font-weight: 800;
+    }
+
+    .hero-stat span {
+      font-size: 12px;
+      color: rgba(226, 232, 240, 0.82);
+    }
+
+    /* Sections & Cards */
+    section {
+      margin-bottom: 36px;
+      scroll-margin-top: 22px;
+    }
+
+    .section-head {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 2px solid var(--border);
+    }
+
+    .section-num {
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      background: var(--primary-soft);
+      color: var(--primary-text);
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 13.5px;
+      flex-shrink: 0;
+    }
+
+    h2 {
+      margin: 0;
+      font-size: 21px;
+      font-weight: 800;
+      letter-spacing: -0.015em;
+    }
+
+    h3 {
+      margin: 20px 0 10px;
+      font-size: 15.5px;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    p { margin: 0 0 12px; color: var(--text-muted); }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px 22px;
+      box-shadow: var(--shadow);
+      margin-bottom: 16px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+      gap: 16px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 14px;
+    }
+
+    .mini-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 15px 16px;
+    }
+
+    .mini-card h4 {
+      margin: 0 0 6px;
+      font-size: 14px;
+      font-weight: 800;
+    }
+
+    .mini-card p {
+      margin: 0;
+      font-size: 13px;
+    }
+
+    /* Callouts */
+    .callout {
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin: 14px 0;
+      border-left: 4px solid var(--primary);
+      background: var(--primary-soft);
+      color: var(--text);
+      font-size: 13.5px;
+    }
+
+    .callout.warn { border-left-color: var(--amber); background: var(--amber-soft); }
+    .callout.danger { border-left-color: var(--rose); background: var(--rose-soft); }
+    .callout.success { border-left-color: var(--emerald); background: var(--emerald-soft); }
+    .callout strong { display: block; margin-bottom: 4px; }
+
+    /* Tags / Pills */
+    .pill {
+      display: inline-block;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+      vertical-align: middle;
+    }
+
+    .pill-blue { background: var(--primary-soft); color: var(--primary-text); }
+    .pill-green { background: var(--emerald-soft); color: var(--emerald); }
+    .pill-amber { background: var(--amber-soft); color: var(--amber); }
+    .pill-rose { background: var(--rose-soft); color: var(--rose); }
+    .pill-violet { background: var(--violet-soft); color: var(--violet); }
+
+    /* Tables */
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--surface);
+      margin: 12px 0 16px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 10px 13px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+
+    th {
+      background: var(--surface-alt);
+      font-weight: 800;
+      color: var(--text);
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    tr:last-child td { border-bottom: none; }
+
+    /* Code */
+    code {
+      font-family: "Cascadia Code", "JetBrains Mono", Consolas, monospace;
+      font-size: 12.5px;
+      background: var(--surface-alt);
+      color: var(--primary-text);
+      padding: 2px 6px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+    }
+
+    .code-block {
+      position: relative;
+      margin: 12px 0 16px;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid #1e293b;
+    }
+
+    .code-header {
+      background: #1e293b;
+      color: #94a3b8;
+      padding: 7px 14px;
+      font-size: 11.5px;
+      font-weight: 700;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .copy-btn {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #e2e8f0;
+      border-radius: 6px;
+      padding: 3px 9px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .copy-btn:hover { background: rgba(56, 189, 248, 0.25); }
+
+    pre {
+      margin: 0;
+      padding: 14px 16px;
+      background: var(--code-bg);
+      color: var(--code-text);
+      overflow-x: auto;
+      font-family: "Cascadia Code", "JetBrains Mono", Consolas, monospace;
+      font-size: 12.5px;
+      line-height: 1.55;
+    }
+
+    pre code {
+      background: none;
+      color: inherit;
+      padding: 0;
+      border: none;
+    }
+
+    /* SVG Diagram Container */
+    .diagram-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+      overflow-x: auto;
+      margin: 14px 0 18px;
+    }
+
+    .diagram-box svg {
+      display: block;
+      margin: 0 auto;
+      max-width: 100%;
+      height: auto;
+    }
+
+    [data-theme="dark"] .diagram-box svg {
+      background: #ffffff;
+      border-radius: 10px;
+      padding: 6px;
+    }
+
+    .diagram-caption {
+      text-align: center;
+      font-size: 12px;
+      color: var(--text-soft);
+      margin-top: 10px;
+      font-weight: 600;
+    }
+
+    ul, ol {
+      margin: 6px 0 14px;
+      padding-left: 20px;
+      color: var(--text-muted);
+    }
+
+    li { margin-bottom: 6px; }
+    li strong { color: var(--text); }
+
+    .formula {
+      background: var(--surface-alt);
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      padding: 12px 16px;
+      font-family: "Cascadia Code", Consolas, monospace;
+      font-size: 13px;
+      color: var(--text);
+      margin: 10px 0 14px;
+      overflow-x: auto;
+    }
+
+    .mobile-toggle {
+      display: none;
+      position: fixed;
+      bottom: 18px;
+      right: 18px;
+      z-index: 60;
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 999px;
+      padding: 11px 16px;
+      font-weight: 800;
+      font-size: 13px;
+      box-shadow: 0 8px 20px rgba(2, 132, 199, 0.35);
+      cursor: pointer;
+    }
+
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 12px 0 14px;
+    }
+
+    .filter-pill {
+      border: 1px solid var(--border-strong);
+      background: var(--surface-alt);
+      color: var(--text-muted);
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .filter-pill:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .filter-pill.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    .hidden-search { display: none !important; }
+
+    @media (max-width: 960px) {
+      .sidebar { transform: translateX(-100%); }
+      .sidebar.open { transform: translateX(0); box-shadow: 0 0 30px rgba(0, 0, 0, 0.35); }
+      .main { margin-left: 0; padding: 20px 18px 80px; }
+      .mobile-toggle { display: inline-flex; }
+    }
+
+    @media print {
+      .sidebar, .mobile-toggle, .copy-btn, .no-print { display: none !important; }
+      .main { margin-left: 0 !important; max-width: 100% !important; padding: 0 !important; }
+      body { background: #fff !important; color: #0f172a !important; font-size: 11.5pt; }
+      .card, .mini-card, .diagram-box { box-shadow: none !important; break-inside: avoid; }
+      .table-wrap { box-shadow: none !important; overflow: visible !important; }
+      thead { display: table-header-group; }
+      tr { break-inside: avoid; }
+      section { break-before: auto; }
+      .hero { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <!-- SIDEBAR -->
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <div class="brand-icon">B</div>
+        <div>
+          <div class="brand-title">Baymax FaceID</div>
+          <div class="brand-sub">Developer Docs · v2.1.0</div>
+        </div>
+      </div>
+      <div class="search-wrap">
+        <input type="text" id="searchInput" class="search-input" placeholder="Tìm nhanh module, hàm, IPC, AI...">
+      </div>
+      <nav class="nav" id="tocNav">
+        <div class="nav-group">Tổng quan & Kiến trúc</div>
+        <a href="#sec-1" class="active"><span class="nav-num">01</span>Tổng quan & Đa nền tảng</a>
+        <a href="#sec-2"><span class="nav-num">02</span>Kiến trúc & Bản đồ Mã nguồn</a>
+        <a href="#sec-3"><span class="nav-num">03</span>Từ điển 100% File &amp; Sửa nhanh</a>
+        <a href="#sec-4"><span class="nav-num">04</span>Luồng Dữ liệu (Sequence)</a>
+
+        <div class="nav-group">Lõi AI & An ninh</div>
+        <a href="#sec-5"><span class="nav-num">05</span>AI Pipeline, Khẩu trang & Liveness</a>
+        <a href="#sec-6"><span class="nav-num">06</span>Bảo mật, DPAPI/HMAC & STRIDE</a>
+
+        <div class="nav-group">Giao tiếp & Tích hợp OS</div>
+        <a href="#sec-7"><span class="nav-num">07</span>Giao thức IPC & FaceIDApi</a>
+        <a href="#sec-8"><span class="nav-num">08</span>Tích hợp Windows & Ubuntu</a>
+
+        <div class="nav-group">Thực chiến cho Dev</div>
+        <a href="#sec-9"><span class="nav-num">09</span>Onboarding & Thiết lập Môi trường</a>
+        <a href="#sec-10"><span class="nav-num">10</span>Kiểm thử, Audit & Gỡ lỗi</a>
+        <a href="#sec-11"><span class="nav-num">11</span>Hướng dẫn Mở rộng (Playbook)</a>
+      </nav>
+      <div class="sidebar-footer">
+        <button class="btn" id="btnTheme" type="button">Giao diện tối</button>
+        <button class="btn btn-primary" onclick="window.print()" type="button">In / Xuất PDF</button>
+      </div>
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <main class="main">
+      <!-- HERO -->
+      <header class="hero">
+        <div class="hero-badges">
+          <span class="hero-badge">Baymax FaceID Hybrid v2.1.0</span>
+          <span class="hero-badge">Windows 10/11 Credential Provider</span>
+          <span class="hero-badge">Ubuntu 24.04 PAM + systemd</span>
+          <span class="hero-badge">100% Offline Architecture</span>
+        </div>
+        <h1>Tài Liệu Kỹ Thuật Dành Cho Developer</h1>
+        <p>
+          Tài liệu chuẩn hóa đồng bộ 100% với mã nguồn hiện tại trên nhánh <code>faceid</code>: bao gồm Kiến trúc đa nền tảng,
+          Sơ đồ Sequence, Pipeline AI (YuNet + FIQA + MiniFASNetV2 + ArcFace S-Norm + Periocular Mask + 8 Liveness Actions),
+          Cơ chế bảo mật DPAPI/HMAC/SO_PEERCRED, Giao thức IPC, Hướng dẫn Build C++ DLL / Ubuntu PAM và Quy trình kiểm thử.
+        </p>
+        <div class="hero-meta">
+          <div class="hero-stat">
+            <strong>3 Model ONNX</strong>
+            <span>YuNet · MiniFASNetV2 · ArcFace 512-D</span>
+          </div>
+          <div class="hero-stat">
+            <strong>2 Tầng Nhận diện</strong>
+            <span>Mặt trần (5 mốc) + Khẩu trang (2 mắt)</span>
+          </div>
+          <div class="hero-stat">
+            <strong>8 Hành động Liveness</strong>
+            <span>5 hành động tương thích khẩu trang</span>
+          </div>
+          <div class="hero-stat">
+            <strong>Fail-Closed Security</strong>
+            <span>HMAC-SHA256 · DPAPI · Peer PID/UID</span>
+          </div>
+        </div>
+      </header>
+
+      <!-- SECTION 1 -->
+      <section id="sec-1">
+        <div class="section-head">
+          <div class="section-num">01</div>
+          <h2>Tổng quan Hệ thống &amp; Ma trận Đa nền tảng</h2>
+        </div>
+        <div class="card">
+          <p>
+            <strong>Baymax FaceID Hybrid (v2.1.0)</strong> là hệ thống xác thực sinh trắc học khuôn mặt chạy cục bộ
+            (<strong>100% offline</strong>, <strong>Zero-Image Retention</strong>), tích hợp trực tiếp vào màn hình khóa &amp; đăng nhập
+            trên cả <strong>Windows 10/11</strong> và <strong>Ubuntu 24.04 Linux</strong>. Toàn bộ 3 mô hình ONNX được nạp sẵn trong RAM
+            bởi tiến trình nền thống nhất (<code>daemon.py</code> → <code>core/server.py</code>), giúp mở khóa màn hình trong ~0.6–1.5 giây
+            mà vẫn giữ cơ chế <strong>Fail-Closed</strong> (tự động chuyển sang mật khẩu dự phòng khi phát hiện rủi ro hoặc camera bận).
+          </p>
+
+          <h3>1.1. Ma trận Kiến trúc Song song (Windows vs Ubuntu/Linux)</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Thành phần</th>
+                  <th>Windows 10/11</th>
+                  <th>Ubuntu 24.04 / Linux</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>Tầng tích hợp OS</strong></td>
+                  <td>COM DLL 64-bit <code>SampleV2CredentialProvider.dll</code> nạp bởi <code>LogonUI.exe</code> (Winlogon Secure Desktop).</td>
+                  <td>PAM <code>pam_exec.so</code> → <code>scripts/faceid_pam_client.py</code> &amp; <code>platforms/linux/gdm_hook.py</code>.</td>
+                </tr>
+                <tr>
+                  <td><strong>Giao tiếp IPC</strong></td>
+                  <td>TCP Loopback <code>127.0.0.1:8888</code> (xác thực Peer PID qua <code>GetExtendedTcpTable</code> + đường dẫn <code>System32\LogonUI.exe</code> + <code>ipc_token</code>).</td>
+                  <td>Unix Domain Socket <code>/run/faceid/faceid.sock</code> (xác thực Kernel <code>SO_PEERCRED</code> Fail-Closed; tắt TCP phụ ở mode <code>production</code>).</td>
+                </tr>
+                <tr>
+                  <td><strong>Dịch vụ nền tự khởi động</strong></td>
+                  <td>Scheduled Task <code>FaceID_Hybrid_Daemon</code> (trigger <code>ONSTART</code>, quyền <code>SYSTEM</code>).</td>
+                  <td><code>systemd</code> unit <code>faceid-auth.service</code> (<code>Type=notify</code>, <code>Group=video</code>, <code>video4linux</code>).</td>
+                </tr>
+                <tr>
+                  <td><strong>Camera Backend</strong></td>
+                  <td>DirectShow (<code>cv2.CAP_DSHOW</code>, ~0.6s) + chặn Virtual Camera (OBS, ManyCam...).</td>
+                  <td>Video4Linux2 (<code>V4L2</code>, <code>/dev/video0</code>) + kiểm tra <code>/sys/class/video4linux</code> chặn <code>v4l2loopback</code>.</td>
+                </tr>
+                <tr>
+                  <td><strong>Bảo vệ khóa HMAC &amp; Mật khẩu</strong></td>
+                  <td>Windows DPAPI (<code>template.key</code>, <code>ipc.key</code>) + <strong>LSA Secret</strong> (<code>L$FaceIDHybridWinPassword</code>) + NTFS ACL.</td>
+                  <td>Khóa quyền root (<code>0600</code>) tại <code>/etc/faceid/.template.key</code> &amp; <code>.ipc.key</code> + symlink đồng bộ <code>/var/lib/faceid</code>.</td>
+                </tr>
+                <tr>
+                  <td><strong>Giao diện Quản trị (GUI)</strong></td>
+                  <td><code>gui/modern_gui.py</code> (PyWebView Edge WebView2) + <code>gui/web/index.html</code> 100% offline.</td>
+                  <td><code>gui/modern_gui.py</code> (PyWebView + <code>pkexec</code>/<code>sudo -S</code> onboarding) + <code>gui/web/index.html</code> 100% offline.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 2 -->
+      <section id="sec-2">
+        <div class="section-head">
+          <div class="section-num">02</div>
+          <h2>Kiến trúc Tổng thể & Bản đồ Mã nguồn</h2>
+        </div>
+
+        <div class="diagram-box">
+          <svg viewBox="0 0 980 430" width="980" height="430" xmlns="http://www.w3.org/2000/svg" font-family="Plus Jakarta Sans, Segoe UI, sans-serif">
+            <defs>
+              <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#0284c7"/>
+              </marker>
+              <marker id="arr-gray" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b"/>
+              </marker>
+            </defs>
+
+            <!-- Layer 1: OS & UI Clients -->
+            <rect x="16" y="16" width="948" height="92" rx="14" fill="#f0f9ff" stroke="#bae6fd" stroke-width="1.5"/>
+            <text x="32" y="38" font-size="11" font-weight="800" fill="#0369a1">TẦNG 1: CLIENT &amp; TÍCH HỢP HỆ ĐIỀU HÀNH / GIAO DIỆN</text>
+
+            <rect x="32" y="48" width="286" height="48" rx="10" fill="#ffffff" stroke="#0284c7" stroke-width="1.5"/>
+            <text x="175" y="68" text-anchor="middle" font-size="12.5" font-weight="800" fill="#0f172a">Windows Credential Provider (C++)</text>
+            <text x="175" y="85" text-anchor="middle" font-size="11" fill="#475569">SampleV2CredentialProvider.dll (Win + L / Logon)</text>
+
+            <rect x="346" y="48" width="286" height="48" rx="10" fill="#ffffff" stroke="#0284c7" stroke-width="1.5"/>
+            <text x="489" y="68" text-anchor="middle" font-size="12.5" font-weight="800" fill="#0f172a">Ubuntu / Linux PAM &amp; GDM</text>
+            <text x="489" y="85" text-anchor="middle" font-size="11" fill="#475569">pam_exec.so → faceid_pam_client.py · faceidctl</text>
+
+            <rect x="660" y="48" width="288" height="48" rx="10" fill="#ffffff" stroke="#059669" stroke-width="1.5"/>
+            <text x="804" y="68" text-anchor="middle" font-size="12.5" font-weight="800" fill="#0f172a">Modern Dashboard GUI (Offline)</text>
+            <text x="804" y="85" text-anchor="middle" font-size="11" fill="#475569">gui/modern_gui.py (PyWebView + MJPEG) · index.html</text>
+
+            <!-- Arrows Layer 1 -> Layer 2 -->
+            <line x1="175" y1="96" x2="290" y2="146" stroke="#0284c7" stroke-width="2" marker-end="url(#arr)"/>
+            <line x1="489" y1="96" x2="489" y2="146" stroke="#0284c7" stroke-width="2" marker-end="url(#arr)"/>
+            <line x1="804" y1="96" x2="688" y2="146" stroke="#0284c7" stroke-width="2" marker-end="url(#arr)"/>
+            <text x="200" y="130" font-size="10.5" font-weight="700" fill="#0369a1">TCP 127.0.0.1:8888</text>
+            <text x="502" y="130" font-size="10.5" font-weight="700" fill="#0369a1">AF_UNIX /run/faceid/faceid.sock</text>
+
+            <!-- Layer 2: Daemon Core -->
+            <rect x="16" y="148" width="948" height="90" rx="14" fill="#eef2ff" stroke="#c7d2fe" stroke-width="1.5"/>
+            <text x="32" y="170" font-size="11" font-weight="800" fill="#4338ca">TẦNG 2: FACEID DAEMON SERVER (daemon.py → core/server.py · RAM PRELOADED)</text>
+
+            <rect x="32" y="180" width="215" height="46" rx="10" fill="#ffffff" stroke="#6366f1" stroke-width="1.3"/>
+            <text x="139" y="200" text-anchor="middle" font-size="12" font-weight="800" fill="#0f172a">IPC Security Gate</text>
+            <text x="139" y="216" text-anchor="middle" font-size="10.5" fill="#475569">SO_PEERCRED · PID/Path + ipc_token</text>
+
+            <rect x="263" y="180" width="215" height="46" rx="10" fill="#ffffff" stroke="#6366f1" stroke-width="1.3"/>
+            <text x="370" y="200" text-anchor="middle" font-size="12" font-weight="800" fill="#0f172a">RateLimit &amp; Policy</text>
+            <text x="370" y="216" text-anchor="middle" font-size="10.5" fill="#475569">3 fail→45s · 5 req/s · Contextual</text>
+
+            <rect x="494" y="180" width="215" height="46" rx="10" fill="#ffffff" stroke="#6366f1" stroke-width="1.3"/>
+            <text x="601" y="200" text-anchor="middle" font-size="12" font-weight="800" fill="#0f172a">Camera Manager</text>
+            <text x="601" y="216" text-anchor="middle" font-size="10.5" fill="#475569">CAP_DSHOW / V4L2 · Block VirtualCam</text>
+
+            <rect x="725" y="180" width="223" height="46" rx="10" fill="#ffffff" stroke="#6366f1" stroke-width="1.3"/>
+            <text x="836" y="200" text-anchor="middle" font-size="12" font-weight="800" fill="#0f172a">Streaming Progress</text>
+            <text x="836" y="216" text-anchor="middle" font-size="10.5" fill="#475569">JSON-lines event:"progress" → Lock UI</text>
+
+            <!-- Arrow Layer 2 -> Layer 3 -->
+            <line x1="489" y1="238" x2="489" y2="264" stroke="#64748b" stroke-width="2" marker-end="url(#arr-gray)"/>
+
+            <!-- Layer 3: AI Pipeline -->
+            <rect x="16" y="266" width="948" height="72" rx="14" fill="#ecfdf5" stroke="#a7f3d0" stroke-width="1.5"/>
+            <text x="32" y="286" font-size="11" font-weight="800" fill="#047857">TẦNG 3: AI PIPELINE &amp; THUẬT TOÁN SINH TRẮC HỌC (core/)</text>
+
+            <rect x="32" y="294" width="142" height="34" rx="8" fill="#ffffff" stroke="#10b981"/>
+            <text x="103" y="315" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0f172a">1. YuNet Detect</text>
+
+            <rect x="188" y="294" width="142" height="34" rx="8" fill="#ffffff" stroke="#10b981"/>
+            <text x="259" y="315" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0f172a">2. FIQA + FFT</text>
+
+            <rect x="344" y="294" width="148" height="34" rx="8" fill="#ffffff" stroke="#10b981"/>
+            <text x="418" y="315" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0f172a">3. Mask + Liveness</text>
+
+            <rect x="506" y="294" width="142" height="34" rx="8" fill="#ffffff" stroke="#10b981"/>
+            <text x="577" y="315" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0f172a">4. MiniFASNetV2</text>
+
+            <rect x="662" y="294" width="138" height="34" rx="8" fill="#ffffff" stroke="#10b981"/>
+            <text x="731" y="315" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0f172a">5. ArcFace 512-D</text>
+
+            <rect x="814" y="294" width="134" height="34" rx="8" fill="#ffffff" stroke="#10b981"/>
+            <text x="881" y="315" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0f172a">6. Fusion S-Norm</text>
+
+            <!-- Layer 4: Storage & Security -->
+            <rect x="16" y="352" width="948" height="64" rx="14" fill="#fff1f2" stroke="#fecdd3" stroke-width="1.5"/>
+            <text x="32" y="372" font-size="11" font-weight="800" fill="#be123c">TẦNG 4: LƯU TRỮ AN TOÀN, MÔ HÌNH &amp; CẤU HÌNH</text>
+
+            <text x="32" y="398" font-size="11.5" font-weight="700" fill="#334155">
+              • models/*.onnx (SHA-256)   • data/embeddings/*.npy (HMAC-SHA256)   • config/{config,policy}.json (.config_manifest.json)   • LSA Secret &amp; daemon.log
+            </text>
+          </svg>
+          <div class="diagram-caption">Hình 1 — Kiến trúc 4 tầng của hệ thống Baymax FaceID Hybrid (Windows &amp; Ubuntu)</div>
+        </div>
+
+        <h3>Bản đồ Cây Thư Mục &amp; Trách Nhiệm Từng Module</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Đường dẫn</th>
+                <th>Vai trò &amp; Thành phần chính</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>daemon.py</code></td>
+                <td>Entrypoint khởi chạy tiến trình nền <code>FaceIDDaemon</code>, hỗ trợ signal <code>SIGINT/SIGTERM</code> và UTF-8 FileHandler.</td>
+              </tr>
+              <tr>
+                <td><code>core/constants.py</code></td>
+                <td><strong>Single Source of Truth</strong> chứa toàn bộ ngưỡng camera, FIQA, Liveness, PAD, Fusion, 3 mức bảo mật, và tham số Masked Mode.</td>
+              </tr>
+              <tr>
+                <td><code>core/server.py</code></td>
+                <td>Trái tim hệ thống: IPC Server (Windows TCP <code>8888</code> / Linux AF_UNIX), xác thực Peer PID/UID &amp; <code>ipc_token</code>, điều phối AI Pipeline, gửi tiến trình <code>event: "progress"</code>, hot-reload cấu hình đã xác minh HMAC.</td>
+              </tr>
+              <tr>
+                <td><code>core/detector.py</code></td>
+                <td>Wrapper <code>YuNetDetector</code> (ONNX) trả về bounding box, 5 landmarks (2 mắt, mũi, 2 khóe miệng) và độ tin cậy <code>det_conf</code>.</td>
+              </tr>
+              <tr>
+                <td><code>core/fiqa.py</code></td>
+                <td><code>FaceQualityAssessor</code>: kiểm tra độ nét (Laplacian), ánh sáng, tư thế 3D (Yaw/Pitch/Roll) và phát hiện vân Moiré màn hình bằng 2D FFT.</td>
+              </tr>
+              <tr>
+                <td><code>core/anti_spoof.py</code></td>
+                <td><code>MiniFASNetV2</code> Passive Anti-Spoofing (PAD) tích hợp làm mượt <code>PAD_SMOOTH_WINDOW = 3</code> khung hình.</td>
+              </tr>
+              <tr>
+                <td><code>core/embedder.py</code></td>
+                <td><code>ArcFaceEmbedder</code> trích xuất vector 512-D L2-normalized cho cả nhánh toàn mặt (5 mốc) và nhánh <code>extract_masked()</code> (2 mắt + che xám trung tính).</td>
+              </tr>
+              <tr>
+                <td><code>core/mask_utils.py</code></td>
+                <td><code>align_face_eyes_2pts()</code>, <code>apply_synthetic_mask()</code>, <code>detect_face_mask()</code> (kết hợp 112×112 + bám 5 mốc), <code>MaskStateSmoother</code> (EMA + Hysteresis).</td>
+              </tr>
+              <tr>
+                <td><code>core/liveness.py</code></td>
+                <td><code>ChallengeResponseDetector</code> hỗ trợ 8 hành động <code>ActionType</code>, 5 hành động <code>MASK_SAFE_ACTIONS</code>, singleton MediaPipe Hands.</td>
+              </tr>
+              <tr>
+                <td><code>core/fusion.py</code></td>
+                <td><code>MultiModalFusionEngine</code>: chuẩn hóa S-Norm (128 Cohort LFW), trọng số Top-2 Prototypes (0.70/0.30) và hồi quy Logistic (<code>AUC = 1.0000</code>).</td>
+              </tr>
+              <tr>
+                <td><code>core/security.py</code></td>
+                <td><code>RateLimiter</code> (Lockout + Flood theo từng peer), ký/xác minh <strong>HMAC-SHA256</strong> cho <code>.npy</code> và <code>config/</code>, bảo vệ khóa <code>template.key</code> / <code>ipc.key</code> bằng <strong>Windows DPAPI</strong> / Linux root key.</td>
+              </tr>
+              <tr>
+                <td><code>core/win_secret.py</code></td>
+                <td>Lưu mật khẩu mở khóa Windows vào <strong>Windows LSA Secret</strong> (<code>L$FaceIDHybridWinPassword</code>, chỉ <code>SYSTEM</code> đọc được) và dọn khóa Registry plaintext cũ.</td>
+              </tr>
+              <tr>
+                <td><code>core/fhs.py</code></td>
+                <td>Ánh xạ đường dẫn chuẩn Linux FHS (<code>/run/faceid</code>, <code>/var/lib/faceid</code>), Windows Dev Mode và chế độ đóng gói <code>IS_FROZEN</code> (<code>Program Files</code> + <code>%PROGRAMDATA%</code>).</td>
+              </tr>
+              <tr>
+                <td><code>gui/modern_gui.py</code> &amp; <code>gui/web/</code></td>
+                <td>Dashboard quản trị PyWebView + MJPEG local server + <code>index.html</code> + <code>assets/</code> 100% offline.</td>
+              </tr>
+              <tr>
+                <td><code>platforms/windows/credential_provider/</code></td>
+                <td>Mã nguồn C++ COM Credential Provider (<code>CSampleProvider</code>, <code>CSampleCredential</code>), <code>build_dll.ps1</code>, <code>SampleV2CredentialProvider.dll</code>, script cài/gỡ Registry &amp; Scheduled Task.</td>
+              </tr>
+              <tr>
+                <td><code>platforms/linux/</code></td>
+                <td><code>camera.py</code> (V4L2), <code>gdm_hook.py</code>, <code>service/faceid-auth.service</code> (systemd hardening + <code>video4linux</code>).</td>
+              </tr>
+              <tr>
+                <td><code>scripts/</code></td>
+                <td><code>enroll.py</code> (đăng ký 5 góc chống khẩu trang), <code>faceid_pam_client.py</code>, <code>faceidctl</code>, <code>system_health_audit.py</code>, <code>verify_interactive.py</code>, <code>build_cohort.py</code>.</td>
+              </tr>
+              <tr>
+                <td><code>eval/</code></td>
+                <td><code>benchmark.py</code>, <code>fuzz_socket.py</code>, <code>metrics.py</code> (FAR/FRR/EER/APCER/BPCER), <code>train_fusion.py</code>.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- SECTION 3: FULL FILE DICTIONARY & QUICK EDIT MAP -->
+      <section id="sec-3">
+        <div class="section-head">
+          <div class="section-num">03</div>
+          <h2>Bản đồ Tác vụ Nhanh &amp; Từ điển Đầy đủ 100% File / Folder</h2>
+        </div>
+
+        <div class="card">
+          <h3>3.1. Bản đồ Tác vụ Nhanh cho Dev (Muốn sửa X → Mở file Y)</h3>
+          <p>Tra cứu nhanh để biết chính xác file cần mở và bước bắt buộc phải làm sau khi sửa:</p>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Nhu cầu chỉnh sửa</th>
+                  <th>File cần mở sửa</th>
+                  <th>Sau khi sửa cần làm gì?</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>Sửa chữ, ẩn/hiện trường hoặc icon màn hình khóa <code>Win + L</code></strong></td>
+                  <td><code>platforms/windows/credential_provider/common.h</code>, <code>CSampleCredential.cpp</code>, <code>tileimage.bmp</code></td>
+                  <td>Chạy <code>build_dll.ps1</code> → chạy <code>install_win_lock.bat</code> (Admin) để cập nhật vào <code>System32</code>.</td>
+                </tr>
+                <tr>
+                  <td><strong>Sửa câu thông báo tiến trình gửi lên màn hình <code>Win + L</code> / PAM</strong></td>
+                  <td><code>core/server.py</code> (các lệnh <code>send_progress(...)</code>)</td>
+                  <td>Khởi động lại Daemon (<strong>không cần</strong> build lại DLL).</td>
+                </tr>
+                <tr>
+                  <td><strong>Chỉnh ngưỡng AI, góc mặt, Liveness, 3 mức bảo mật, ngưỡng khẩu trang</strong></td>
+                  <td><code>core/constants.py</code> (Single Source of Truth)</td>
+                  <td>Khởi động lại Daemon &amp; GUI để áp dụng đồng bộ.</td>
+                </tr>
+                <tr>
+                  <td><strong>Sửa giao diện Dashboard, Modal, nút bấm, CSS offline</strong></td>
+                  <td><code>gui/web/index.html</code> và backend <code>gui/modern_gui.py</code></td>
+                  <td>Mở lại <code>open_modern_dashboard.bat</code> / <code>.sh</code>.</td>
+                </tr>
+                <tr>
+                  <td><strong>Sửa ràng buộc đăng ký 5 góc / chặn khẩu trang lúc Enroll</strong></td>
+                  <td><code>scripts/enroll.py</code> và <code>core/mask_utils.py</code></td>
+                  <td>Chạy thử lại luồng đăng ký từ GUI hoặc CLI.</td>
+                </tr>
+                <tr>
+                  <td><strong>Sửa luồng cài đặt / phân quyền Ubuntu PAM &amp; systemd</strong></td>
+                  <td><code>install_ubuntu_lock.sh</code>, <code>platforms/linux/service/faceid-auth.service</code>, <code>scripts/faceid_pam_client.py</code></td>
+                  <td>Giữ chuẩn xuống dòng <strong>LF</strong>; chạy <code>sudo bash install_ubuntu_lock.sh</code>.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>3.2. Từ điển Đầy đủ 100% File &amp; Folder trong Hệ thống</h3>
+          <p>
+            Bao phủ trọn vẹn mọi file trong repository (không tính <code>.git/</code>, <code>venv/</code>, <code>__pycache__/</code>),
+            phân loại rõ ràng để Dev biết <strong>file nào đang chạy trực tiếp</strong>, <strong>file nào dùng lúc build/cài đặt</strong>,
+            <strong>file nào tự sinh</strong> và <strong>file nào chỉ là phụ trợ IDE/Git không cần đụng tới</strong>.
+          </p>
+
+          <div class="filter-bar no-print" id="fileFilterBar">
+            <button type="button" class="filter-pill active" data-filter="all">Tất cả loại (100%)</button>
+            <button type="button" class="filter-pill" data-filter="runtime">Runtime cốt lõi</button>
+            <button type="button" class="filter-pill" data-filter="build">Build / Cài OS</button>
+            <button type="button" class="filter-pill" data-filter="asset">Tài nguyên / Model / Asset</button>
+            <button type="button" class="filter-pill" data-filter="generated">Tự sinh lúc chạy</button>
+            <button type="button" class="filter-pill" data-filter="aux">Phụ trợ IDE / Git</button>
+          </div>
+          <div class="filter-bar no-print" id="ownerFilterBar" style="margin-top:-6px;">
+            <button type="button" class="filter-pill active" data-owner="all">Cả 3 người</button>
+            <button type="button" class="filter-pill" data-owner="1">Người 1 (OS &amp; IPC · Flow 1–2)</button>
+            <button type="button" class="filter-pill" data-owner="2">Người 2 (Dữ liệu &amp; AI · Flow 3–4)</button>
+            <button type="button" class="filter-pill" data-owner="3">Người 3 (Bảo mật, GUI &amp; QA · Flow 5–6)</button>
+          </div>
+
+          <div class="table-wrap">
+            <table id="fullFileDictTable">
+              <thead>
+                <tr>
+                  <th style="width: 24%;">File / Folder</th>
+                  <th style="width: 40%;">Công dụng chi tiết</th>
+                  <th style="width: 20%;">Mức độ dùng &amp; Khi nào sửa</th>
+                  <th style="width: 16%;">Phụ trách (Thuyết trình)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <!-- ROOT -->
+                <tr data-cat="runtime" data-owner="1">
+                  <td><code>daemon.py</code></td>
+                  <td>Entrypoint khởi chạy tiến trình nền <code>FaceIDDaemon</code> (Windows Task / Linux systemd / CLI debug).</td>
+                  <td><span class="pill pill-blue">Runtime cốt lõi</span><br>Đụng khi đổi cách khởi động/signal của Daemon.</td>
+                  <td><span class="pill pill-blue">Người 1</span><br>Flow 1</td>
+                </tr>
+                <tr data-cat="build" data-owner="1">
+                  <td><code>install_win_lock.bat</code><br><code>uninstall_win_lock.bat</code></td>
+                  <td>Script 1 chạm xin quyền Admin (UAC) gọi PowerShell cài/gỡ Credential Provider DLL vào <code>System32</code>, Registry và Scheduled Task.</td>
+                  <td><span class="pill pill-violet">Build / Cài OS</span><br>Chạy lại mỗi khi build mới <code>.dll</code> hoặc gỡ cài đặt Windows.</td>
+                  <td><span class="pill pill-blue">Người 1</span><br>Flow 1</td>
+                </tr>
+                <tr data-cat="build" data-owner="1">
+                  <td><code>install_ubuntu_lock.sh</code><br><code>uninstall_ubuntu_lock.sh</code></td>
+                  <td>Script cài/gỡ tích hợp Ubuntu: chép unit <code>systemd</code>, cấu hình PAM (<code>pam_exec.so</code>), symlink <code>/var/lib/faceid</code> và quyền camera.</td>
+                  <td><span class="pill pill-violet">Build / Cài OS</span><br>Chạy trên Ubuntu khi triển khai hoặc sửa cấu hình PAM/systemd (bắt buộc LF).</td>
+                  <td><span class="pill pill-blue">Người 1</span><br>Flow 1</td>
+                </tr>
+                <tr data-cat="runtime" data-owner="3">
+                  <td><code>open_modern_dashboard.bat</code><br><code>open_modern_dashboard.sh</code></td>
+                  <td>Trình khởi chạy nhanh Modern GUI trên Windows (không hiện cửa sổ console đen) và Ubuntu.</td>
+                  <td><span class="pill pill-blue">Runtime cốt lõi</span><br>Dùng hằng ngày để mở Dashboard quản trị.</td>
+                  <td><span class="pill pill-violet">Người 3</span><br>Flow 6</td>
+                </tr>
+                <tr data-cat="build" data-owner="all">
+                  <td><code>requirements.txt</code></td>
+                  <td>Danh sách thư viện Python phụ thuộc (<code>onnxruntime</code>, <code>opencv-python</code>, <code>mediapipe</code>, <code>pywebview</code>, <code>scikit-learn</code>...).</td>
+                  <td><span class="pill pill-violet">Build / Cài OS</span><br>Cập nhật khi thêm thư viện Python mới.</td>
+                  <td><span class="pill pill-amber">Cả nhóm</span><br>Setup chung</td>
+                </tr>
+                <tr data-cat="aux" data-owner="all">
+                  <td><code>.gitattributes</code><br><code>.gitignore</code> · <code>README.md</code></td>
+                  <td><code>.gitattributes</code> ép chuẩn <code>LF</code> cho <code>*.sh/*.service/*.socket/faceidctl</code> và <code>CRLF</code> cho <code>*.bat/*.ps1</code>; <code>.gitignore</code> bỏ qua <code>venv/</code>, cache; <code>README.md</code> giới thiệu tổng quan repo.</td>
+                  <td><span class="pill pill-amber">Phụ trợ / Git</span><br>Giữ nguyên để tránh hỏng script Linux khi dev trên Windows.</td>
+                  <td><span class="pill pill-amber">Cả nhóm</span><br>Repo chung</td>
+                </tr>
+
+                <!-- CONFIG -->
+                <tr data-cat="runtime" data-owner="3">
+                  <td><code>config/config.json</code><br><code>config/policy.json</code><br><code>config/.config_manifest.json</code></td>
+                  <td><code>config.json</code>: cổng IPC <code>8888</code>, socket Linux, SHA-256 3 model ONNX, tham số camera.<br><code>policy.json</code>: công tắc <code>enabled</code>, <code>allow_masked_face</code> và chính sách 8 ngữ cảnh (Hot-Reload).<br><code>.config_manifest.json</code>: chữ ký <strong>HMAC-SHA256</strong> bảo vệ 2 file cấu hình trên.</td>
+                  <td><span class="pill pill-blue">Runtime cốt lõi</span><br>Daemon &amp; GUI tự động ký lại HMAC khi lưu; chỉnh tay ngoài luồng sẽ bị từ chối nạp.</td>
+                  <td><span class="pill pill-violet">Người 3</span><br>Flow 5 &amp; 6 <em>(+ TV1 tham chiếu)</em></td>
+                </tr>
+                <tr data-cat="runtime" data-owner="2">
+                  <td><code>config/fusion_model.json</code></td>
+                  <td>Chứa trọng số và ngưỡng Logistic Regression đã huấn luyện (<code>AUC = 1.0000</code>, <code>EER = 0.0000</code>).</td>
+                  <td><span class="pill pill-blue">Runtime cốt lõi</span><br>Chỉ thay đổi khi chạy lại <code>eval/train_fusion.py</code>.</td>
+                  <td><span class="pill pill-green">Người 2</span><br>Flow 4</td>
+                </tr>
+
+                <!-- CORE -->
+                <tr data-cat="runtime" data-owner="1">
+                  <td><code>core/server.py</code> · <code>core/fhs.py</code></td>
+                  <td><code>server.py</code>: lõi IPC Server đa nền tảng (TCP <code>8888</code> / AF_UNIX), xác thực Peer PID/Path &amp; <code>ipc_token</code>, điều phối AI &amp; stream <code>event:"progress"</code>.<br><code>fhs.py</code>: ánh xạ đường dẫn FHS Linux, Windows Dev &amp; chế độ đóng gói <code>IS_FROZEN</code>.</td>
+                  <td><span class="pill pill-blue">Runtime cốt lõi</span><br>Khu vực chính của luồng OS, IPC &amp; Daemon.</td>
+                  <td><span class="pill pill-blue">Người 1</span><br>Flow 1 &amp; 2</td>
+                </tr>
+                <tr data-cat="runtime" data-owner="2">
+                  <td><code>core/constants.py</code> · <code>core/detector.py</code> · <code>core/fiqa.py</code> · <code>core/anti_spoof.py</code> · <code>core/embedder.py</code> · <code>core/mask_utils.py</code> · <code>core/liveness.py</code> · <code>core/fusion.py</code></td>
+                  <td>Toàn bộ 8 module lõi AI &amp; tham số: Hằng số trung tâm (3 mức bảo mật), YuNet, FIQA/2D FFT Moiré, MiniFASNetV2, ArcFace 512-D, Periocular Mask + Hysteresis, 8 Liveness Actions và S-Norm Fusion.</td>
+                  <td><span class="pill pill-blue">Runtime cốt lõi</span><br>Khu vực làm việc chính của AI &amp; Computer Vision.</td>
+                  <td><span class="pill pill-green">Người 2</span><br>Flow 3 &amp; 4</td>
+                </tr>
+                <tr data-cat="runtime" data-owner="3">
+                  <td><code>core/security.py</code><br><code>core/win_secret.py</code></td>
+                  <td><code>security.py</code>: <code>RateLimiter</code> (3 lần sai→45s, 5 req/s theo từng peer), khóa <code>template.key</code>/<code>ipc.key</code> DPAPI, ký/xác minh <strong>HMAC-SHA256</strong> cho <code>.npy</code> &amp; <code>config/</code>.<br><code>win_secret.py</code>: lưu mật khẩu mở khóa Windows vào <strong>LSA Secret</strong> (<code>SYSTEM</code>-only).</td>
+                  <td><span class="pill pill-blue">Runtime cốt lõi</span><br>Trọng tâm bảo mật &amp; toàn vẹn dữ liệu.</td>
+                  <td><span class="pill pill-violet">Người 3</span><br>Flow 5</td>
+                </tr>
+
+                <!-- MODELS -->
+                <tr data-cat="asset" data-owner="2">
+                  <td><code>models/face_detection_yunet.onnx</code><br><code>models/minifasnet_v2.onnx</code><br><code>models/arcface.onnx</code></td>
+                  <td>3 tệp trọng số mạng nơ-ron ONNX chạy cục bộ: YuNet (~230KB phát hiện mặt + 5 mốc), MiniFASNetV2 (~1.7MB chống giả mạo thụ động), ArcFace (~133MB trích xuất vector 512-D). Được kiểm tra SHA-256 lúc Daemon khởi động.</td>
+                  <td><span class="pill pill-green">Tài nguyên / Model</span><br>Không sửa trực tiếp; nếu thay model mới phải cập nhật hash trong <code>config.json</code>.</td>
+                  <td><span class="pill pill-green">Người 2</span><br>Flow 4 <em>(+ TV1 preload)</em></td>
+                </tr>
+
+                <!-- GUI & OFFLINE ASSETS -->
+                <tr data-cat="runtime" data-owner="3">
+                  <td><code>gui/modern_gui.py</code><br><code>gui/web/index.html</code></td>
+                  <td>Backend PyWebView + MJPEG local server (27 phương thức <code>FaceIDApi</code>) và giao diện Dashboard 1 file HTML hiện đại (Segmented Control, Modal xóa <code>#deleteFaceModal</code>, Hướng dẫn <code>#userGuideModal</code>, Tab Camera &amp; Audit Log).</td>
+                  <td><span class="pill pill-blue">Runtime cốt lõi</span><br>Sửa trực tiếp khi thay đổi UI/UX hoặc thêm nút/API quản trị.</td>
+                  <td><span class="pill pill-violet">Người 3</span><br>Flow 6 <em>(+ TV1/TV2 demo)</em></td>
+                </tr>
+                <tr data-cat="asset" data-owner="3">
+                  <td><code>gui/web/assets/tailwindcss.js</code><br><code>gui/web/assets/fontawesome/css/all.min.css</code><br><code>gui/web/assets/fontawesome/webfonts/fa-{solid,regular,brands}-400.woff2</code><br><code>gui/web/assets/fonts/plus-jakarta-sans.css</code> &amp; <code>plus-jakarta-sans-{1..4}.woff2</code></td>
+                  <td>Bộ 10 tệp tài nguyên CSS/JS/Font cục bộ giúp Modern GUI và <code>DEV_GUIDE.html</code> hiển thị sắc nét <strong>100% không cần Internet/Wi-Fi</strong>.</td>
+                  <td><span class="pill pill-green">Tài nguyên / Asset</span><br>Chỉ giữ nguyên trong repo; không cần sửa tay.</td>
+                  <td><span class="pill pill-violet">Người 3</span><br>Flow 6</td>
+                </tr>
+
+                <!-- WINDOWS CREDENTIAL PROVIDER (ALL 25 FILES!) -->
+                <tr data-cat="build" data-owner="1">
+                  <td><code>platforms/windows/credential_provider/common.h</code></td>
+                  <td>Định nghĩa 13 trường UI trên màn hình <code>Win + L</code> (<code>SFI_*</code>), trạng thái ẩn/hiện (<code>s_rgFieldStatePairs</code>) và nhãn chữ mặc định (<code>Baymax Authentication</code>, placeholder mật khẩu, nút <code>Quét lại khuôn mặt Baymax</code>).</td>
+                  <td><span class="pill pill-violet">Build / Cài OS</span><br><strong>Mở file này đầu tiên</strong> khi muốn sửa chữ hoặc ẩn/hiện ô trên <code>Win + L</code>.</td>
+                  <td><span class="pill pill-blue">Người 1</span><br>Flow 2</td>
+                </tr>
+                <tr data-cat="build" data-owner="1">
+                  <td><code>platforms/windows/credential_provider/CSampleCredential.cpp</code> &amp; <code>.h</code></td>
+                  <td>Xử lý logic đăng nhập trên <code>Win + L</code>: mở TCP Winsock2 tới <code>127.0.0.1:8888</code>, nhận <code>event:"progress"</code> cập nhật UI, đọc mật khẩu Windows từ <strong>LSA Secret</strong> (<code>GetStoredWindowsPassword</code>), đóng gói Kerberos và xóa RAM bằng <code>SecureZeroMemory</code>.</td>
+                  <td><span class="pill pill-violet">Build / Cài OS</span><br>Sửa khi đổi hành vi quét, timeout kết nối, hoặc thông báo phía Windows.</td>
+                  <td><span class="pill pill-blue">Người 1</span><br>Flow 2</td>
+                </tr>
+                <tr data-cat="build" data-owner="1">
+                  <td><code>platforms/windows/credential_provider/CSampleProvider.cpp</code> &amp; <code>.h</code></td>
+                  <td>Cài đặt <code>ICredentialProvider</code> &amp; <code>ICredentialProviderSetUserArray</code>: đăng ký tile Baymax cho <code>CPUS_LOGON</code> / <code>CPUS_UNLOCK_WORKSTATION</code> và đặt làm phương thức chọn mặc định.</td>
+                  <td><span class="pill pill-violet">Build / Cài OS</span><br>Chỉ đụng khi đổi cách Windows liệt kê tài khoản hoặc hành vi chọn mặc định.</td>
+                  <td><span class="pill pill-blue">Người 1</span><br>Flow 2</td>
+                </tr>
+                <tr data-cat="build" data-owner="1">
+                  <td><code>platforms/windows/credential_provider/Dll.cpp</code> &amp; <code>.h</code><br><code>guid.cpp</code> &amp; <code>.h</code><br><code>helpers.cpp</code> &amp; <code>.h</code><br><code>samplev2credentialprovider.def</code></td>
+                  <td>Khung COM Server chuẩn Microsoft (<code>DllGetClassObject</code>, <code>IClassFactory</code>), định danh <code>CLSID_CSample</code> (<code>{5fd3d285-0dd9-4362-8855-e0abaacd4af6}</code>), hàm đóng gói <code>KERB_INTERACTIVE_UNLOCK_LOGON</code> và file xuất hàm <code>.def</code> cho Linker.</td>
+                  <td><span class="pill pill-violet">Build / Cài OS</span><br>Hạ tầng COM cố định — hầu như không cần sửa trừ khi đổi CLSID.</td>
+                  <td><span class="pill pill-blue">Người 1</span><br>Flow 1 &amp; 2</td>
+                </tr>
+                <tr data-cat="asset" data-owner="1">
+                  <td><code>platforms/windows/credential_provider/tileimage.bmp</code><br><code>resources.rc</code> · <code>resource.h</code></td>
+                  <td>Ảnh icon Baymax (<code>tileimage.bmp</code>) và kịch bản tài nguyên Win32 (<code>resources.rc</code>/<code>resource.h</code>) để nhúng icon vào bên trong file DLL khi biên dịch bằng <code>windres.exe</code>.</td>
+                  <td><span class="pill pill-green">Tài nguyên / Asset</span><br>Thay <code>tileimage.bmp</code> rồi chạy <code>build_dll.ps1</code> nếu muốn đổi logo màn hình khóa.</td>
+                  <td><span class="pill pill-blue">Người 1</span><br>Flow 2</td>
+                </tr>
+                <tr data-cat="build" data-owner="1">
+                  <td><code>platforms/windows/credential_provider/build_dll.ps1</code><br><code>SampleV2CredentialProvider.dll</code><br><code>install_win_credential_provider.ps1</code><br><code>unregister_win_credential_provider.ps1</code><br><code>register.reg</code> · <code>Unregister.reg</code></td>
+                  <td><code>build_dll.ps1</code> biên dịch 64-bit bằng MinGW <code>w64devkit</code> ra <code>SampleV2CredentialProvider.dll</code>; hai script <code>.ps1</code> và <code>.reg</code> dùng để cài/gỡ DLL khỏi <code>System32</code>, Registry và Scheduled Task <code>ONSTART</code>.</td>
+                  <td><span class="pill pill-violet">Build / Cài OS</span><br>Dùng mỗi lần build lại C++ hoặc đóng gói cài đặt Windows.</td>
+                  <td><span class="pill pill-blue">Người 1</span><br>Flow 1</td>
+                </tr>
+                <tr data-cat="aux" data-owner="1">
+                  <td><code>platforms/windows/credential_provider/resources.o</code><br><code>SampleV2CredentialProvider.sln</code><br><code>SampleV2CredentialProvider.vcxproj</code> &amp; <code>.filters</code></td>
+                  <td><code>resources.o</code> là file object trung gian do <code>windres.exe</code> sinh ra khi chạy <code>build_dll.ps1</code>; 3 file <code>.sln/.vcxproj/.filters</code> là project Visual Studio gốc (hệ thống hiện build trực tiếp bằng <code>w64devkit</code>).</td>
+                  <td><span class="pill pill-amber">Phụ trợ IDE / Build</span><br>Không cần sửa tay.</td>
+                  <td><span class="pill pill-blue">Người 1</span><br>Phụ trợ C++</td>
+                </tr>
+
+                <!-- LINUX -->
+                <tr data-cat="runtime" data-owner="1">
+                  <td><code>platforms/linux/camera.py</code><br><code>platforms/linux/gdm_hook.py</code></td>
+                  <td><code>camera.py</code>: mở webcam V4L2 non-blocking và kiểm tra <code>/sys/class/video4linux</code> để chặn camera ảo (OBS/v4l2loopback).<br><code>gdm_hook.py</code>: tích hợp thông điệp tiếng Việt (từ <code>data/gdm_faceid.mo</code>) vào màn hình khóa Ubuntu GDM.</td>
+                  <td><span class="pill pill-blue">Runtime cốt lõi</span><br>Sửa khi tinh chỉnh camera Linux hoặc hiển thị màn hình khóa GDM.</td>
+                  <td><span class="pill pill-blue">Người 1</span><br>Flow 1 &amp; 5</td>
+                </tr>
+                <tr data-cat="build" data-owner="1">
+                  <td><code>platforms/linux/service/faceid-auth.service</code><br><code>platforms/linux/service/faceid.socket</code></td>
+                  <td>Unit <code>systemd</code> chạy Daemon dưới quyền <code>root</code>, <code>Group=video</code>, <code>DeviceAllow=char-video4linux rw</code>, <code>Type=notify</code>; <code>faceid.socket</code> khai báo Unix Domain Socket <code>/run/faceid/faceid.sock</code> (<code>0660</code>).</td>
+                  <td><span class="pill pill-violet">Build / Cài OS</span><br>Sửa khi thay đổi phân quyền/hardening systemd trên Ubuntu (bắt buộc LF).</td>
+                  <td><span class="pill pill-blue">Người 1</span><br>Flow 1</td>
+                </tr>
+
+                <!-- SCRIPTS & EVAL -->
+                <tr data-cat="runtime" data-owner="1">
+                  <td><code>scripts/faceid_pam_client.py</code><br><code>scripts/faceidctl</code></td>
+                  <td><code>faceid_pam_client.py</code>: client trung gian cho PAM Ubuntu (<code>pam_exec.so</code>).<br><code>faceidctl</code>: CLI 14 lệnh quản trị vòng đời Daemon (<code>start/stop/on/off/status/list</code>).</td>
+                  <td><span class="pill pill-blue">Runtime / CLI</span><br>Dùng hằng ngày để điều khiển Daemon và kiểm tra trạng thái.</td>
+                  <td><span class="pill pill-blue">Người 1</span><br>Flow 1 &amp; 2</td>
+                </tr>
+                <tr data-cat="runtime" data-owner="2">
+                  <td><code>scripts/enroll.py</code> · <code>scripts/verify_interactive.py</code> · <code>scripts/build_cohort.py</code></td>
+                  <td><code>enroll.py</code>: đăng ký 5 góc chống khẩu trang &amp; nén 5 prototypes.<br><code>verify_interactive.py</code>: test 1:N trực quan OpenCV HUD.<br><code>build_cohort.py</code>: dựng tập 128 Cohort LFW.</td>
+                  <td><span class="pill pill-blue">Runtime / CLI</span><br>Dùng khi đăng ký khuôn mặt hoặc kiểm thử AI Pipeline.</td>
+                  <td><span class="pill pill-green">Người 2</span><br>Flow 3 &amp; 4</td>
+                </tr>
+                <tr data-cat="runtime" data-owner="3">
+                  <td><code>scripts/system_health_audit.py</code></td>
+                  <td>Kịch bản kiểm toán toàn diện 10/10 hạng mục hệ thống (ONNX, Fusion, 8 Liveness, Rate Limit, 1:N Store, Live Socket IPC, System32 DLL, FaceIDApi, Log Hygiene).</td>
+                  <td><span class="pill pill-blue">Kiểm toán hệ thống</span><br>Chạy trước khi demo hoặc sau mỗi lần sửa code lớn.</td>
+                  <td><span class="pill pill-violet">Người 3</span><br>Flow 6</td>
+                </tr>
+                <tr data-cat="build" data-owner="3">
+                  <td><code>eval/benchmark.py</code> · <code>eval/fuzz_socket.py</code> · <code>eval/metrics.py</code> · <code>eval/train_fusion.py</code><br><code>eval/roc_curve.png</code></td>
+                  <td>Bộ công cụ đánh giá học thuật &amp; an ninh: đo FPS/độ trễ, fuzzing socket IPC (6/6), tính FAR/FRR/EER/APCER/BPCER, huấn luyện lại <code>fusion_model.json</code> và biểu đồ ROC (<code>roc_curve.png</code>).</td>
+                  <td><span class="pill pill-violet">Kiểm thử / Huấn luyện</span><br>Chạy khi benchmark hiệu năng, fuzz test hoặc re-train Fusion.</td>
+                  <td><span class="pill pill-violet">Người 3</span><br>Flow 6</td>
+                </tr>
+
+                <!-- DATA -->
+                <tr data-cat="asset" data-owner="2">
+                  <td><code>data/cohort_lfw.npy</code></td>
+                  <td>Tập 128 vector khuôn mặt thật từ LFW dùng cho chuẩn hóa đối xứng S-Norm (chống Doddington's Zoo).</td>
+                  <td><span class="pill pill-green">Tài nguyên / Dữ liệu tĩnh</span><br>Giữ cố định trong repo, chỉ tạo lại khi thay tập Cohort.</td>
+                  <td><span class="pill pill-green">Người 2</span><br>Flow 4</td>
+                </tr>
+                <tr data-cat="asset" data-owner="1">
+                  <td><code>data/gdm_faceid.mo</code></td>
+                  <td>Tệp bản dịch nhị phân gettext tiếng Việt được <code>gdm_hook.py</code> cài cho màn hình đăng nhập Ubuntu GDM.</td>
+                  <td><span class="pill pill-green">Tài nguyên / Dữ liệu tĩnh</span><br>Giữ cố định trong repo cho bản cài Ubuntu.</td>
+                  <td><span class="pill pill-blue">Người 1</span><br>Flow 1</td>
+                </tr>
+                <tr data-cat="generated" data-owner="2">
+                  <td><code>data/embeddings/&lt;user&gt;.npy</code> (vd: <code>Son.npy</code>)<br><code>data/embeddings/masked/&lt;user&gt;.npy</code> (vd: <code>masked/Son.npy</code>)</td>
+                  <td>Dữ liệu sinh tự động lúc đăng ký: 5 vector mặt trần và 5 vector Synthetic Mask (mắt–trán) chuẩn hóa L2.</td>
+                  <td><span class="pill pill-rose">Tự sinh (Không sửa tay)</span><br>Sửa tay <code>.npy</code> sẽ làm sai HMAC và bị hệ thống chặn nạp ngay.</td>
+                  <td><span class="pill pill-green">Người 2</span><br>Flow 3</td>
+                </tr>
+                <tr data-cat="generated" data-owner="3">
+                  <td><code>data/embeddings/.manifest.json</code><br><code>data/daemon/daemon.log</code> · <code>data/daemon/daemon.pid</code></td>
+                  <td>Bảng chữ ký <strong>HMAC-SHA256</strong> bảo vệ template, nhật ký kiểm toán UTF-8 (Audit Log) và PID tiến trình nền.</td>
+                  <td><span class="pill pill-rose">Tự sinh (Không sửa tay)</span><br>Hệ thống tự cập nhật khi ký template hoặc ghi nhật ký.</td>
+                  <td><span class="pill pill-violet">Người 3</span><br>Flow 5 &amp; 6</td>
+                </tr>
+
+                <!-- DOCS & PYTHON PACKAGES -->
+                <tr data-cat="aux" data-owner="3">
+                  <td><code>docs/DEV_GUIDE.html</code></td>
+                  <td>Tài liệu kỹ thuật chính thức cho Developer (100% offline, tích hợp sơ đồ kiến trúc/Sequence SVG, giao thức IPC, bản đồ sửa nhanh và hỗ trợ xuất PDF).</td>
+                  <td><span class="pill pill-amber">Tài liệu kỹ thuật</span><br>Cập nhật khi thay đổi kiến trúc, IPC hoặc tham số hệ thống.</td>
+                  <td><span class="pill pill-violet">Người 3</span><br>Flow 6 <em>(Cả nhóm học)</em></td>
+                </tr>
+                <tr data-cat="aux" data-owner="all">
+                  <td><code>core/__init__.py</code> · <code>gui/__init__.py</code> · <code>platforms/__init__.py</code> · <code>platforms/linux/__init__.py</code> · <code>platforms/windows/__init__.py</code> · <code>data/embeddings/.gitkeep</code></td>
+                  <td>Các file đánh dấu Python package (<code>__init__.py</code>) và giữ thư mục rỗng trên Git (<code>.gitkeep</code>).</td>
+                  <td><span class="pill pill-amber">Phụ trợ Python / Git</span><br>Không xóa để đảm bảo lệnh <code>import</code> và cấu trúc thư mục hoạt động đúng.</td>
+                  <td><span class="pill pill-amber">Cả nhóm</span><br>Cấu trúc repo</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 4 -->
+      <section id="sec-4">
+        <div class="section-head">
+          <div class="section-num">04</div>
+          <h2>Luồng Dữ liệu Đầu-Cuối (End-to-End Sequence Flows)</h2>
+        </div>
+
+        <h3>4.1. Luồng Xác thực Mở khóa Màn hình (Windows <code>Win + L</code> &amp; Linux PAM)</h3>
+        <div class="diagram-box">
+          <svg viewBox="0 0 980 410" width="980" height="410" xmlns="http://www.w3.org/2000/svg" font-family="Plus Jakarta Sans, Segoe UI, sans-serif">
+            <defs>
+              <marker id="seq-arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#0284c7"/>
+              </marker>
+              <marker id="seq-ret" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#059669"/>
+              </marker>
+            </defs>
+
+            <!-- Lifelines -->
+            <g font-size="11.5" font-weight="800" text-anchor="middle" fill="#0f172a">
+              <rect x="20" y="14" width="145" height="36" rx="8" fill="#e0f2fe" stroke="#0284c7"/>
+              <text x="92" y="36">OS Auth Client</text>
+              <line x1="92" y1="50" x2="92" y2="395" stroke="#cbd5e1" stroke-dasharray="5,5"/>
+
+              <rect x="215" y="14" width="155" height="36" rx="8" fill="#eef2ff" stroke="#6366f1"/>
+              <text x="292" y="36">FaceID Daemon</text>
+              <line x1="292" y1="50" x2="292" y2="395" stroke="#cbd5e1" stroke-dasharray="5,5"/>
+
+              <rect x="420" y="14" width="155" height="36" rx="8" fill="#fff1f2" stroke="#e11d48"/>
+              <text x="497" y="36">Security &amp; Cam</text>
+              <line x1="497" y1="50" x2="497" y2="395" stroke="#cbd5e1" stroke-dasharray="5,5"/>
+
+              <rect x="625" y="14" width="155" height="36" rx="8" fill="#ecfdf5" stroke="#059669"/>
+              <text x="702" y="36">AI + Mask + Live</text>
+              <line x1="702" y1="50" x2="702" y2="395" stroke="#cbd5e1" stroke-dasharray="5,5"/>
+
+              <rect x="820" y="14" width="140" height="36" rx="8" fill="#fef3c7" stroke="#d97706"/>
+              <text x="890" y="36">Fusion &amp; Store</text>
+              <line x1="890" y1="50" x2="890" y2="395" stroke="#cbd5e1" stroke-dasharray="5,5"/>
+            </g>
+
+            <!-- Messages -->
+            <g font-size="11" font-weight="600" fill="#1e293b">
+              <line x1="92" y1="78" x2="286" y2="78" stroke="#0284c7" stroke-width="1.8" marker-end="url(#seq-arr)"/>
+              <text x="189" y="72" text-anchor="middle">1. {"action":"auth","user","service"}</text>
+
+              <line x1="292" y1="112" x2="491" y2="112" stroke="#0284c7" stroke-width="1.8" marker-end="url(#seq-arr)"/>
+              <text x="392" y="106" text-anchor="middle">2. Check Peer PID/UID, Flood, Lockout</text>
+
+              <line x1="292" y1="146" x2="491" y2="146" stroke="#0284c7" stroke-width="1.8" marker-end="url(#seq-arr)"/>
+              <text x="392" y="140" text-anchor="middle">3. acquire() Cam (CAP_DSHOW / V4L2)</text>
+
+              <line x1="286" y1="178" x2="98" y2="178" stroke="#059669" stroke-width="1.6" stroke-dasharray="4,3" marker-end="url(#seq-ret)"/>
+              <text x="192" y="172" text-anchor="middle" fill="#047857">4. event:"progress" — "Camera đã bật..."</text>
+
+              <rect x="275" y="196" width="635" height="122" rx="10" fill="rgba(2,132,199,0.04)" stroke="#93c5fd" stroke-dasharray="4,4"/>
+              <text x="286" y="212" font-size="10.5" font-weight="800" fill="#0369a1">Vòng lặp quét khung hình trong RAM (timeout 8s / 16s)</text>
+
+              <line x1="497" y1="232" x2="696" y2="232" stroke="#0284c7" stroke-width="1.8" marker-end="url(#seq-arr)"/>
+              <text x="596" y="226" text-anchor="middle">5. Frame → YuNet → FIQA → MaskSmoother</text>
+
+              <line x1="702" y1="264" x2="884" y2="264" stroke="#0284c7" stroke-width="1.8" marker-end="url(#seq-arr)"/>
+              <text x="793" y="258" text-anchor="middle">6. Liveness + PAD + ArcFace (full / masked)</text>
+
+              <line x1="884" y1="296" x2="298" y2="296" stroke="#059669" stroke-width="1.8" marker-end="url(#seq-ret)"/>
+              <text x="590" y="290" text-anchor="middle" fill="#047857">7. Verify HMAC .npy + S-Norm Top-2 Fusion Decision</text>
+
+              <line x1="292" y1="344" x2="491" y2="344" stroke="#0284c7" stroke-width="1.8" marker-end="url(#seq-arr)"/>
+              <text x="392" y="338" text-anchor="middle">8. release() Camera ngay lập tức + Ghi Audit Log</text>
+
+              <line x1="286" y1="378" x2="98" y2="378" stroke="#059669" stroke-width="2" marker-end="url(#seq-ret)"/>
+              <text x="192" y="372" text-anchor="middle" font-weight="800" fill="#047857">9. {"status":"SUCCESS"} hoặc fallback PASSWORD</text>
+            </g>
+          </svg>
+          <div class="diagram-caption">Hình 2 — Sequence Diagram luồng xác thực mở khóa kèm streaming <code>event: "progress"</code></div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <h3>4.2. Luồng Đăng ký Khuôn mặt (<code>scripts/enroll.py</code>)</h3>
+            <ol>
+              <li>Mở camera <code>CAP_DSHOW</code>/<code>V4L2</code>, hiển thị Welcome Screen (chờ phím <code>Space</code>).</li>
+              <li>Chụp tự động 5 góc chuẩn (<code>THANG</code>, <code>TRAI</code>, <code>PHAI</code>, <code>NGUOC</code>, <code>CUI</code>), giữ ổn định <code>0.65s</code>/góc.</li>
+              <li><strong>Ràng buộc <code>check_full_face_visible()</code>:</strong> bắt buộc 5 mốc mắt–mũi–miệng nằm trong box, đúng thứ tự <code>eye_y &lt; nose_y &lt; mouth_y</code>, <code>det_conf ≥ 0.70</code>, chặn tức thì nếu <code>raw_mask_conf ≥ 0.42</code> hoặc <code>is_masked</code>; kiểm tra lại <code>best_frame</code> trước khi trích xuất.</li>
+              <li>Trích xuất song song 5 vector mặt trần (<code>embedder.extract</code>) và 5 vector vùng mắt–trán (<code>embedder.extract_masked</code>).</li>
+              <li>Ghi file <strong>Atomic</strong> (<code>tempfile</code> + <code>os.fsync</code> + <code>os.replace</code>) vào <code>data/embeddings/&lt;user&gt;.npy</code> và <code>masked/&lt;user&gt;.npy</code>, sau đó ký <strong>HMAC-SHA256</strong> vào <code>.manifest.json</code>.</li>
+            </ol>
+          </div>
+          <div class="card">
+            <h3>4.3. Luồng Quản trị GUI ↔ Daemon Hot-Reload</h3>
+            <ol>
+              <li>Người dùng thao tác trên <code>gui/web/index.html</code> (chọn mức bảo mật, đổi chế độ Mở khóa nhanh/Tương tác, bật/tắt khẩu trang, xóa khuôn mặt qua <code>#deleteFaceModal</code>).</li>
+              <li>Frontend gọi cầu nối <code>window.pywebview.api.*</code> sang <code>FaceIDApi</code> trong <code>gui/modern_gui.py</code>.</li>
+              <li>Backend cập nhật trực tiếp <code>config/policy.json</code> hoặc <code>data/embeddings/</code> và gửi lệnh IPC <code>{"action": "reload"}</code> sang Daemon.</li>
+              <li>Daemon nạp lại policy &amp; danh sách template ngay trong RAM mà <strong>không cần khởi động lại máy hay dịch vụ</strong>.</li>
+            </ol>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 5 -->
+      <section id="sec-5">
+        <div class="section-head">
+          <div class="section-num">05</div>
+          <h2>Tầng AI Pipeline, Toán học, Khẩu trang &amp; Liveness</h2>
+        </div>
+
+        <div class="card">
+          <h3>5.1. Sáu Chốt Kiểm Soát Sinh Trắc Học</h3>
+          <div class="grid-3">
+            <div class="mini-card">
+              <h4>1. YuNet Detector</h4>
+              <p>Phát hiện khuôn mặt chính (diện tích lớn nhất, <code>≥ 70×70 px</code>) cùng 5 mốc tọa độ <code>(re, le, nose, rm, lm)</code>.</p>
+            </div>
+            <div class="mini-card">
+              <h4>2. FIQA + 2D FFT Moiré</h4>
+              <p>Độ nét <code>≥ 35.0</code>, sáng <code>[35..235]</code>, góc chính diện <code>|yaw| ≤ 15°</code>, <code>|pitch| ≤ 15°</code>; phạt điểm khi thấy vân Moiré màn hình (<code>≥ 0.50</code>).</p>
+            </div>
+            <div class="mini-card">
+              <h4>3. MiniFASNetV2 (PAD)</h4>
+              <p>Chống ảnh in/màn hình thụ động, ngưỡng thật <code>PAD_REAL_THRESHOLD = 0.60</code>, làm mượt <code>3</code> khung hình (<code>scale = 2.7</code>).</p>
+            </div>
+            <div class="mini-card">
+              <h4>4. ArcFace 512-D</h4>
+              <p>Căn chỉnh Similarity Transform 112×112, trích xuất embedding 512 chiều chuẩn hóa L2.</p>
+            </div>
+            <div class="mini-card">
+              <h4>5. S-Norm &amp; Top-2 Prototypes</h4>
+              <p>So khớp Cosine với 5 Pose Prototypes (<code>0.70×Top1 + 0.30×Top2</code>) và chuẩn hóa Z-Score với 128 vector Cohort LFW.</p>
+            </div>
+            <div class="mini-card">
+              <h4>6. Multi-Modal Fusion</h4>
+              <p>Hồi quy Logistic kết hợp điểm Identity, PAD và FIQA (<code>config/fusion_model.json</code>, <code>AUC = 1.0000</code>).</p>
+            </div>
+          </div>
+
+          <h3>5.2. Cơ sở Toán học Cốt lõi (Đồng bộ 100% với <code>config/fusion_model.json</code> &amp; <code>core/</code>)</h3>
+          <div class="grid-2">
+            <div class="mini-card">
+              <h4>Ước lượng Tư thế 3D &amp; 2D FFT Moiré (<code>core/fiqa.py</code>)</h4>
+              <p>Từ 5 điểm mốc YuNet <code>(re, le, nose, rm, lm)</code> tính trực tiếp Roll, Yaw và Pitch (tâm <code>0.42</code>, scale <code>110°</code>). Ảnh da mặt <code>128×128</code> qua cửa sổ 2D Hanning → 2D DFT → khử dải chữ thập <code>|u-u_c| ≤ 2</code> → quét tỷ số <code>Prominence(r) = max/median</code> trên dải bán kính <code>r ∈ [8, 58]</code> → Sigmoid <code>(P_max - 8.0)/1.5</code> để phát hiện lưới màn hình OLED/LCD.</p>
+            </div>
+            <div class="mini-card">
+              <h4>Triệt tiêu FAR Inflation &amp; Chuẩn hóa S-Norm (<code>core/fusion.py</code>)</h4>
+              <p>So khớp max trên <code>N</code> mẫu rời rạc làm FAR tăng gấp <code>N</code> lần (<code>1 - (1-p)^N ≈ N·p</code>). Hệ thống nén bằng <strong>Spherical K-Means</strong> về đúng <code>K=5</code> Pose Prototypes, dùng <strong>Top-2 Regularized</strong> (<code>0.70·s_(1) + 0.30·s_(2)</code>), rồi chuẩn hóa đối xứng <strong>S-Norm = 0.5·(Z_norm + T_norm)</strong> với <code>128</code> khuôn mặt LFW thật (<code>data/cohort_lfw.npy</code>) để chống hiệu ứng Doddington's Zoo.</p>
+            </div>
+          </div>
+          <div class="formula">
+            P(Genuine | X) = σ(7.7505·s_passive + 10.0674·s_snorm + 2.9166·s_fiqa + 4.2205·s_active - 19.2108)<br>
+            Kết quả kiểm định chéo 5-Fold (config/fusion_model.json): AUC = 1.0000 · EER = 0.0000 · Decision Threshold = 0.68
+          </div>
+
+          <h3>5.3. Bảng 3 Mức Độ Bảo Mật (<code>core/constants.py</code>)</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Mức bảo mật (GUI)</th>
+                  <th>Mã mức</th>
+                  <th><code>sim_threshold</code> (Mặt trần)</th>
+                  <th><code>decision_threshold</code> (Mặt trần)</th>
+                  <th>Khi đeo khẩu trang (bù <code>-0.05</code>, sàn <code>sim ≥ 0.52</code> / <code>decision ≥ 0.58</code>)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><span class="pill pill-green">Linh hoạt</span></td>
+                  <td><code>0</code></td>
+                  <td><code>0.58</code></td>
+                  <td><code>0.64</code></td>
+                  <td><code>sim ≥ 0.53</code> · <code>decision ≥ 0.59</code></td>
+                </tr>
+                <tr>
+                  <td><span class="pill pill-blue">Tiêu chuẩn (Khuyên dùng)</span></td>
+                  <td><code>1</code></td>
+                  <td><code>0.62</code></td>
+                  <td><code>0.68</code></td>
+                  <td><code>sim ≥ 0.57</code> · <code>decision ≥ 0.63</code></td>
+                </tr>
+                <tr>
+                  <td><span class="pill pill-rose">Nghiêm ngặt</span></td>
+                  <td><code>2</code></td>
+                  <td><code>0.66</code></td>
+                  <td><code>0.74</code></td>
+                  <td><code>sim ≥ 0.61</code> · <code>decision ≥ 0.69</code></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p><strong>Lưu ý quan trọng:</strong> Độ giảm ngưỡng <code>-0.05</code> <strong>chỉ áp dụng</strong> khi đồng thời thỏa <code>allow_masked_face = True</code> VÀ khung hình hiện tại được xác định đang đeo khẩu trang (<code>is_masked = True</code>). Khuôn mặt bình thường luôn giữ nguyên 100% ngưỡng gốc.</p>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <h3>5.4. Nhận diện Đeo khẩu trang (<code>core/mask_utils.py</code>)</h3>
+            <ul>
+              <li><strong>Căn chỉnh 2 mắt (<code>align_face_eyes_2pts</code>):</strong> Dùng Similarity Transform chỉ từ 2 tâm mắt để tránh nhiễu khi mũi/miệng bị che.</li>
+              <li><strong>Synthetic Mask (<code>apply_synthetic_mask</code>):</strong> Phủ xám trung tính <code>BGR(127,127,127)</code> (tương đương <code>0.0</code> sau chuẩn hóa ArcFace) từ <code>y ≥ 64/112</code> để loại bỏ hoàn toàn màu sắc/họa tiết khẩu trang.</li>
+              <li><strong>Phát hiện khẩu trang kép (<code>detect_face_mask</code>):</strong> So sánh phân phối màu LAB (<code>a*, b*, L*</code>) và YCrCb (<code>Cr, Cb</code>) giữa trán/giữa chân mày với vùng mũi–miệng trên <strong>cả 2 góc nhìn</strong>: khung 112×112 (trán <code>y=30..44</code> tránh tóc mai) VÀ vùng bám trực tiếp 5 điểm mốc (chống lọt khi quay đầu trái/phải), kèm giới hạn trần dung sai (<code>cr_tol, cb_tol ≤ 18</code>, <code>l_tol ≤ 46</code>).</li>
+              <li><strong>Chống nhấp nháy (<code>MaskStateSmoother</code>):</strong> Kết hợp trung bình trượt EMA và trễ 2 ngưỡng (Hysteresis):</li>
+            </ul>
+            <div class="formula">
+              EMA_t = α · raw_t + (1 - α) · EMA_(t-1)   (α = 0.35)<br>
+              Chuyển sang 2 chấm mắt (Masked):   EMA_t ≥ 0.55<br>
+              Thoát về 5 chấm vàng (Unmasked):   EMA_t ≤ 0.37
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>5.5. Thử thách Cử động Sống — 8 Hành động (<code>core/liveness.py</code>)</h3>
+            <p>Hệ thống tự hiệu chuẩn góc xuất phát <code>_pose_base</code> trong 2 khung hình rồi yêu cầu độ lệch tương đối (Delta) và giữ tư thế <code>2</code> khung hình:</p>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th><code>ActionType</code></th>
+                    <th>Điều kiện kích hoạt</th>
+                    <th>Khẩu trang?</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr><td><code>TURN_LEFT</code></td><td><code>Δyaw ≤ -9.5°</code></td><td><span class="pill pill-green">Hỗ trợ</span></td></tr>
+                  <tr><td><code>TURN_RIGHT</code></td><td><code>Δyaw ≥ +9.5°</code></td><td><span class="pill pill-green">Hỗ trợ</span></td></tr>
+                  <tr><td><code>BLINK_ONCE</code></td><td>Chớp mắt 1 lần (EAR)</td><td><span class="pill pill-green">Hỗ trợ</span></td></tr>
+                  <tr><td><code>BLINK_TWICE</code></td><td>Chớp mắt 2 lần (EAR)</td><td><span class="pill pill-green">Hỗ trợ</span></td></tr>
+                  <tr><td><code>TWO_FINGERS</code></td><td>Giơ chữ V (MediaPipe Hands)</td><td><span class="pill pill-green">Hỗ trợ</span></td></tr>
+                  <tr><td><code>NOD_DOWN</code></td><td><code>Δpitch ≤ -5.0°</code></td><td><span class="pill pill-amber">Mặt trần</span></td></tr>
+                  <tr><td><code>LOOK_UP</code></td><td><code>Δpitch ≥ +5.0°</code></td><td><span class="pill pill-amber">Mặt trần</span></td></tr>
+                  <tr><td><code>SMILE</code></td><td>Mỉm cười (MAR / khóe miệng)</td><td><span class="pill pill-amber">Mặt trần</span></td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p>Khi phát hiện người dùng đang đeo khẩu trang mà thử thách hiện tại không nằm trong <code>MASK_SAFE_ACTIONS</code>, Daemon tự động chuyển sang một trong 5 hành động an toàn với khẩu trang.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 6 -->
+      <section id="sec-6">
+        <div class="section-head">
+          <div class="section-num">06</div>
+          <h2>Kiến trúc Bảo mật &amp; Mô hình Đe dọa (STRIDE)</h2>
+        </div>
+
+        <div class="card">
+          <p>
+            Toàn bộ hệ thống thiết kế theo nguyên tắc <strong>Fail-Closed</strong>: bất kỳ lỗi xác minh chữ ký, lỗi quyền IPC, camera bận,
+            nghi ngờ giả mạo hay khóa tạm thời đều lập tức trả về <code>fallback: "PASSWORD"</code> để người dùng đăng nhập bằng mật khẩu hệ điều hành mà không bao giờ bị khóa chết máy.
+          </p>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Mối đe dọa (STRIDE)</th>
+                  <th>Biện pháp phòng thủ thực tế trong mã nguồn</th>
+                  <th>File thực thi</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>Spoofing (Giả mạo ảnh/video/camera ảo)</strong></td>
+                  <td>MiniFASNetV2 PAD + 2D FFT Moiré + 8 Active Liveness + chặn thiết bị Virtual Camera (OBS, ManyCam...) trên Windows.</td>
+                  <td><code>anti_spoof.py</code>, <code>fiqa.py</code>, <code>liveness.py</code>, <code>server.py</code></td>
+                </tr>
+                <tr>
+                  <td><strong>Tampering (Tráo/chèn file <code>.npy</code>, config hoặc model)</strong></td>
+                  <td>Ký <strong>HMAC-SHA256</strong> cho từng file <code>.npy</code> (<code>.manifest.json</code>) và cho <code>config.json</code>/<code>policy.json</code> (<code>.config_manifest.json</code>); khóa HMAC mã hóa bằng <strong>Windows DPAPI</strong> (NTFS ACL tại <code>C:\ProgramData\BaymaxFaceID\</code>) hoặc root-only trên Linux; khóa NTFS <code>config/</code>, <code>models/</code>, <code>core/</code> khi cài đặt. Kiểm tra <strong>SHA-256</strong> cả 3 model ONNX trước khi nạp.</td>
+                  <td><code>core/security.py</code>, <code>config/config.json</code></td>
+                </tr>
+                <tr>
+                  <td><strong>Elevation of Privilege (Gọi lậu lệnh IPC)</strong></td>
+                  <td>Linux kiểm tra <code>SO_PEERCRED</code> (Fail-Closed: chỉ cho <code>root</code>, UID Daemon, hoặc chủ dự án với lệnh quản trị; tắt cổng TCP phụ ở mode <code>production</code>); Windows xác minh <code>C:\Windows\System32\LogonUI.exe</code> + bắt buộc <code>ipc_token</code> DPAPI cho mọi lệnh quản trị/auth từ Python.</td>
+                  <td><code>core/server.py</code>, <code>core/security.py</code></td>
+                </tr>
+                <tr>
+                  <td><strong>Denial of Service (Flood / Brute-Force)</strong></td>
+                  <td><code>RateLimiter</code>: khóa tài khoản <code>45s</code> sau <code>3</code> lần sai liên tiếp; giới hạn tốc độ <code>5 req/s</code> <strong>riêng theo từng peer</strong> (<code>pid</code>/<code>uid</code>) trên socket IPC chống DoS chéo; camera mở non-blocking timeout <code>1.0s</code>.</td>
+                  <td><code>core/security.py</code>, <code>core/server.py</code></td>
+                </tr>
+                <tr>
+                  <td><strong>Information Disclosure (Rò rỉ ảnh/mật khẩu)</strong></td>
+                  <td><strong>Zero-Image Retention</strong> (ảnh chỉ xử lý trên RAM, không lưu đĩa), chỉ lưu vector 512-D <code>allow_pickle=False</code>; không ghi mật khẩu thô vào <code>daemon.log</code> (kiểm tra tự động qua Log Hygiene Audit).</td>
+                  <td><code>scripts/enroll.py</code>, <code>scripts/system_health_audit.py</code></td>
+                </tr>
+                <tr>
+                  <td><strong>Path Traversal (Tên user độc hại)</strong></td>
+                  <td>Kiểm duyệt tên người dùng bằng <code>USERNAME_RE</code> (chặn tuyệt đối <code>../</code>, <code>/</code>, <code>\</code>) ở cả GUI lẫn CLI.</td>
+                  <td><code>scripts/enroll.py</code>, <code>gui/modern_gui.py</code></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3>6.2. Tiêu chuẩn Quốc tế, Pháp lý &amp; Giới hạn Vận hành (RGB Webcam)</h3>
+          <div class="grid-3">
+            <div class="mini-card">
+              <h4>Chuẩn Đo lường ISO/IEC</h4>
+              <p>Tuân thủ <strong>ISO/IEC 19795-1</strong> (<code>FMR/FAR</code>, <code>FNMR/FRR</code>, <code>EER</code>), <strong>ISO/IEC 30107-3</strong> (<code>APCER</code>, <code>BPCER</code>, <code>ACER</code>) và <strong>ISO/IEC 29794-5</strong> (FIQA đầu vào).</p>
+            </div>
+            <div class="mini-card">
+              <h4>Nghị định 13/2023 &amp; GDPR</h4>
+              <p><strong>Privacy by Design:</strong> 100% xử lý cục bộ (0 Cloud), Zero-Image Retention, vector 512-D chiếu 1 chiều không thể giải mã ngược thành ảnh gốc, hỗ trợ quyền xóa tức thì.</p>
+            </div>
+            <div class="mini-card">
+              <h4>Giới hạn Phần cứng RGB</h4>
+              <p>Không dùng đèn hồng ngoại (IR) nên phụ thuộc ánh sáng môi trường (&gt; 10 lux) và có thể thách thức trước mặt nạ silicone 3D siêu thực — luôn có Fallback Password an toàn.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 7 -->
+      <section id="sec-7">
+        <div class="section-head">
+          <div class="section-num">07</div>
+          <h2>Giao thức IPC Daemon &amp; Tham chiếu <code>FaceIDApi</code></h2>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <h3>7.1. Giao thức IPC (JSON-Lines)</h3>
+            <ul>
+              <li><strong>Windows:</strong> TCP Loopback <code>127.0.0.1:8888</code></li>
+              <li><strong>Linux:</strong> Unix Domain Socket <code>/run/faceid/faceid.sock</code></li>
+              <li><strong>Định dạng:</strong> Mỗi thông điệp là 1 dòng JSON kết thúc bằng <code>\n</code> (UTF-8).</li>
+            </ul>
+            <div class="code-block">
+              <div class="code-header">
+                <span>Request / Response mẫu (Auth + Streaming Progress thực tế)</span>
+                <button class="copy-btn" type="button">Copy</button>
+              </div>
+              <pre><code>// Client -> Daemon
+{"action": "auth", "user": "Son", "service": "windows-unlock"}
+
+// Daemon -> Client (0..N dòng tiến trình thời gian thực — dùng key "event":"progress")
+{"event": "progress", "message": "Camera đã bật — Đang tìm kiếm khuôn mặt, vui lòng nhìn thẳng..."}
+{"event": "progress", "message": "Đã thấy khuôn mặt — Đang quét xác thực danh tính..."}
+
+// Daemon -> Client (dòng kết thúc duy nhất)
+{"status": "SUCCESS", "user": "Son", "confidence": 0.96}
+// Hoặc khi thất bại / bị chặn:
+{"status": "FAILED", "fallback": "PASSWORD"}</code></pre>
+            </div>
+            <div class="code-block">
+              <div class="code-header">
+                <span>Test nhanh IPC Daemon bằng 1 dòng Python (Windows TCP 8888)</span>
+                <button class="copy-btn" type="button">Copy</button>
+              </div>
+              <pre><code>.\venv\Scripts\python.exe -c "import socket,json; s=socket.create_connection(('127.0.0.1',8888),3); s.sendall((json.dumps({'action':'status'})+'\n').encode()); print(s.recv(1024).decode())"</code></pre>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>7.2. Danh mục Lệnh IPC (<code>action</code>)</h3>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th><code>action</code></th>
+                    <th>Quyền</th>
+                    <th>Mô tả &amp; Phản hồi</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr><td><code>auth</code></td><td>OS Auth / Owner</td><td>Chạy pipeline xác thực theo ngữ cảnh <code>service</code>.</td></tr>
+                  <tr><td><code>status</code></td><td>Read-only</td><td>Trả về <code>pid</code>, <code>os</code>, <code>enabled</code>, <code>mode</code>, <code>ready</code> (không bị rate-limit).</td></tr>
+                  <tr><td><code>reload</code></td><td>Admin</td><td>Nạp lại <code>policy.json</code> &amp; danh sách template <code>.npy</code> vào RAM.</td></tr>
+                  <tr><td><code>enable</code> / <code>disable</code></td><td>Admin</td><td>Bật/tắt công tắc tổng FaceID (khi tắt luôn fallback Password).</td></tr>
+                  <tr><td><code>stop</code></td><td>Admin</td><td>Dừng tiến trình Daemon an toàn.</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p><strong>Mã trạng thái (<code>status</code>) chuẩn:</strong> <code>OK</code>, <code>SUCCESS</code>, <code>FAILED</code>, <code>BYPASS</code> (khi FaceID đang tắt), <code>NOT_ENROLLED</code>, <code>LOCKED_OUT</code>, <code>CAMERA_BUSY</code>, <code>RATE_LIMITED</code>, <code>PERMISSION_DENIED</code>, <code>STOPPING</code>.</p>
+            <p><strong>Sự kiện streaming (<code>event</code>):</strong> <code>progress</code> (<code>{"event": "progress", "message": "..."}</code>).</p>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>7.3. Cầu nối Frontend ↔ Python Backend (<code>FaceIDApi</code> trong <code>gui/modern_gui.py</code>)</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Nhóm chức năng</th>
+                  <th>Các phương thức public gọi từ <code>window.pywebview.api.*</code></th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>Khởi tạo &amp; Cấu hình</strong></td>
+                  <td><code>get_initial_data()</code>, <code>save_settings(...)</code>, <code>set_masked_face_mode(enabled)</code>, <code>daemon_ctl(action)</code>, <code>set_window(win)</code> <em>(gắn cửa sổ PyWebView)</em></td>
+                </tr>
+                <tr>
+                  <td><strong>Quản lý Khuôn mặt</strong></td>
+                  <td><code>get_users()</code>, <code>enroll_face(name)</code>, <code>delete_face(name)</code>, <code>verify_interactive(...)</code></td>
+                </tr>
+                <tr>
+                  <td><strong>Camera Test &amp; Liveness</strong></td>
+                  <td><code>get_mjpeg_url()</code>, <code>start_cam()</code>, <code>stop_cam()</code>, <code>set_cam_view_mode(mode)</code>, <code>set_target_user(name)</code>, <code>reset_challenge()</code></td>
+                </tr>
+                <tr>
+                  <td><strong>Tích hợp Màn hình khóa</strong></td>
+                  <td><code>check_winlock_status()</code>, <code>install_windows_lock()</code>, <code>check_install_progress()</code>, <code>install_linux_with_sudo(pw)</code>, <code>uninstall_windows_lock()</code></td>
+                </tr>
+                <tr>
+                  <td><strong>Mật khẩu dự phòng &amp; Nhật ký</strong></td>
+                  <td><code>has_fallback_password()</code>, <code>has_windows_password()</code>, <code>set_initial_fallback_password(...)</code>, <code>change_fallback_password(...)</code>, <code>get_audit_events()</code>, <code>get_logs()</code>, <code>clear_all_logs()</code></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 8 -->
+      <section id="sec-8">
+        <div class="section-head">
+          <div class="section-num">08</div>
+          <h2>Tích hợp Hệ điều hành: Windows &amp; Ubuntu/Linux</h2>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <h3>8.1. Windows 10/11 (Credential Provider C++ DLL)</h3>
+            <ul>
+              <li><strong>Kiến trúc Secure Desktop:</strong> DLL COM 64-bit <code>SampleV2CredentialProvider.dll</code> cài vào <code>C:\Windows\System32\</code>, đăng ký <code>CLSID_CSample = {5fd3d285-0dd9-4362-8855-e0abaacd4af6}</code> để <code>LogonUI.exe</code> nạp trên Winlogon Secure Desktop.</li>
+              <li><strong>Phân biệt ngữ cảnh &amp; LSA Secret:</strong> <code>CSampleCredential.cpp</code> tự phân biệt <code>CPUS_UNLOCK_WORKSTATION</code> (<code>windows-unlock</code>) vs <code>CPUS_LOGON</code> (<code>windows-logon</code>); đọc mật khẩu Windows đã liên kết từ <strong>Windows LSA Secret</strong> (<code>L$FaceIDHybridWinPassword</code>, chỉ <code>SYSTEM</code> đọc được) qua <code>GetStoredWindowsPassword()</code>, đóng gói <code>KERB_INTERACTIVE_UNLOCK_LOGON</code> gửi <code>lsass.exe</code> và xóa sạch mật khẩu trên RAM bằng <code>SecureZeroMemory()</code>.</li>
+              <li><strong>Tự khởi động tức thì (<code>ONSTART</code>):</strong> <code>install_win_credential_provider.ps1</code> tạo Scheduled Task <code>FaceID_Hybrid_Daemon</code> chạy dưới quyền <code>SYSTEM</code> ngay lúc boot để sẵn sàng ngay ở màn hình LogonUI.</li>
+              <li><strong>Giao tiếp thời gian thực:</strong> Dùng Winsock2 (<code>ws2_32.dll</code>) mở TCP tới <code>127.0.0.1:8888</code>, bắt từng dòng <code>{"event":"progress"}</code> và gọi <code>ICredentialProviderCredentialEvents::SetFieldString</code> cập nhật trạng thái tiếng Việt lên màn hình <code>Win + L</code>. Camera mở qua <code>cv2.CAP_DSHOW</code> (~0.6s).</li>
+            </ul>
+            <div class="code-block">
+              <div class="code-header">
+                <span>Build lại C++ DLL (MinGW w64devkit) &amp; Cài vào System32</span>
+                <button class="copy-btn" type="button">Copy</button>
+              </div>
+              <pre><code># 1. Biên dịch lại SampleV2CredentialProvider.dll
+cd platforms\windows\credential_provider
+powershell -ExecutionPolicy Bypass -File .\build_dll.ps1
+
+# 2. Cài đặt DLL vào System32 + Registry + Scheduled Task (Run as Admin)
+cd ..\..\..
+.\install_win_lock.bat</code></pre>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>8.2. Ubuntu 24.04 / Linux (PAM + systemd + GDM)</h3>
+            <ul>
+              <li><strong>Tích hợp PAM:</strong> Chèn <code>pam_exec.so</code> gọi <code>scripts/faceid_pam_client.py</code> vào các dịch vụ <code>sudo</code>, <code>su</code>, <code>polkit-1</code>, <code>gdm-password</code>, <code>gnome-screensaver</code>.</li>
+              <li><strong>Systemd Service:</strong> <code>platforms/linux/service/faceid-auth.service</code> chạy kiểu <code>Type=notify</code>, <code>User=root</code>, <code>Group=video</code>, cấu hình thiết bị <code>PrivateDevices=false</code> + <code>DeviceAllow=char-video4linux rw</code> + <code>DevicePolicy=closed</code> để truy cập <code>/dev/video0</code> ổn định và tạo symlink <code>/var/lib/faceid</code> đồng bộ khóa/template.</li>
+              <li><strong>GUI Onboarding thông minh:</strong> <code>modern_gui.py</code> thử kích hoạt bằng <code>pkexec</code> trước; nếu môi trường desktop không hiện hộp thoại Polkit, UI tự mở ô nhập mật khẩu <code>sudo -S</code> fallback (<code>#linuxSudoFallback</code>).</li>
+              <li><strong>Quy ước xuống dòng:</strong> Toàn bộ file <code>*.sh</code>, <code>platforms/linux/*</code>, <code>scripts/faceidctl</code> <strong>bắt buộc dùng LF</strong> (không CRLF).</li>
+            </ul>
+            <div class="code-block">
+              <div class="code-header">
+                <span>Cài đặt &amp; Kiểm tra dịch vụ trên Ubuntu</span>
+                <button class="copy-btn" type="button">Copy</button>
+              </div>
+              <pre><code># Cài đặt PAM + systemd service
+sudo bash install_ubuntu_lock.sh
+
+# Kiểm tra trạng thái &amp; log dịch vụ
+systemctl status faceid-auth.service
+./scripts/faceidctl status</code></pre>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:16px;">
+          <h3>8.3. Đóng gói Phát hành (Windows Setup.exe &amp; Ubuntu .DEB)</h3>
+          <div class="grid-2">
+            <div>
+              <ul>
+                <li><strong>Windows (<code>PyInstaller --onedir</code> + <code>Inno Setup 6</code>):</strong> Đóng gói <code>BaymaxDaemon.exe</code> và <code>BaymaxDashboard.exe</code> dùng chung <code>_internal/</code> (tránh <code>--onefile</code> giải nén ra <code>%TEMP%</code> gây rủi ro DLL hijacking).</li>
+                <li><strong>Tách 2 vùng an toàn (<code>core/fhs.py</code> <code>IS_FROZEN</code>):</strong>
+                  <ul>
+                    <li><code>C:\Program Files\BaymaxFaceID\</code>: chứa <code>.exe</code>, <code>models/*.onnx</code>, <code>cohort_lfw.npy</code> (chỉ <code>SYSTEM</code>/<code>Administrators</code> sửa, <code>Users</code> chỉ đọc <code>RX</code>).</li>
+                    <li><code>%PROGRAMDATA%\BaymaxFaceID\</code>: chứa <code>config/</code>, <code>data/embeddings/</code>, <code>daemon.log</code>, <code>template.key</code>, <code>ipc.key</code> (khóa NTFS ACL qua <code>icacls</code>).</li>
+                  </ul>
+                </li>
+                <li><strong>Xác thực IPC bản đóng gói:</strong> <code>core/server.py</code> chỉ cho phép <code>BaymaxDashboard.exe</code>/<code>BaymaxDaemon.exe</code> nằm đúng thư mục cài đặt kèm <code>ipc_token</code>.</li>
+              </ul>
+            </div>
+            <div>
+              <ul>
+                <li><strong>Ubuntu (<code>.deb</code> chuẩn FHS):</strong> Đóng gói binary vào <code>/opt/baymax-faceid/</code>, model vào <code>/usr/share/faceid/models/</code>, cấu hình vào <code>/etc/faceid/</code> (<code>conffiles</code>), dữ liệu vào <code>/var/lib/faceid/</code>; <code>DEBIAN/postinst</code> tự gắn PAM + <code>systemd</code>.</li>
+              </ul>
+              <div class="code-block">
+                <div class="code-header">
+                  <span>Build bộ cài Windows BaymaxFaceID_Setup.exe (local)</span>
+                  <button class="copy-btn" type="button">Copy</button>
+                </div>
+                <pre><code># Build PyInstaller (--onedir) + compile Inno Setup -&gt; dist\BaymaxFaceID_Setup.exe
+powershell -ExecutionPolicy Bypass -File .\packaging\windows\build_release.ps1</code></pre>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 9 -->
+      <section id="sec-9">
+        <div class="section-head">
+          <div class="section-num">09</div>
+          <h2>Hướng dẫn Onboarding &amp; Thiết lập Môi trường Dev</h2>
+        </div>
+
+        <div class="card">
+          <h3>9.1. Yêu cầu &amp; Cài đặt nhanh (Windows PowerShell)</h3>
+          <div class="code-block">
+            <div class="code-header">
+              <span>Setup Python 3.11 Virtual Environment</span>
+              <button class="copy-btn" type="button">Copy</button>
+            </div>
+            <pre><code># 1. Clone repo &amp; chuyển sang nhánh faceid
+git clone https://github.com/DoctorFear/faceid-auth-desktop.git
+cd faceid-auth-desktop
+git checkout faceid
+
+# 2. Tạo venv và cài dependencies
+python -m venv venv
+.\venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+
+# 3. Chạy kiểm tra sức khỏe toàn hệ thống (10 hạng mục)
+.\venv\Scripts\python.exe scripts\system_health_audit.py</code></pre>
+          </div>
+
+          <h3>9.2. Các Lệnh Chạy Thường Dùng Hàng Ngày</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Mục đích</th>
+                  <th>Lệnh thực thi</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Mở giao diện quản trị Modern GUI</td>
+                  <td><code>.\open_modern_dashboard.bat</code> (hoặc <code>.\venv\Scripts\python.exe gui\modern_gui.py</code>)</td>
+                </tr>
+                <tr>
+                  <td>Chạy Daemon trực tiếp ở chế độ Debug</td>
+                  <td><code>.\venv\Scripts\python.exe daemon.py</code></td>
+                </tr>
+                <tr>
+                  <td>Đăng ký khuôn mặt từ dòng lệnh (CLI)</td>
+                  <td><code>.\venv\Scripts\python.exe scripts\enroll.py &lt;TenUser&gt;</code></td>
+                </tr>
+                <tr>
+                  <td>Kiểm thử nhận diện trực quan 1:N qua OpenCV</td>
+                  <td><code>.\venv\Scripts\python.exe scripts\verify_interactive.py</code></td>
+                </tr>
+                <tr>
+                  <td>Kiểm tra toàn diện hệ thống (10/10 Audit)</td>
+                  <td><code>.\venv\Scripts\python.exe scripts\system_health_audit.py</code></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 10 -->
+      <section id="sec-10">
+        <div class="section-head">
+          <div class="section-num">10</div>
+          <h2>Kiểm thử, Đánh giá &amp; Xử lý Sự cố (Troubleshooting)</h2>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <h3>10.1. Bộ Công cụ Kiểm thử Có sẵn</h3>
+            <ul>
+              <li><code>scripts/system_health_audit.py</code>: Kiểm tra 10 hạng mục (Config/Policy, ONNX Models, Fusion AUC, 8 Liveness, Rate Limit, 1:N Store, Live Socket IPC, System32 DLL, FaceIDApi, Log Hygiene).</li>
+              <li><code>eval/fuzz_socket.py</code>: Gửi payload dị dạng/quá kích thước/rỗng vào cổng IPC để kiểm chứng khả năng chịu lỗi Fail-Closed.</li>
+              <li><code>eval/benchmark.py</code> &amp; <code>eval/metrics.py</code>: Đo độ trễ từng tầng AI và tính các chỉ số sinh trắc học chuẩn ISO/IEC (<code>FAR</code>, <code>FRR</code>, <code>EER</code>, <code>APCER</code>, <code>BPCER</code>).</li>
+            </ul>
+          </div>
+
+          <div class="card">
+            <h3>10.2. Bảng Xử lý Sự cố Thường gặp</h3>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Hiện tượng</th>
+                    <th>Nguyên nhân &amp; Cách xử lý</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>Sửa C++ DLL nhưng <code>Win + L</code> vẫn hiện giao diện cũ</td>
+                    <td>Bản DLL mới chỉ mới build trong repo, chưa copy vào <code>System32</code>. Chạy lại <code>install_win_lock.bat</code> với quyền Administrator.</td>
+                  </tr>
+                  <tr>
+                    <td>Log báo từ chối nạp template (<code>HMAC KHONG KHOP</code>)</td>
+                    <td>File <code>.npy</code> bị sửa ngoài luồng hoặc thiếu bản ghi trong <code>.manifest.json</code>. Đăng ký lại khuôn mặt qua GUI/<code>enroll.py</code>.</td>
+                  </tr>
+                  <tr>
+                    <td>Mở GUI không có Wi-Fi bị lỗi giao diện</td>
+                    <td>Kiểm tra đủ thư mục <code>gui/web/assets/</code> (Tailwind, Font Awesome, Plus Jakarta Sans) và đảm bảo <code>index.html</code> không chứa URL <code>http(s)://</code>.</td>
+                  </tr>
+                  <tr>
+                    <td>Linux lỗi không mở được <code>/dev/video0</code> trong systemd</td>
+                    <td>Đảm bảo unit <code>faceid-auth.service</code> có <code>Group=video</code>, <code>PrivateDevices=false</code>, <code>DeviceAllow=char-video4linux rw</code> và reload systemd.</td>
+                  </tr>
+                  <tr>
+                    <td>Chạy <code>build_dll.ps1</code> báo không tìm thấy <code>g++.exe</code> / <code>windres.exe</code></td>
+                    <td>Script tìm bộ biên dịch MinGW 64-bit tại <code>%LOCALAPPDATA%\Programs\w64devkit\bin</code>. Cần tải giải nén <code>w64devkit</code> vào đúng đường dẫn đó (hoặc sửa biến <code>$devkitBin</code> trong <code>build_dll.ps1</code>).</td>
+                  </tr>
+                  <tr>
+                    <td>Nhận lỗi <code>CAMERA_BUSY</code> khi quét mở khóa / đăng ký</td>
+                    <td>Webcam đang bị chiếm bởi Tab Camera của Modern GUI hoặc Zoom/Meet/OBS. Tắt Tab Camera hoặc ứng dụng khác (hệ thống tự fallback sang mật khẩu an toàn, không treo).</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 11 -->
+      <section id="sec-11">
+        <div class="section-head">
+          <div class="section-num">11</div>
+          <h2>Hướng dẫn Mở rộng Hệ thống (Extensibility Playbook)</h2>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <h3>11.1. Thêm 1 Hành động Liveness mới</h3>
+            <ol>
+              <li>Khai báo enum mới trong <code>ActionType</code> tại <code>core/liveness.py</code> (nếu không phụ thuộc miệng/mũi thì thêm vào <code>MASK_SAFE_ACTIONS</code>).</li>
+              <li>Đặt ngưỡng tương ứng vào <code>core/constants.py</code> (tránh hard-code).</li>
+              <li>Bổ sung nhánh kiểm tra trong <code>ChallengeResponseDetector.check_action()</code>.</li>
+              <li>Chạy <code>scripts/system_health_audit.py</code> và test trực tiếp trên Tab Camera của Modern GUI.</li>
+            </ol>
+          </div>
+
+          <div class="card">
+            <h3>11.2. Thêm 1 Ngữ cảnh Policy hoặc API GUI mới</h3>
+            <ol>
+              <li><strong>Thêm Policy ngữ cảnh:</strong> Thêm khóa dịch vụ mới vào <code>contextual_policies</code> trong <code>config/policy.json</code> với đủ các trường <code>decision_threshold</code>, <code>sim_threshold</code>, <code>require_active_liveness</code>, <code>active_timeout_sec</code>.</li>
+              <li><strong>Thêm API cho GUI:</strong> Khai báo phương thức public mới trên class <code>FaceIDApi</code> trong <code>gui/modern_gui.py</code>, sau đó gọi bất đồng bộ <code>await window.pywebview.api.&lt;ten_ham&gt;()</code> từ <code>gui/web/index.html</code>.</li>
+              <li><strong>Quy tắc vàng khi sửa ngưỡng:</strong> Mọi ngưỡng AI đều phải chỉnh tại <code>core/constants.py</code> để Daemon, GUI và Enroll luôn đồng nhất 100%.</li>
+            </ol>
+          </div>
+        </div>
+
+        <div class="callout success">
+          <strong>Hoàn tất tài liệu Dev v2.1.0</strong>
+          Tài liệu này hoạt động 100% offline, hỗ trợ tìm kiếm nhanh, chế độ sáng/tối và tối ưu sẵn bố cục <code>@media print</code> để bấm <strong>In / Xuất PDF</strong> nộp trực tiếp.
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <button class="mobile-toggle" id="mobileToggle" type="button">☰ Mục lục</button>
+
+  <script>
+    // 1. Theme toggle
+    const btnTheme = document.getElementById('btnTheme');
+    const savedTheme = localStorage.getItem('baymax_devdoc_theme') || 'light';
+    document.documentElement.setAttribute('data-theme', savedTheme);
+    btnTheme.textContent = savedTheme === 'dark' ? 'Giao diện sáng' : 'Giao diện tối';
+    btnTheme.addEventListener('click', () => {
+      const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      localStorage.setItem('baymax_devdoc_theme', next);
+      btnTheme.textContent = next === 'dark' ? 'Giao diện sáng' : 'Giao diện tối';
+    });
+
+    // 2. Mobile sidebar toggle
+    const sidebar = document.getElementById('sidebar');
+    const mobileToggle = document.getElementById('mobileToggle');
+    mobileToggle.addEventListener('click', () => sidebar.classList.toggle('open'));
+    document.querySelectorAll('#tocNav a').forEach(a => {
+      a.addEventListener('click', () => sidebar.classList.remove('open'));
+    });
+
+    // 3. Scrollspy active TOC link
+    const sections = Array.from(document.querySelectorAll('main section[id]'));
+    const navLinks = Array.from(document.querySelectorAll('#tocNav a'));
+    const onScroll = () => {
+      let current = sections[0]?.id || '';
+      const pos = window.scrollY + 120;
+      for (const sec of sections) {
+        if (!sec.classList.contains('hidden-search') && sec.offsetTop <= pos) {
+          current = sec.id;
+        }
+      }
+      navLinks.forEach(a => {
+        a.classList.toggle('active', a.getAttribute('href') === '#' + current);
+      });
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+
+    // 4. Instant full-text section filter
+    const searchInput = document.getElementById('searchInput');
+    searchInput.addEventListener('input', () => {
+      const q = searchInput.value.trim().toLowerCase();
+      sections.forEach(sec => {
+        const match = !q || sec.textContent.toLowerCase().includes(q);
+        sec.classList.toggle('hidden-search', !match);
+        const link = document.querySelector(`#tocNav a[href="#${sec.id}"]`);
+        if (link) link.style.opacity = match ? '1' : '0.35';
+      });
+    });
+
+    // 5. Copy code buttons
+    document.querySelectorAll('.copy-btn').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const pre = btn.closest('.code-block')?.querySelector('pre');
+        if (!pre) return;
+        try {
+          await navigator.clipboard.writeText(pre.innerText);
+          const orig = btn.textContent;
+          btn.textContent = 'Đã copy!';
+          setTimeout(() => (btn.textContent = orig), 1400);
+        } catch {
+          btn.textContent = 'Lỗi copy';
+        }
+      });
+    });
+
+    // 6. Full File Dictionary category + owner combined filter
+    const filterButtons = Array.from(document.querySelectorAll('#fileFilterBar .filter-pill'));
+    const ownerButtons = Array.from(document.querySelectorAll('#ownerFilterBar .filter-pill'));
+    const dictRows = Array.from(document.querySelectorAll('#fullFileDictTable tbody tr'));
+    let activeCat = 'all';
+    let activeOwner = 'all';
+
+    function applyFileDictFilters() {
+      dictRows.forEach(row => {
+        const matchCat = activeCat === 'all' || row.getAttribute('data-cat') === activeCat;
+        const rowOwner = row.getAttribute('data-owner') || 'all';
+        const matchOwner = activeOwner === 'all' || rowOwner === activeOwner || rowOwner === 'all';
+        row.style.display = (matchCat && matchOwner) ? '' : 'none';
+      });
+    }
+
+    filterButtons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        activeCat = btn.getAttribute('data-filter');
+        filterButtons.forEach(b => b.classList.toggle('active', b === btn));
+        applyFileDictFilters();
+      });
+    });
+
+    ownerButtons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        activeOwner = btn.getAttribute('data-owner');
+        ownerButtons.forEach(b => b.classList.toggle('active', b === btn));
+        applyFileDictFilters();
+      });
+    });
+  </script>
+</body>
+</html>
