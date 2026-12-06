@@ -68,6 +68,7 @@ LIVENESS_LOOK_UP_ABS_PITCH = 999.0
 
 LIVENESS_POSE_HOLD_FRAMES = 2  # Số frame giữ tư thế để xác nhận cử động
 
+
 # ==============================================================================
 # 5. CHỐNG GIẢ MẠO THỤ ĐỘNG & ĐỐI KHỚP ĐA PHƯƠNG THỨC (PAD & FUSION)
 # ==============================================================================
@@ -120,4 +121,3 @@ MASKED_DECISION_OFFSET = 0.05          # Độ giảm ngưỡng Decision cho ch�
 MASKED_MIN_SIM_THRESHOLD = 0.52        # Sàn bảo vệ chống nhận nhầm tối thiểu khi đeo khẩu trang
 MASKED_MIN_DECISION_THRESHOLD = 0.58   # Sàn quyết định tối thiểu khi đeo khẩu trang
 MASKED_PAD_BOOST = 0.12                # Bù nhẹ điểm MiniFASNet khi bề mặt khẩu trang trơn làm giảm score
-

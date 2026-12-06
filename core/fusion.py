@@ -3,6 +3,7 @@ import json
 import numpy as np
 from dataclasses import dataclass
 from core.constants import DEFAULT_SIM_THRESHOLD, DEFAULT_DECISION_THRESHOLD
+from core.security import verify_config_file
 
 
 @dataclass
@@ -47,6 +48,9 @@ class MultiModalFusionEngine:
         loaded_from_json = False
         if os.path.exists(model_config):
             try:
+                cfg_ok, cfg_msg = verify_config_file(model_config)
+                if not cfg_ok:
+                    raise ValueError(f"Kiem tra toan ven HMAC that bai: {cfg_msg}")
                 with open(model_config, "r", encoding="utf-8") as f:
                     cfg = json.load(f)
                 self.weights = np.array(cfg["weights"], dtype=np.float32)

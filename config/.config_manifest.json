@@ -1,4 +1,5 @@
 {
-  "config.json": "93fd00a53e5847646ed14cc8bb85cde4dd5bfb07b093b6ed6f096446d4df6ffc",
-  "policy.json": "ef56fa7ce1ca91c29ccbeb5672186c33da06ac13561cd7521dd2a049f5fdd3ba"
+  "config.json": "930264794bc310262454567dcbe87263780c1d0ee6460412ee3d50f65d9a498b",
+  "fusion_model.json": "b5cb00333928b0f9065c63fe1ecc25d761a4a887b7069fe9f423047ceda60de9",
+  "policy.json": "a1de894d1b5f3c5721346337cd09bad168e45f27dfc01ad57c805cbc41dece13"
 }

@@ -1,20 +1,27 @@
 {
     "weights": [
-        7.7505,
-        10.0674,
-        2.9166,
-        4.2205
+        5.81,
+        9.9267,
+        -0.1211,
+        0.0
     ],
-    "intercept": -19.2108,
+    "intercept": -13.0885,
     "decision_threshold": 0.68,
-    "eer": 0.0,
-    "auc": 1.0,
-    "mean_accuracy": 1.0,
+    "eer": 0.0389,
+    "auc": 0.998,
+    "mean_accuracy": 0.977,
     "features": [
         "calib_passive",
         "snorm_sim",
         "fiqa_score",
         "active_passed"
     ],
-    "trained_at": "2026-11-27 22:41:04"
+    "dataset": "Real Webcam (4 genuine + 4 phone spoof sessions, n=240) + LFW Impostors (n=150)",
+    "cv_method": "StratifiedGroupKFold (4-fold by session/identity)",
+    "metrics_at_068": {
+        "frr_bpcer": 0.0583,
+        "apcer_phone": 0.0,
+        "far_lfw": 0.0133
+    },
+    "trained_at": "2026-12-06 20:55:44"
 }

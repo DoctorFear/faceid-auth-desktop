@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Baymax FaceID Hybrid v2.1.0 — Bộ Slide Thuyết Trình (19 Slides)</title>
+  <title>Baymax FaceID Hybrid v2.1.0 — Bộ Slide Thuyết Trình Tổng Quan (12 Slides)</title>
   <link rel="stylesheet" href="../../gui/web/assets/fontawesome/css/all.min.css">
   <link rel="stylesheet" href="../../gui/web/assets/fonts/plus-jakarta-sans.css">
   <style>
@@ -59,8 +59,8 @@
       background: linear-gradient(135deg, #0f172a 0%, #0c4a6e 58%, #0284c7 100%);
       color: #fff;
       justify-content: space-between;
-      gap: 18px;
-      padding: 34px 48px;
+      gap: 16px;
+      padding: 30px 44px;
     }
 
     .cover-top {
@@ -90,7 +90,7 @@
       letter-spacing: 0.6px;
     }
 
-    /* Dark Spotlight Slide (Code & Live Demo) */
+    /* Dark Spotlight Slide (Demo) */
     .slide-container.dark-spotlight {
       background-color: #0f172a;
       background-image: radial-gradient(#1e293b 1.5px, transparent 1.5px);
@@ -119,7 +119,7 @@
 
     .dark-spotlight .box-title { color: #ffffff; }
     .dark-spotlight .bullet-list,
-    .dark-spotlight .step-list { color: #cbd5e1; font-size: 14.8px; }
+    .dark-spotlight .step-list { color: #cbd5e1; font-size: 14.5px; }
     .dark-spotlight .step-num { background: #0f172a; color: #38bdf8; border-color: #38bdf8; }
     .dark-spotlight code { background: #0f172a; color: #38bdf8; border: 1px solid #334155; padding: 1px 6px; }
     .dark-spotlight .hud-footer { background: #020617; border-color: #38bdf8; }
@@ -162,24 +162,40 @@
     }
 
     .cover h1 {
-      font-size: 44px;
+      font-size: 42px;
       font-weight: 900;
       line-height: 1.15;
       letter-spacing: -0.02em;
     }
 
     .cover p.lead {
-      font-size: 18.5px;
-      line-height: 1.5;
+      font-size: 17.5px;
+      line-height: 1.48;
       color: #e2e8f0;
       max-width: 860px;
+    }
+
+    .tech-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 2px;
+    }
+    .tech-pill {
+      font-family: 'Cascadia Code', Consolas, monospace;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 10px;
+      background: rgba(15, 23, 42, 0.6);
+      border: 1.5px solid rgba(186, 230, 253, 0.55);
+      color: #bae6fd;
     }
 
     .team-grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       gap: 16px;
-      margin-top: 8px;
+      margin-top: 6px;
     }
 
     .team-card {
@@ -187,13 +203,13 @@
       color: var(--ink);
       border: 4px solid var(--ink);
       box-shadow: 6px 6px 0px var(--ink);
-      padding: 14px 16px;
+      padding: 13px 16px;
     }
     .team-card.blue-top { border-top: 8px solid var(--blue); }
     .team-card.green-top { border-top: 8px solid var(--green); }
     .team-card.purple-top { border-top: 8px solid var(--purple); }
-    .team-card strong { display: block; font-size: 15.5px; font-weight: 800; margin-bottom: 4px; }
-    .team-card span { font-size: 13.5px; color: #334155; font-weight: 600; }
+    .team-card strong { display: block; font-size: 15px; font-weight: 800; margin-bottom: 4px; }
+    .team-card span { font-size: 13.2px; color: #334155; font-weight: 600; }
 
     /* HUD Header */
     .hud-header {
@@ -446,17 +462,6 @@
     .kpi-title { font-size: 15px; font-weight: 800; margin-bottom: 4px; }
     .kpi-sub { font-size: 13px; color: #475569; font-weight: 600; }
 
-    .terminal-cmd {
-      background: var(--ink);
-      color: #34d399;
-      border: 3px solid var(--ink);
-      padding: 10px 14px;
-      font-family: 'Cascadia Code', Consolas, monospace;
-      font-size: 13.5px;
-      font-weight: 700;
-      line-height: 1.5;
-    }
-
     .formula-box {
       background: var(--ink);
       color: #e2e8f0;
@@ -480,15 +485,6 @@
     }
     .alert-strip.blue { background: #dbeafe; color: #1e40af; }
     .alert-strip.amber { background: #fef3c7; color: #92400e; }
-
-    .mini-chip {
-      border: 2.5px solid var(--ink);
-      background: #f8fafc;
-      padding: 9px 12px;
-      font-size: 13.2px;
-      line-height: 1.4;
-    }
-    .mini-chip strong { display: block; margin-bottom: 3px; font-size: 13.5px; }
 
     /* Footer */
     .hud-footer {
@@ -546,31 +542,35 @@
 </head>
 <body>
 
-  <!-- ==================== SLIDE 1: COVER ==================== -->
+  <!-- ==================== SLIDE 1: COVER + TECH STACK ==================== -->
   <section class="slide-container cover" id="s1">
     <div class="cover-top">
-      <div style="display:flex;flex-direction:column;gap:18px;">
+      <div style="display:flex;flex-direction:column;gap:14px;">
         <div class="cover-tags">
           <span class="cover-badge">BAYMAX FACEID HYBRID · v2.1.0</span>
-          <span class="cover-badge">100% OFFLINE · ZERO-IMAGE RETENTION</span>
+          <span class="cover-badge">10 PHÚT THUYẾT TRÌNH + 5 PHÚT DEMO</span>
           <span class="cover-badge">WINDOWS 10/11 &amp; UBUNTU 24.04</span>
         </div>
         <h1>Xác Thực Khuôn Mặt<br>Sinh Trắc Học Đa Nền Tảng</h1>
         <p class="lead">
           Mở khóa máy tính bằng <strong>Webcam RGB thông thường (0đ)</strong> trong ~0.6–1.5s,
-          hỗ trợ nhận diện khi đeo khẩu trang, chống giả mạo đa tầng và bảo mật <strong>Fail-Closed</strong>.
+          hỗ trợ đeo khẩu trang, chống giả mạo đa tầng và bảo mật <strong>Fail-Closed</strong>.
         </p>
+        <div class="tech-strip">
+          <span class="tech-pill">YuNet + MiniFASNetV2 + ArcFace (ONNX CPU)</span>
+          <span class="tech-pill">2D FFT + MediaPipe</span>
+          <span class="tech-pill">C++ COM DLL (Win+L)</span>
+          <span class="tech-pill">Linux PAM + systemd</span>
+          <span class="tech-pill">PyWebView Offline</span>
+          <span class="tech-pill">DPAPI · HMAC-SHA256 · LSA Secret</span>
+        </div>
       </div>
       <div class="cover-scanner">
         <svg viewBox="0 0 210 180" width="200" height="170" xmlns="http://www.w3.org/2000/svg">
           <rect x="25" y="15" width="160" height="150" rx="14" fill="#0f172a" stroke="#334155" stroke-width="2"/>
-          <!-- Corner brackets -->
           <path d="M40 48 V30 H58 M152 30 H170 V48 M40 132 V150 H58 M152 150 H170 V132" fill="none" stroke="#38bdf8" stroke-width="4" stroke-linecap="round"/>
-          <!-- Face silhouette -->
           <ellipse cx="105" cy="90" rx="38" ry="48" fill="none" stroke="#64748b" stroke-width="2" stroke-dasharray="4,4"/>
-          <!-- Scan line -->
           <line x1="42" y1="90" x2="168" y2="90" stroke="#34d399" stroke-width="2.5"/>
-          <!-- 5 YuNet Landmarks -->
           <circle cx="88" cy="76" r="4.5" fill="#fbbf24"/>
           <circle cx="122" cy="76" r="4.5" fill="#fbbf24"/>
           <circle cx="105" cy="94" r="4.5" fill="#fbbf24"/>
@@ -583,45 +583,45 @@
     <div class="team-grid">
       <div class="team-card blue-top">
         <strong>Thành viên 1 — OS &amp; IPC</strong>
-        <span>Flow 1 &amp; 2: Cài đặt nền, Win+L DLL, Ubuntu PAM</span>
+        <span>Slide 3–5: Kiến trúc 4 tầng, Win+L DLL, Ubuntu PAM</span>
       </div>
       <div class="team-card green-top">
         <strong>Thành viên 2 — Dữ liệu &amp; AI</strong>
-        <span>Flow 3 &amp; 4: Enroll 5 góc, AI Pipeline, Mask &amp; Liveness</span>
+        <span>Slide 6–8: Enroll 5 góc, AI 6 chốt, Mask &amp; Liveness</span>
       </div>
       <div class="team-card purple-top">
         <strong>Thành viên 3 — Bảo mật &amp; QA</strong>
-        <span>Flow 5 &amp; 6: DPAPI/HMAC, GUI Offline, Audit &amp; Fuzzing</span>
+        <span>Slide 9–11: STRIDE, GUI, Đóng gói &amp; Kiểm thử</span>
       </div>
     </div>
   </section>
 
-  <!-- ==================== SLIDE 2: ĐẶT VẤN ĐỀ ==================== -->
+  <!-- ==================== SLIDE 2: ĐẶT VẤN ĐỀ & SO SÁNH ==================== -->
   <section class="slide-container" id="s2">
     <div class="hud-header">
-      <div class="stage-badge"><i class="fa-solid fa-bullseye" style="color:#2563eb;"></i><span>TV1 · ĐẶT VẤN ĐỀ &amp; SO SÁNH</span></div>
+      <div class="stage-badge"><i class="fa-solid fa-bullseye" style="color:#2563eb;"></i><span>MỞ ĐẦU · BÀI TOÁN &amp; MỤC TIÊU</span></div>
       <div class="hud-tags"><span class="tag blue">RGB WEBCAM 0Đ</span><span class="tag green">OFFLINE 100%</span><span class="tag dark">DUAL-PLATFORM</span></div>
     </div>
     <div class="title-block">
-      <span class="sub-pill">BÀI TOÁN THỰC TẾ</span>
+      <span class="sub-pill">TỔNG QUAN DỰ ÁN (45s)</span>
       <h2 class="slide-title">Vì Sao Xây Dựng Baymax FaceID Hybrid?</h2>
     </div>
     <div class="content-body">
       <table class="pixel-table">
         <thead>
-          <tr><th>Tiêu chí</th><th>Windows Hello / Howdy</th><th>Baymax FaceID Hybrid (Nhóm thực hiện)</th></tr>
+          <tr><th>Tiêu chí</th><th>Mật khẩu truyền thống</th><th>Windows Hello (IR)</th><th>Baymax FaceID Hybrid (Nhóm thực hiện)</th></tr>
         </thead>
         <tbody>
-          <tr><td><strong>Phần cứng</strong></td><td>Bắt buộc Camera Hồng ngoại (IR) đắt tiền</td><td><strong>Webcam RGB thông thường (0 VNĐ)</strong></td></tr>
-          <tr><td><strong>Chống giả mạo</strong></td><td>Phụ thuộc cảm biến IR phần cứng</td><td><strong>Đa tầng phần mềm:</strong> 2D FFT Moiré + MiniFASNetV2 + 8 Liveness</td></tr>
-          <tr><td><strong>Đa nền tảng</strong></td><td>Đơn nền tảng (chỉ Windows hoặc chỉ Linux)</td><td><strong>Song song:</strong> Windows <code>Win + L</code> DLL &amp; Ubuntu PAM / systemd</td></tr>
-          <tr><td><strong>Khẩu trang &amp; Ngữ cảnh</strong></td><td>Ngưỡng cố định</td><td><strong>Chế độ khẩu trang Periocular</strong> + Policy riêng theo dịch vụ</td></tr>
+          <tr><td><strong>Phần cứng</strong></td><td>Bàn phím</td><td>Camera hồng ngoại (IR) đắt tiền</td><td><strong>Webcam RGB có sẵn (0 VNĐ thêm)</strong></td></tr>
+          <tr><td><strong>Nền tảng</strong></td><td>Mọi OS</td><td>Chỉ Windows</td><td><strong>Đa nền tảng: Windows <code>Win + L</code> &amp; Ubuntu PAM</strong></td></tr>
+          <tr><td><strong>Chống giả mạo &amp; Riêng tư</strong></td><td>Dễ bị nhìn trộm</td><td>Tốt (nhưng đóng nguồn)</td><td><strong>PAD + 2D FFT + 8 Liveness · 100% Offline</strong></td></tr>
+          <tr><td><strong>Khẩu trang &amp; Ngữ cảnh</strong></td><td>Không phụ thuộc</td><td>Thường yêu cầu tháo khẩu trang</td><td><strong>Nhánh khẩu trang Periocular</strong> + Policy theo dịch vụ</td></tr>
         </tbody>
       </table>
       <div class="stat-ribbon">
         <div class="stat-pill-card">
           <div class="big" style="color:#2563eb;">0 VNĐ</div>
-          <div class="meta"><strong>Webcam RGB có sẵn</strong><span>Không cần phần cứng IR</span></div>
+          <div class="meta"><strong>Webcam RGB phổ thông</strong><span>Không cần phần cứng IR</span></div>
         </div>
         <div class="stat-pill-card">
           <div class="big" style="color:#059669;">0.6–1.5s</div>
@@ -629,650 +629,358 @@
         </div>
         <div class="stat-pill-card">
           <div class="big" style="color:#6d28d9;">100%</div>
-          <div class="meta"><strong>Xử lý cục bộ Offline</strong><span>Zero-Image Retention</span></div>
+          <div class="meta"><strong>Xử lý cục bộ Offline</strong><span>Zero-Image Retention (0 Cloud)</span></div>
         </div>
       </div>
     </div>
-    <div class="hud-footer"><span class="status-ok">[OBJECTIVE] ZERO-HARDWARE-COST · MULTI-LAYER ANTI-SPOOFING</span><span>SLIDE 2 / 19</span></div>
+    <div class="hud-footer"><span class="status-ok">[OBJECTIVE] ZERO-HARDWARE-COST · MULTI-LAYER ANTI-SPOOFING</span><span>SLIDE 2 / 12</span></div>
   </section>
 
-  <!-- ==================== SLIDE 3: FLOW 1 (1/3) ==================== -->
+  <!-- ==================== SLIDE 3: KIẾN TRÚC 4 TẦNG ==================== -->
   <section class="slide-container" id="s3">
     <div class="hud-header">
-      <div class="stage-badge"><i class="fa-solid fa-layer-group" style="color:#2563eb;"></i><span>TV1 · FLOW 1: KHỞI ĐỘNG NỀN &amp; VÒNG ĐỜI</span></div>
-      <div class="hud-tags"><span class="tag blue">4-LAYER ARCH</span><span class="tag green">RAM PRELOAD ~135MB</span><span class="tag amber">SHA-256</span><span class="tag dark">DEV_GUIDE · 02</span></div>
+      <div class="stage-badge"><i class="fa-solid fa-layer-group" style="color:#2563eb;"></i><span>TV1 · KIẾN TRÚC TỔNG THỂ</span></div>
+      <div class="hud-tags"><span class="tag blue">4-LAYER ARCH</span><span class="tag green">RAM PRELOAD ~135MB</span><span class="tag amber">SHA-256</span></div>
     </div>
     <div class="title-block">
-      <span class="sub-pill">TẠI SAO KHÔNG NẠP MODEL MỖI LẦN MỞ KHÓA?</span>
+      <span class="sub-pill">KIẾN TRÚC &amp; VÒNG ĐỜI DAEMON (1 PHÚT)</span>
       <h2 class="slide-title">Kiến Trúc 4 Tầng &amp; Cơ Chế Daemon Preloading</h2>
     </div>
     <div class="content-body">
       <div class="flow-pipeline">
-        <div class="flow-node"><i class="fa-solid fa-desktop"></i><div class="layer-lbl">TẦNG 1 · OS CLIENT</div><strong>Win+L DLL / PAM / GUI</strong><span>Gửi JSON &amp; nhận progress</span></div>
+        <div class="flow-node"><i class="fa-solid fa-desktop"></i><div class="layer-lbl">TẦNG 1 · OS/UI</div><strong>Win+L / PAM / GUI</strong><span>COM DLL · pam_exec · WebView</span></div>
         <div class="flow-arrow"><i class="fa-solid fa-angles-right"></i></div>
-        <div class="flow-node highlight"><i class="fa-solid fa-server"></i><div class="layer-lbl">TẦNG 2 · DAEMON NỀN</div><strong>daemon.py → server.py</strong><span>IPC · Peer Auth · RateLimit</span></div>
+        <div class="flow-node highlight"><i class="fa-solid fa-server"></i><div class="layer-lbl">TẦNG 2 · DAEMON</div><strong>core/server.py</strong><span>IPC Gate · Policy · Lockout</span></div>
         <div class="flow-arrow"><i class="fa-solid fa-angles-right"></i></div>
-        <div class="flow-node highlight"><i class="fa-solid fa-brain" style="color:#059669;"></i><div class="layer-lbl">TẦNG 3 · AI TRONG RAM</div><strong>3 Model ONNX (~135MB)</strong><span>Nạp sẵn 1 lần lúc Boot</span></div>
+        <div class="flow-node highlight"><i class="fa-solid fa-brain"></i><div class="layer-lbl">TẦNG 3 · AI ENGINE</div><strong>6 Chốt Kiểm Soát</strong><span>YuNet · FIQA · PAD · ArcFace</span></div>
         <div class="flow-arrow"><i class="fa-solid fa-angles-right"></i></div>
-        <div class="flow-node"><i class="fa-solid fa-database" style="color:#d97706;"></i><div class="layer-lbl">TẦNG 4 · STORAGE</div><strong>Templates &amp; Config</strong><span>.npy (HMAC) · config.json</span></div>
+        <div class="flow-node"><i class="fa-solid fa-vault"></i><div class="layer-lbl">TẦNG 4 · STORAGE</div><strong>Kho An Toàn</strong><span>DPAPI · HMAC · LSA Secret</span></div>
       </div>
-      <div class="cols-2-wide">
+      <div class="cols-2">
         <div class="pixel-box blue-top">
-          <div class="box-header">
-            <div class="box-title"><i class="fa-solid fa-microchip" style="color:#2563eb;"></i> <span class="code-id">daemon.py</span> → <span class="code-id">core/server.py</span> &amp; 3 Model ONNX</div>
-            <span class="tag blue">~135 MB</span>
-          </div>
-          <p style="font-size:13.5px;color:#334155;"><code>daemon.py</code> (entrypoint tiến trình nền) gọi <code>core/server.py</code> (lõi IPC Server điều phối AI) nạp sẵn 3 model vào RAM:</p>
+          <div class="box-header"><div class="box-title"><i class="fa-solid fa-bolt" style="color:#2563eb;"></i> Daemon Preloading (~135 MB RAM)</div><span class="tag blue">TỐI ƯU ĐỘ TRỄ</span></div>
           <ul class="bullet-list">
-            <li><i class="fa-solid fa-cube" style="color:#2563eb;"></i><span><code>models/face_detection_yunet.onnx</code> (~230 KB): phát hiện mặt &amp; 5 mốc.</span></li>
-            <li><i class="fa-solid fa-cube" style="color:#2563eb;"></i><span><code>models/minifasnet_v2.onnx</code> (~1.7 MB): chống giả mạo thụ động (PAD).</span></li>
-            <li><i class="fa-solid fa-cube" style="color:#2563eb;"></i><span><code>models/arcface.onnx</code> (~133 MB): trích xuất vector 512 chiều.</span></li>
+            <li><i class="fa-solid fa-check-circle" style="color:#059669;"></i><span>Nạp sẵn <strong>YuNet</strong>, <strong>MiniFASNetV2</strong>, <strong>ArcFace</strong> và tập template <code>.npy</code> vào RAM ngay khi khởi động máy.</span></li>
+            <li><i class="fa-solid fa-check-circle" style="color:#059669;"></i><span>Tránh trễ 2–3s nạp ONNX mỗi lần bấm <code>Win + L</code> hoặc gõ <code>sudo</code>.</span></li>
           </ul>
         </div>
         <div class="pixel-box green-top">
-          <div class="box-header">
-            <div class="box-title"><i class="fa-solid fa-shield-halved" style="color:#059669;"></i> Kiểm định SHA-256 (<span class="code-id green">config.json</span>)</div>
-            <span class="tag green">FAIL-CLOSED</span>
-          </div>
+          <div class="box-header"><div class="box-title"><i class="fa-solid fa-shield-halved" style="color:#059669;"></i> Kiểm tra toàn vẹn lúc khởi động</div><span class="tag green">FAIL-CLOSED</span></div>
           <ul class="bullet-list">
-            <li><i class="fa-solid fa-check-square" style="color:#059669;"></i><span><code>config/config.json</code> lưu mã băm <strong>SHA-256</strong> chuẩn của 3 file <code>.onnx</code>.</span></li>
-            <li><i class="fa-solid fa-check-square" style="color:#059669;"></i><span>Trước khi nạp RAM, Daemon kiểm tra hash thực tế — sai 1 bit sẽ <strong>ngắt khởi động</strong> chống tráo model backdoor.</span></li>
+            <li><i class="fa-solid fa-fingerprint" style="color:#2563eb;"></i><span>Đối chiếu <strong>SHA-256</strong> của cả 3 mô hình ONNX trong <code>config.json</code> trước khi nạp.</span></li>
+            <li><i class="fa-solid fa-video-slash" style="color:#d97706;"></i><span>Camera chỉ bật đúng lúc xác thực qua context manager &rarr; tắt đèn LED ngay sau khi xong.</span></li>
           </ul>
-          <div class="alert-strip"><i class="fa-solid fa-bolt"></i><span>Kết quả: Mở khóa thực tế chỉ mất ~0.6–1.5 giây!</span></div>
         </div>
       </div>
     </div>
-    <div class="hud-footer"><span class="status-ok">[STATUS: OK] BAYMAX::DAEMON_PRELOAD // 3_ONNX_SHA256_VERIFIED</span><span>FLOW 1 · SLIDE 3 / 19</span></div>
+    <div class="hud-footer"><span class="status-ok">[STATUS: OK] BAYMAX::DAEMON_PRELOAD // 3_ONNX_SHA256_VERIFIED</span><span>SLIDE 3 / 12</span></div>
   </section>
 
-  <!-- ==================== SLIDE 4: FLOW 1 (2/3) ==================== -->
+  <!-- ==================== SLIDE 4: TÍCH HỢP OS ==================== -->
   <section class="slide-container" id="s4">
     <div class="hud-header">
-      <div class="stage-badge"><i class="fa-solid fa-gears" style="color:#2563eb;"></i><span>TV1 · FLOW 1: KHỞI ĐỘNG NỀN &amp; VÒNG ĐỜI</span></div>
-      <div class="hud-tags"><span class="tag blue">WINDOWS 10/11</span><span class="tag purple">UBUNTU 24.04</span><span class="tag green">ONBOARDING</span><span class="tag dark">DEV_GUIDE · 01, 03, 08</span></div>
+      <div class="stage-badge"><i class="fa-solid fa-microchip" style="color:#2563eb;"></i><span>TV1 · TÍCH HỢP HỆ ĐIỀU HÀNH</span></div>
+      <div class="hud-tags"><span class="tag blue">WINLOGON DLL</span><span class="tag amber">LSA SECRET</span><span class="tag purple">UBUNTU PAM</span></div>
     </div>
     <div class="title-block">
-      <span class="sub-pill">ĐÓNG GÓI &amp; TÍCH HỢP VÀO HỆ ĐIỀU HÀNH</span>
-      <h2 class="slide-title">Triển Khai &amp; Cài Đặt Đa Nền Tảng (Windows vs Ubuntu)</h2>
+      <span class="sub-pill">WINDOWS 10/11 &amp; UBUNTU 24.04 (1 PHÚT)</span>
+      <h2 class="slide-title">Tích Hợp Màn Hình Khóa OS: Winlogon DLL &amp; Linux PAM</h2>
     </div>
     <div class="content-body">
       <div class="cols-2">
         <div class="pixel-box blue-top">
-          <div class="box-header"><div class="box-title"><i class="fa-brands fa-windows" style="color:#2563eb;"></i> Nhánh Windows 10 / 11</div><span class="tag blue">MỤC 8.1</span></div>
-          <ul class="step-list">
-            <li><span class="step-num">1</span><span><span class="code-id">build_dll.ps1</span> (MinGW <code>w64devkit</code> 64-bit) biên dịch C++ ra <span class="code-id">SampleV2CredentialProvider.dll</span>.</span></li>
-            <li><span class="step-num">2</span><span><span class="code-id">install_win_lock.bat</span> (UAC Admin): chép DLL vào <code>System32</code>, nạp Registry &amp; tạo Task <strong><code>ONSTART</code></strong> (<code>SYSTEM</code>).</span></li>
-            <li><span class="step-num">3</span><span>Sẵn sàng <strong>trước màn hình đăng nhập đầu tiên</strong>, mở camera <code>CAP_DSHOW</code> (~0.6s). Gỡ bằng <span class="code-id">uninstall_win_lock.bat</span>.</span></li>
+          <div class="box-header"><div class="box-title"><i class="fa-brands fa-windows" style="color:#2563eb;"></i> Windows 10/11 (Secure Desktop)</div><span class="tag blue">COM C++ 64-BIT</span></div>
+          <ul class="bullet-list">
+            <li><i class="fa-solid fa-shield-halved" style="color:#2563eb;"></i><span>COM DLL <code>SampleV2CredentialProvider.dll</code> trong <code>System32</code>, chạy trực tiếp trong <code>LogonUI.exe</code> (Winlogon Secure Desktop).</span></li>
+            <li><i class="fa-solid fa-key" style="color:#059669;"></i><span>Khi mặt khớp, <code>GetStoredWindowsPassword()</code> đọc mật khẩu Windows từ <strong>Windows LSA Secret</strong> (<code>L$FaceIDHybridWinPassword</code> — chỉ quyền <code>SYSTEM</code> đọc được, <strong>không hardcode mật khẩu giả</strong>).</span></li>
+            <li><i class="fa-solid fa-eraser" style="color:#d97706;"></i><span>Đóng gói <code>KERB_INTERACTIVE_UNLOCK_LOGON</code> gửi <code>lsass.exe</code> và xóa sạch RAM bằng <code>SecureZeroMemory()</code>.</span></li>
           </ul>
         </div>
         <div class="pixel-box purple-top">
-          <div class="box-header"><div class="box-title"><i class="fa-brands fa-ubuntu" style="color:#6d28d9;"></i> Nhánh Ubuntu 24.04 / Linux</div><span class="tag purple">MỤC 8.2</span></div>
-          <ul class="step-list">
-            <li><span class="step-num">1</span><span><span class="code-id purple">install_ubuntu_lock.sh</span>: gắn PAM <code>pam_exec.so</code>, đồng bộ <code>/var/lib/faceid</code>, cài bản dịch GDM.</span></li>
-            <li><span class="step-num">2</span><span><span class="code-id purple">faceid-auth.service</span>: <code>systemd</code> <code>Type=notify</code>, <code>Group=video</code>, <code>DeviceAllow=char-video4linux rw</code>.</span></li>
-            <li><span class="step-num">3</span><span>Toàn bộ script Linux giữ chuẩn <strong>LF</strong> (<code>.gitattributes</code>). Gỡ bằng <span class="code-id purple">uninstall_ubuntu_lock.sh</span>.</span></li>
+          <div class="box-header"><div class="box-title"><i class="fa-brands fa-ubuntu" style="color:#6d28d9;"></i> Ubuntu 24.04 LTS (PAM &amp; systemd)</div><span class="tag purple">PAM_EXEC.SO</span></div>
+          <ul class="bullet-list">
+            <li><i class="fa-solid fa-plug" style="color:#6d28d9;"></i><span>Tích hợp <code>pam_exec.so</code> vào <code>/etc/pam.d/common-auth</code> &rarr; gọi <code>faceid_pam_client.py</code> cho <code>gdm-password</code>, <code>gnome-screensaver</code>, <code>sudo</code>, <code>polkit-1</code>.</span></li>
+            <li><i class="fa-solid fa-gears" style="color:#2563eb;"></i><span>Dịch vụ nền <code>systemd</code> (<code>Type=notify</code>, <code>ProtectSystem=strict</code>, <code>NoNewPrivileges=true</code>) chạy sẵn từ lúc boot.</span></li>
+            <li><i class="fa-solid fa-terminal" style="color:#059669;"></i><span>Trả Exit Code <code>0</code> (mở khóa) hoặc <code>1</code> (chuyển sang nhập mật khẩu ngay, không bao giờ treo).</span></li>
           </ul>
         </div>
       </div>
-      <div class="pixel-box green-top sm">
-        <div class="box-header" style="margin-bottom:6px;"><div class="box-title"><i class="fa-solid fa-wand-magic-sparkles" style="color:#059669;"></i> Onboarding 1 chạm cho Người dùng cuối qua <span class="code-id green">gui/modern_gui.py</span></div><span class="tag green">MỤC 01 &amp; 03</span></div>
-        <div class="cols-3">
-          <div class="mini-chip"><strong>Tự phát hiện trạng thái</strong>Mở Modern GUI lần đầu chưa cài khóa OS → tự bật hộp thoại kích hoạt.</div>
-          <div class="mini-chip"><strong>Windows</strong>Tự gọi hộp thoại nâng quyền <strong>UAC Admin</strong> chạy cài đặt 1 chạm.</div>
-          <div class="mini-chip"><strong>Ubuntu Linux</strong>Thử <code>pkexec</code> trước; thiếu Polkit sẽ tự mở ô nhập <code>sudo -S</code> trên GUI.</div>
-        </div>
-      </div>
     </div>
-    <div class="hud-footer"><span class="status-ok">[STATUS: DEPLOYED] WIN (ONSTART + CAP_DSHOW) // UBUNTU (SYSTEMD + VIDEO4LINUX)</span><span>FLOW 1 · SLIDE 4 / 19</span></div>
+    <div class="hud-footer"><span class="status-ok">[OS BRIDGE] WIN32 LSA SECRET + KERBEROS // LINUX PAM + SYSTEMD</span><span>SLIDE 4 / 12</span></div>
   </section>
 
-  <!-- ==================== SLIDE 5: FLOW 1 (3/3) ==================== -->
+  <!-- ==================== SLIDE 5: GIAO THỨC IPC & POLICY ==================== -->
   <section class="slide-container" id="s5">
     <div class="hud-header">
-      <div class="stage-badge"><i class="fa-solid fa-terminal" style="color:#2563eb;"></i><span>TV1 · FLOW 1: KHỞI ĐỘNG NỀN &amp; VÒNG ĐỜI</span></div>
-      <div class="hud-tags"><span class="tag blue">CLI 14 LỆNH</span><span class="tag green">HOT-RELOAD BYPASS</span><span class="tag dark">DEV_GUIDE · 03, 07</span></div>
+      <div class="stage-badge"><i class="fa-solid fa-network-wired" style="color:#2563eb;"></i><span>TV1 · GIAO THỨC IPC &amp; POLICY</span></div>
+      <div class="hud-tags"><span class="tag blue">TCP 8888 + IPC_TOKEN</span><span class="tag purple">AF_UNIX SO_PEERCRED</span><span class="tag dark">FAIL-CLOSED</span></div>
     </div>
     <div class="title-block">
-      <span class="sub-pill">QUẢN TRỊ VÒNG ĐỜI KHÔNG CẦN GIAO DIỆN</span>
-      <h2 class="slide-title">Công Cụ Dòng Lệnh <span class="code-id" style="font-size:22px;">scripts/faceidctl</span> &amp; Demo Trạng Thái</h2>
+      <span class="sub-pill">XÁC THỰC TIẾN TRÌNH &amp; CHÍNH SÁCH NGỮ CẢNH (50s)</span>
+      <h2 class="slide-title">Giao Thức IPC Bảo Mật &amp; Policy Theo Ngữ Cảnh</h2>
     </div>
     <div class="content-body">
-      <div class="cols-3">
-        <div class="pixel-box blue-top sm">
-          <div class="box-header"><div class="box-title">1. Vòng đời Tiến trình</div></div>
+      <div class="cols-2">
+        <div class="pixel-box blue-top">
+          <div class="box-header"><div class="box-title"><i class="fa-solid fa-lock" style="color:#2563eb;"></i> Cổng kiểm soát tiến trình IPC</div><span class="tag blue">XÁC THỰC KÉP</span></div>
           <ul class="bullet-list">
-            <li><i class="fa-solid fa-play" style="color:#2563eb;"></i><span><code>start / stop / restart</code>: bật, tắt hoặc khởi động lại Daemon nền.</span></li>
-            <li><i class="fa-solid fa-bolt" style="color:#2563eb;"></i><span><code>enable-autostart / disable</code>: quản lý tự chạy lúc boot.</span></li>
+            <li><i class="fa-brands fa-windows" style="color:#2563eb;"></i><span><strong>Windows (<code>127.0.0.1:8888</code>):</strong> Tra PID qua <code>GetExtendedTcpTable</code>; bắt buộc đúng đường dẫn <code>C:\Windows\System32\LogonUI.exe</code> (chặn giả mạo tên file) và bắt buộc kèm <strong><code>ipc_token</code></strong> (DPAPI) cho lệnh quản trị/auth từ Python.</span></li>
+            <li><i class="fa-brands fa-ubuntu" style="color:#6d28d9;"></i><span><strong>Linux (<code>/run/faceid/faceid.sock</code>):</strong> Xác thực nhân Kernel <code>SO_PEERCRED</code> (UID/PID) và tắt cổng TCP phụ ở chế độ <code>production</code>.</span></li>
           </ul>
         </div>
-        <div class="pixel-box green-top sm">
-          <div class="box-header"><div class="box-title">2. Công tắc Nóng (IPC)</div></div>
+        <div class="pixel-box green-top">
+          <div class="box-header"><div class="box-title"><i class="fa-solid fa-sliders" style="color:#059669;"></i> Policy theo ngữ cảnh (<code>policy.json</code>)</div><span class="tag green">HOT-RELOAD</span></div>
           <ul class="bullet-list">
-            <li><i class="fa-solid fa-toggle-on" style="color:#059669;"></i><span><code>on</code> / <code>off</code>: bật hoặc chuyển ngay sang chế độ <strong><code>BYPASS</code></strong> (100% mật khẩu, không cần tắt Daemon).</span></li>
+            <li><i class="fa-solid fa-unlock" style="color:#059669;"></i><span><code>windows-unlock</code> / <code>gnome-screensaver</code>: ưu tiên mở khóa nhanh.</span></li>
+            <li><i class="fa-solid fa-shield-halved" style="color:#d97706;"></i><span><code>windows-logon</code> / <code>sudo</code> / <code>polkit-1</code>: áp dụng ngưỡng chặt hơn &amp; Liveness chủ động.</span></li>
+            <li><i class="fa-solid fa-comment-dots" style="color:#2563eb;"></i><span>Stream từng dòng <code>{"event":"progress"}</code> về màn hình khóa theo thời gian thực.</span></li>
           </ul>
-        </div>
-        <div class="pixel-box amber-top sm">
-          <div class="box-header"><div class="box-title">3. Quản trị &amp; Kiểm tra</div></div>
-          <ul class="bullet-list">
-            <li><i class="fa-solid fa-magnifying-glass" style="color:#d97706;"></i><span><code>status</code> · <code>list</code> · <code>enroll</code> · <code>remove</code> · <code>verify</code> · <code>test</code> · <code>logs</code>.</span></li>
-          </ul>
-        </div>
-      </div>
-      <div class="pixel-box" style="padding:14px 18px;">
-        <div class="box-header"><div class="box-title"><i class="fa-solid fa-desktop"></i> Demo Nhanh Kết Thúc Flow 1</div><span class="tag green">LIVE TERMINAL</span></div>
-        <div class="terminal-cmd">
-          PS C:\Users\ADMIN\faceid-auth-desktop&gt; .\venv\Scripts\python.exe scripts\faceidctl status<br>
-          &nbsp;&nbsp;• Cong tac FaceID : [BAT / ENABLED] &nbsp;|&nbsp; Daemon Process : [DANG HOAT DONG] &nbsp;|&nbsp; Auto-Start : [ONSTART] &nbsp;|&nbsp; Camera : [SAN SANG]
         </div>
       </div>
     </div>
-    <div class="hud-footer"><span class="status-ok">[CLI READY] 14 SUBCOMMANDS // HOT-RELOAD ENABLE/DISABLE VIA IPC</span><span>FLOW 1 · SLIDE 5 / 19</span></div>
+    <div class="hud-footer"><span class="status-ok">[IPC GATE] PORT 8888 + IPC_TOKEN // SO_PEERCRED FAIL-CLOSED</span><span>SLIDE 5 / 12</span></div>
   </section>
 
-  <!-- ==================== SLIDE 6: FLOW 2 (1/3) ==================== -->
+  <!-- ==================== SLIDE 6: ENROLL & SPHERICAL K-MEANS ==================== -->
   <section class="slide-container" id="s6">
     <div class="hud-header">
-      <div class="stage-badge"><i class="fa-solid fa-desktop" style="color:#2563eb;"></i><span>TV1 · FLOW 2: XÁC THỰC MỞ KHÓA OS</span></div>
-      <div class="hud-tags"><span class="tag blue">WINLOGON SECURE DESKTOP</span><span class="tag purple">UBUNTU PAM</span><span class="tag dark">DEV_GUIDE · 01, 03, 08</span></div>
+      <div class="stage-badge"><i class="fa-solid fa-id-card" style="color:#059669;"></i><span>TV2 · ĐĂNG KÝ &amp; NÉN TEMPLATE</span></div>
+      <div class="hud-tags"><span class="tag green">5 GÓC CHUẨN</span><span class="tag blue">SPHERICAL K-MEANS k=5</span><span class="tag red">CHỐNG FAR INFLATION</span></div>
     </div>
     <div class="title-block">
-      <span class="sub-pill">TẠI SAO WINDOWS KHÔNG THỂ MỞ CỬA SỔ PYTHON TRÊN MÀN HÌNH KHÓA?</span>
-      <h2 class="slide-title">Cơ Chế Winlogon Secure Desktop (<code>Win + L</code>) &amp; Ubuntu PAM</h2>
-    </div>
-    <div class="content-body">
-      <div class="alert-strip blue">
-        <i class="fa-solid fa-shield"></i>
-        <span><strong>Vấn đề Secure Desktop:</strong> Khi bấm <code>Win + L</code>, <code>LogonUI.exe</code> chạy trong không gian cô lập hoàn toàn với User Desktop — mọi cửa sổ Python/OpenCV đều bị chặn.</span>
-      </div>
-      <div class="cols-2">
-        <div class="pixel-box blue-top">
-          <div class="box-header"><div class="box-title"><i class="fa-brands fa-windows" style="color:#2563eb;"></i> 3 File C++ COM DLL (Windows)</div><span class="tag blue">LOGONUI.EXE</span></div>
-          <ul class="bullet-list">
-            <li><i class="fa-solid fa-file-code" style="color:#2563eb;"></i><span><span class="code-id">common.h</span>: định nghĩa 13 trường UI trên màn hình khóa, nhãn <strong>Baymax Authentication</strong> &amp; nút <em>Quét lại khuôn mặt Baymax</em>.</span></li>
-            <li><i class="fa-solid fa-file-code" style="color:#2563eb;"></i><span><span class="code-id">CSampleProvider.cpp</span>: đăng ký ô Baymax với <code>LogonUI.exe</code> và đặt làm phương thức chọn mặc định.</span></li>
-            <li><i class="fa-solid fa-file-code" style="color:#2563eb;"></i><span><span class="code-id">CSampleCredential.cpp</span>: mở TCP Winsock2 tới <code>127.0.0.1:8888</code> và thực hiện mở khóa tự động.</span></li>
-          </ul>
-        </div>
-        <div class="pixel-box purple-top">
-          <div class="box-header"><div class="box-title"><i class="fa-brands fa-ubuntu" style="color:#6d28d9;"></i> Nhánh Ubuntu 24.04 (PAM)</div><span class="tag purple">PAM_EXEC.SO</span></div>
-          <ul class="bullet-list">
-            <li><i class="fa-solid fa-plug" style="color:#6d28d9;"></i><span>PAM <code>pam_exec.so</code> kích hoạt <span class="code-id purple">scripts/faceid_pam_client.py</span> (client trung gian cho <code>sudo</code>, <code>su</code>, <code>polkit-1</code>, <code>gdm-password</code>).</span></li>
-            <li><i class="fa-solid fa-lock" style="color:#6d28d9;"></i><span>Giao tiếp qua Unix Domain Socket <code>/run/faceid/faceid.sock</code> với xác thực Kernel <code>SO_PEERCRED</code>.</span></li>
-            <li><i class="fa-solid fa-terminal" style="color:#059669;"></i><span>Trả Exit Code <code>0</code> (cho phép mở khóa) hoặc <code>1</code> (chuyển sang nhập mật khẩu ngay, không treo).</span></li>
-          </ul>
-        </div>
-      </div>
-    </div>
-    <div class="hud-footer"><span class="status-ok">[OS BRIDGE] WINDOWS COM DLL (SYSTEM32) // UBUNTU PAM CLIENT</span><span>FLOW 2 · SLIDE 6 / 19</span></div>
-  </section>
-
-  <!-- ==================== SLIDE 7: FLOW 2 (2/3) ==================== -->
-  <section class="slide-container" id="s7">
-    <div class="hud-header">
-      <div class="stage-badge"><i class="fa-solid fa-network-wired" style="color:#2563eb;"></i><span>TV1 · FLOW 2: XÁC THỰC MỞ KHÓA OS</span></div>
-      <div class="hud-tags"><span class="tag blue">IPC JSON-LINES</span><span class="tag green">POLICY NGỮ CẢNH</span><span class="tag dark">DEV_GUIDE · 04, 07</span></div>
-    </div>
-    <div class="title-block">
-      <span class="sub-pill">LUỒNG GÓI TIN &amp; CẬP NHẬT TRẠNG THÁI THỜI GIAN THỰC</span>
-      <h2 class="slide-title">Giao Thức IPC, Policy Ngữ Cảnh &amp; Streaming <code>event:"progress"</code></h2>
-    </div>
-    <div class="content-body">
-      <div class="flow-pipeline">
-        <div class="flow-node"><div class="layer-lbl">1 · CLIENT</div><strong>Gửi auth + service</strong><span>windows-unlock / sudo</span></div>
-        <div class="flow-arrow"><i class="fa-solid fa-angles-right"></i></div>
-        <div class="flow-node"><div class="layer-lbl">2 · PEER AUTH</div><strong>Kiểm tra tiến trình</strong><span>GetExtendedTcpTable / SO_PEERCRED</span></div>
-        <div class="flow-arrow"><i class="fa-solid fa-angles-right"></i></div>
-        <div class="flow-node"><div class="layer-lbl">3 · POLICY</div><strong>config/policy.json</strong><span>Ngưỡng &amp; Liveness theo ngữ cảnh</span></div>
-        <div class="flow-arrow"><i class="fa-solid fa-angles-right"></i></div>
-        <div class="flow-node highlight"><div class="layer-lbl">4 · STREAM</div><strong>event: "progress"</strong><span>SetFieldString() lên màn khóa</span></div>
-        <div class="flow-arrow"><i class="fa-solid fa-angles-right"></i></div>
-        <div class="flow-node highlight"><div class="layer-lbl">5 · KẾT QUẢ</div><strong>SUCCESS / PASSWORD</strong><span>Kerberos + SecureZeroMemory</span></div>
-      </div>
-      <div class="formula-box">
-        // 1. OS Client → core/server.py:&nbsp;&nbsp;{"action": "auth", "user": "Son", "service": "windows-unlock"}<br>
-        // 2. Daemon stream tiến trình:&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;{"event": "progress", "message": "Đã thấy khuôn mặt — Đang quét xác thực..."}<br>
-        // 3. Kết thúc (Fail-Closed):&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;{"status": "SUCCESS", "confidence": 0.96} &nbsp;|&nbsp; {"status": "FAILED", "fallback": "PASSWORD"}
-      </div>
-    </div>
-    <div class="hud-footer"><span class="status-ok">[IPC STREAM] CONTEXTUAL POLICY + REALTIME PROGRESS + KERBEROS AUTOLOGON</span><span>FLOW 2 · SLIDE 7 / 19</span></div>
-  </section>
-
-  <!-- ==================== SLIDE 8: TV1 CODE & DEMO ==================== -->
-  <section class="slide-container" id="s8">
-    <div class="hud-header">
-      <div class="stage-badge"><i class="fa-solid fa-code" style="color:#2563eb;"></i><span>TV1 · CODE WALKTHROUGH &amp; LIVE DEMO 1</span></div>
-      <div class="hud-tags"><span class="tag blue">VS CODE (2 TABS)</span><span class="tag green">DEMO WIN + L THẬT</span></div>
-    </div>
-    <div class="title-block">
-      <span class="sub-pill">KIỂM CHỨNG MÃ NGUỒN &amp; CHẠY THỰC TẾ</span>
-      <h2 class="slide-title">Code Walkthrough (C++ / IPC) &amp; Demo Mở Khóa <code>Win + L</code></h2>
-    </div>
-    <div class="content-body">
-      <div class="cols-2">
-        <div class="pixel-box blue-top">
-          <div class="box-header"><div class="box-title"><i class="fa-solid fa-laptop-code" style="color:#2563eb;"></i> Code Walkthrough (VS Code)</div><span class="tag blue">2 TABS</span></div>
-          <ul class="bullet-list">
-            <li><i class="fa-solid fa-file-code" style="color:#2563eb;"></i><span><strong><code>CSampleCredential.cpp</code>:</strong><br>
-              • <code>L204</code> <code>QueryFaceIDDaemon()</code>: TCP 400ms non-blocking.<br>
-              • <code>L361</code> bắt <code>"event": "progress"</code> → <code>SetFieldString()</code>.<br>
-              • <code>L67</code> <code>GetStoredWindowsPassword()</code>: đọc LSA Secret (<code>SYSTEM</code>-only), gói Kerberos &amp; xóa RAM bằng <code>SecureZeroMemory()</code>.</span></li>
-            <li><i class="fa-solid fa-file-code" style="color:#2563eb;"></i><span><strong><code>core/server.py</code>:</strong><br>
-              • <code>L675–L706</code> <code>send_progress()</code> đẩy trạng thái chi tiết về DLL.</span></li>
-          </ul>
-        </div>
-        <div class="pixel-box green-top">
-          <div class="box-header"><div class="box-title"><i class="fa-solid fa-play-circle" style="color:#059669;"></i> Live Demo 1 (Windows Lock)</div><span class="tag green">REAL OS</span></div>
-          <ul class="step-list">
-            <li><span class="step-num">1</span><span>Nhấn <strong><code>Win + L</code></strong> → bấm phím cách chọn ô <strong>Baymax Authentication</strong>.</span></li>
-            <li><span class="step-num">2</span><span><strong>Che camera 2–3 giây:</strong> chỉ dòng <em>"Chưa thấy khuôn mặt..."</em> &amp; chứng minh cơ chế Fail-Closed gõ mật khẩu ngay.</span></li>
-            <li><span class="step-num">3</span><span><strong>Nhìn thẳng vào camera:</strong> thấy <em>"Đã thấy khuôn mặt — Đang quét..."</em> → <strong>tự động mở khóa thẳng vào Desktop!</strong></span></li>
-          </ul>
-        </div>
-      </div>
-    </div>
-    <div class="hud-footer"><span class="status-ok">[HANDOFF] TV1 → TV2 (CHUYỂN SANG DỮ LIỆU KHUÔN MẶT &amp; LÕI AI)</span><span>FLOW 2 · SLIDE 8 / 19</span></div>
-  </section>
-
-  <!-- ==================== SLIDE 9: FLOW 3 (1/3) ==================== -->
-  <section class="slide-container" id="s9">
-    <div class="hud-header">
-      <div class="stage-badge"><i class="fa-solid fa-user-plus" style="color:#059669;"></i><span>TV2 · FLOW 3: ĐĂNG KÝ &amp; QUẢN LÝ TEMPLATE</span></div>
-      <div class="hud-tags"><span class="tag green">SPHERICAL K-MEANS</span><span class="tag blue">SYNTHETIC MASK</span><span class="tag dark">DEV_GUIDE · 04, 05</span></div>
-    </div>
-    <div class="title-block">
-      <span class="sub-pill">TẠI SAO KHÔNG LƯU 30 VECTOR RỜI RẠC MÀ NÉN VỀ 5 PROTOTYPES?</span>
-      <h2 class="slide-title">Chống FAR Inflation, Nén Spherical K-Means &amp; Lưu 2 Bộ Mẫu</h2>
-    </div>
-    <div class="content-body">
-      <div class="cols-3">
-        <div class="kpi-box"><div class="kpi-num" style="color:#059669;">5 Góc</div><div class="kpi-title">Chụp Tự Động</div><div class="kpi-sub">Thẳng · Trái · Phải · Ngước · Cúi</div></div>
-        <div class="kpi-box"><div class="kpi-num" style="color:#2563eb;">5 Prototypes</div><div class="kpi-title">Spherical K-Means</div><div class="kpi-sub">Triệt tiêu FAR Inflation (<code>N·p</code>)</div></div>
-        <div class="kpi-box"><div class="kpi-num" style="color:#6d28d9;">2 Bộ Mẫu</div><div class="kpi-title">Lưu Song Song</div><div class="kpi-sub"><code>&lt;user&gt;.npy</code> &amp; <code>masked/&lt;user&gt;.npy</code></div></div>
-      </div>
-      <div class="formula-box">
-        • Vấn đề FAR Inflation: Nếu lưu N=30 vector rồi lấy max, xác suất khớp nhầm tăng ~30 lần: P = 1 - (1 - p)^N ≈ N · p<br>
-        • Giải pháp: <span class="code-id green">scripts/enroll.py</span> + <span class="code-id green">core/embedder.py</span> + <span class="code-id green">core/mask_utils.py</span> nén về đúng 5 Pose Prototypes (theo <span class="code-id">core/constants.py</span>)
-      </div>
-    </div>
-    <div class="hud-footer"><span class="status-ok">[ANTI-FAR-INFLATION] 5 POSE PROTOTYPES + PARALLEL SYNTHETIC MASK</span><span>FLOW 3 · SLIDE 9 / 19</span></div>
-  </section>
-
-  <!-- ==================== SLIDE 10: FLOW 3 (2/3) ==================== -->
-  <section class="slide-container" id="s10">
-    <div class="hud-header">
-      <div class="stage-badge"><i class="fa-solid fa-shield-halved" style="color:#059669;"></i><span>TV2 · FLOW 3: ĐĂNG KÝ &amp; QUẢN LÝ TEMPLATE</span></div>
-      <div class="hud-tags"><span class="tag green">FULL-FACE GUARD</span><span class="tag amber">ATOMIC + HMAC</span><span class="tag dark">DEV_GUIDE · 04, 06</span></div>
-    </div>
-    <div class="title-block">
-      <span class="sub-pill">CHẤT LƯỢNG ĐẦU VÀO SẠCH &amp; QUYỀN XÓA DỮ LIỆU ĐỒNG BỘ</span>
-      <h2 class="slide-title">Ràng Buộc Đầu Vào, Ghi Nguyên Tử &amp; Thu Hồi Danh Tính</h2>
-    </div>
-    <div class="content-body">
-      <div class="cols-3">
-        <div class="kpi-box" style="padding:14px;">
-          <div class="kpi-num" style="color:#059669;font-size:26px;"><i class="fa-solid fa-eye"></i> 5 Mốc</div>
-          <div class="kpi-title">Mắt – Mũi – Miêng</div>
-          <div class="kpi-sub">Đúng thứ tự · <code>det_conf ≥ 0.70</code></div>
-        </div>
-        <div class="kpi-box" style="padding:14px;">
-          <div class="kpi-num" style="color:#dc2626;font-size:26px;"><i class="fa-solid fa-ban"></i> Khẩu Trang</div>
-          <div class="kpi-title">Chặn Tức Thì ≥ 0.42</div>
-          <div class="kpi-sub">Khóa chụp kể cả khi quay nghiêng</div>
-        </div>
-        <div class="kpi-box" style="padding:14px;">
-          <div class="kpi-num" style="color:#d97706;font-size:26px;"><i class="fa-solid fa-users-slash"></i> &gt; 55%</div>
-          <div class="kpi-title">Chặn Nhiều Người</div>
-          <div class="kpi-sub">Tạm dừng nếu có người đứng cạnh</div>
-        </div>
-      </div>
-      <div class="flow-pipeline">
-        <div class="flow-node"><div class="layer-lbl">1 · GHI AN TOÀN</div><strong>os.replace()</strong><span><code>allow_pickle=False</code></span></div>
-        <div class="flow-arrow"><i class="fa-solid fa-angles-right"></i></div>
-        <div class="flow-node"><div class="layer-lbl">2 · KÝ TOÀN VẸN</div><strong>HMAC-SHA256</strong><span>Lưu vào <code>.manifest.json</code></span></div>
-        <div class="flow-arrow"><i class="fa-solid fa-angles-right"></i></div>
-        <div class="flow-node highlight"><div class="layer-lbl">3 · THU HỒI (NĐ 13)</div><strong>#deleteFaceModal</strong><span>Xóa cả 2 <code>.npy</code> &amp; gỡ HMAC</span></div>
-      </div>
-    </div>
-    <div class="hud-footer"><span class="status-ok">[ENROLL GUARD] FULL-FACE REQUIRED // ATOMIC WRITE + SYNCED REVOCATION</span><span>FLOW 3 · SLIDE 10 / 19</span></div>
-  </section>
-
-  <!-- ==================== SLIDE 11: FLOW 3 CODE & DEMO ==================== -->
-  <section class="slide-container" id="s11">
-    <div class="hud-header">
-      <div class="stage-badge"><i class="fa-solid fa-code" style="color:#059669;"></i><span>TV2 · FLOW 3: CODE WALKTHROUGH &amp; DEMO ENROLL</span></div>
-      <div class="hud-tags"><span class="tag green">ENROLL.PY</span><span class="tag amber">CHẶN KHẨU TRANG</span><span class="tag dark">DEV_GUIDE · 04 (4.2)</span></div>
-    </div>
-    <div class="title-block">
-      <span class="sub-pill">KIỂM CHỨNG CODE ĐĂNG KÝ &amp; THỬ NGHIỆM CHẶN KHẨU TRANG</span>
-      <h2 class="slide-title">Code Walkthrough (<span class="code-id" style="font-size:22px;">scripts/enroll.py</span>) &amp; Live Demo Enroll</h2>
+      <span class="sub-pill">CHẤT LƯỢNG DỮ LIỆU ĐẦU VÀO (1 PHÚT)</span>
+      <h2 class="slide-title">Đăng Ký 5 Góc, Nén Spherical K-Means &amp; Tạo Mẫu Khẩu Trang</h2>
     </div>
     <div class="content-body">
       <div class="cols-2">
         <div class="pixel-box green-top">
-          <div class="box-header"><div class="box-title"><i class="fa-solid fa-laptop-code" style="color:#059669;"></i> Code Walkthrough (VS Code)</div><span class="tag green">TAB 3</span></div>
+          <div class="box-header"><div class="box-title"><i class="fa-solid fa-compress" style="color:#059669;"></i> Chống FAR Inflation (<code>k = 5</code>)</div><span class="tag green">512-D L2-NORM</span></div>
           <ul class="bullet-list">
-            <li><i class="fa-solid fa-file-code" style="color:#059669;"></i><span><strong><code>L507</code> <code>check_full_face_visible()</code>:</strong> bắt buộc đủ 5 mốc mắt–mũi–miệng, <code>det_conf ≥ 0.70</code>, chặn tức thì nếu <code>raw_mask_conf ≥ 0.42</code> (kể cả quay nghiêng) &amp; chặn người thứ 2 (<code>&gt;55%</code>).</span></li>
-            <li><i class="fa-solid fa-file-code" style="color:#059669;"></i><span><strong><code>L83</code> <code>consolidate_templates_to_k_prototypes()</code>:</strong> nén Spherical K-Means về đúng <code>k = 5</code>.</span></li>
-            <li><i class="fa-solid fa-file-code" style="color:#059669;"></i><span><strong><code>L116</code> <code>save_user_embeddings_atomic()</code>:</strong> ghi nguyên tử <code>os.replace</code> &amp; ký HMAC.</span></li>
+            <li><i class="fa-solid fa-rotate" style="color:#059669;"></i><span>Người dùng xoay 5 góc tự động (<em>Thẳng → Trái → Phải → Ngẩng → Cúi</em>) với độ nét Laplacian đạt chuẩn.</span></li>
+            <li><i class="fa-solid fa-layer-group" style="color:#2563eb;"></i><span>Lưu quá nhiều vector làm phình không gian khớp (<strong>FAR Inflation</strong> — tăng nhận nhầm người lạ). Nhóm dùng <strong>Spherical K-Means</strong> nén gọn về đúng <strong>5 vector đại diện</strong>.</span></li>
           </ul>
         </div>
         <div class="pixel-box amber-top">
-          <div class="box-header"><div class="box-title"><i class="fa-solid fa-user-shield" style="color:#d97706;"></i> Live Demo Chặn Khẩu Trang Lúc Enroll</div><span class="tag amber">45 GIÂY</span></div>
-          <div class="terminal-cmd">
-            .\venv\Scripts\python.exe scripts\enroll.py DemoTest
-          </div>
-          <ul class="step-list">
-            <li><span class="step-num">1</span><span>Đeo khẩu trang, nhấn <strong><code>Space</code></strong> để bắt đầu quá trình chụp.</span></li>
-            <li><span class="step-num">2</span><span>Nhìn thẳng và <strong>xoay nhẹ sang trái</strong> → hệ thống khóa cứng không chụp &amp; cảnh báo tiếng Việt.</span></li>
-            <li><span class="step-num">3</span><span>Nhấn <strong><code>ESC</code></strong> thoát sạch (không lưu rác).</span></li>
+          <div class="box-header"><div class="box-title"><i class="fa-solid fa-head-side-mask" style="color:#d97706;"></i> Tạo mẫu kép &amp; Ràng buộc sạch</div><span class="tag amber">2 BỘ MẪU .NPY</span></div>
+          <ul class="bullet-list">
+            <li><i class="fa-solid fa-ban" style="color:#dc2626;"></i><span><strong>Chặn đeo khẩu trang lúc Enroll gốc:</strong> Bắt buộc đủ 5 mốc mắt–mũi–miệng rõ nét (<code>check_full_face_visible()</code>).</span></li>
+            <li><i class="fa-solid fa-mask" style="color:#2563eb;"></i><span>Từ ảnh chuẩn, tự sinh thêm 5 vector vùng mắt–trán (<code>apply_synthetic_mask</code>) lưu riêng tại <code>data/embeddings/masked/</code>.</span></li>
           </ul>
         </div>
       </div>
     </div>
-    <div class="hud-footer"><span class="status-ok">[ENROLL DEMO] BLOCKED MASKED &amp; TURNED-LEFT FRAMES // ZERO CORRUPTION</span><span>FLOW 3 · SLIDE 11 / 19</span></div>
+    <div class="hud-footer"><span class="status-ok">[ENROLL STORE] 5 PROTOTYPES/USER // HMAC-SHA256 SIGNED</span><span>SLIDE 6 / 12</span></div>
   </section>
 
-  <!-- ==================== SLIDE 9: FLOW 4 (1/3) ==================== -->
-  <section class="slide-container" id="s12">
+  <!-- ==================== SLIDE 7: PIPELINE AI 6 CHỐT ==================== -->
+  <section class="slide-container" id="s7">
     <div class="hud-header">
-      <div class="stage-badge"><i class="fa-solid fa-microchip" style="color:#059669;"></i><span>TV2 · FLOW 4: PIPELINE AI &amp; TOÁN HỌC</span></div>
-      <div class="hud-tags"><span class="tag green">6 AI GATES</span><span class="tag blue">S-NORM 128 LFW</span><span class="tag amber">AUC = 1.0000</span><span class="tag dark">DEV_GUIDE · 05</span></div>
+      <div class="stage-badge"><i class="fa-solid fa-brain" style="color:#059669;"></i><span>TV2 · LÕI AI &amp; HỢP NHẤT</span></div>
+      <div class="hud-tags"><span class="tag green">6 CHECKPOINTS</span><span class="tag blue">2D FFT + MINIFASNET</span><span class="tag purple">FUSION AUC=0.9980</span></div>
     </div>
     <div class="title-block">
-      <span class="sub-pill">BÙ ĐẮP WEBCAM RGB BẰNG CHUỖI THUẬT TOÁN ĐA TẦNG</span>
+      <span class="sub-pill">XỬ LÝ KHUNG HÌNH TRÊN CPU (1 PHÚT 15s)</span>
       <h2 class="slide-title">Pipeline 6 Chốt Kiểm Soát AI &amp; Hợp Nhất Đa Phương Thức</h2>
     </div>
     <div class="content-body">
       <div class="flow-pipeline">
-        <div class="flow-node"><div class="layer-lbl">1 · DETECTOR</div><strong>YuNet</strong><span>Box lớn nhất + 5 mốc</span></div>
+        <div class="flow-node"><div class="layer-lbl">1 · DETECT</div><strong>YuNet ONNX</strong><span>BBox + 5 mốc (≥70px)</span></div>
         <div class="flow-arrow"><i class="fa-solid fa-angles-right"></i></div>
-        <div class="flow-node"><div class="layer-lbl">2 · CHẤT LƯỢNG</div><strong>FIQA + 2D FFT</strong><span>Nét ≥35 · Moiré r∈[8,58]</span></div>
+        <div class="flow-node"><div class="layer-lbl">2 · FIQA</div><strong>Nét · Sáng · 3D</strong><span>Yaw/Pitch/Roll đạt chuẩn</span></div>
         <div class="flow-arrow"><i class="fa-solid fa-angles-right"></i></div>
-        <div class="flow-node"><div class="layer-lbl">3 · NHÁNH</div><strong>Mask Check</strong><span>Mặt trần / Khẩu trang</span></div>
+        <div class="flow-node highlight"><div class="layer-lbl">3 · 2D FFT</div><strong>Vân Moiré</strong><span>Soi lưới pixel màn hình</span></div>
         <div class="flow-arrow"><i class="fa-solid fa-angles-right"></i></div>
-        <div class="flow-node"><div class="layer-lbl">4 · CỬ ĐỘNG</div><strong>Liveness</strong><span>8 ↔ 5 hành động</span></div>
+        <div class="flow-node highlight"><div class="layer-lbl">4 · PAD</div><strong>MiniFASNetV2</strong><span>Ngưỡng thật ≥ 0.60</span></div>
         <div class="flow-arrow"><i class="fa-solid fa-angles-right"></i></div>
-        <div class="flow-node"><div class="layer-lbl">5 · ANTI-SPOOF</div><strong>MiniFASNetV2</strong><span>PAD ≥ 0.60 (3 frame)</span></div>
+        <div class="flow-node"><div class="layer-lbl">5 · EMBED</div><strong>ArcFace 512-D</strong><span>Top-2: 0.70 + 0.30</span></div>
         <div class="flow-arrow"><i class="fa-solid fa-angles-right"></i></div>
-        <div class="flow-node highlight"><div class="layer-lbl">6 · NHẬN DIỆN</div><strong>ArcFace + Fusion</strong><span>S-Norm + Top-2</span></div>
+        <div class="flow-node highlight"><div class="layer-lbl">6 · FUSION</div><strong>S-Norm + LR</strong><span>Cohort 128 · Thresh 0.68</span></div>
       </div>
-      <div class="formula-box">
-        • Top-2 Regularized: s_eff = 0.70·s_(1) + 0.30·s_(2) &nbsp;|&nbsp; S-Norm (128 Cohort LFW — data/cohort_lfw.npy): 0.5·(Z_norm + T_norm)<br>
-        • Logistic Fusion (config/fusion_model.json): P(Genuine|X) = σ(7.75·PAD + 10.07·SNorm + 2.92·FIQA + 4.22·Live - 19.21) → AUC = 1.0000 · EER = 0.0000
-      </div>
-      <div class="alert-strip">
-        <i class="fa-solid fa-sliders"></i>
-        <span>3 mức bảo mật chuẩn tại <code>core/constants.py</code>: <strong>Linh hoạt</strong> (0.58 / 0.64) · <strong>Tiêu chuẩn</strong> (0.62 / 0.68) · <strong>Nghiêm ngặt</strong> (0.66 / 0.74).</span>
+      <div class="cols-2">
+        <div class="pixel-box sm blue-top">
+          <div class="box-header"><div class="box-title"><i class="fa-solid fa-wave-square" style="color:#2563eb;"></i> Chống giả mạo thụ động kép</div></div>
+          <ul class="bullet-list">
+            <li><i class="fa-solid fa-check" style="color:#059669;"></i><span><strong>2D FFT Moiré:</strong> Phạt mềm điểm khi thấy đỉnh phổ tuần hoàn đặc trưng của màn hình điện thoại/laptop.</span></li>
+            <li><i class="fa-solid fa-check" style="color:#059669;"></i><span><strong>MiniFASNetV2:</strong> Làm mượt qua <code>PAD_SMOOTH_WINDOW = 3</code> frame chống rung nhiễu.</span></li>
+          </ul>
+        </div>
+        <div class="pixel-box sm green-top">
+          <div class="box-header"><div class="box-title"><i class="fa-solid fa-chart-line" style="color:#059669;"></i> S-Norm &amp; Logistic Regression</div></div>
+          <ul class="bullet-list">
+            <li><i class="fa-solid fa-check" style="color:#059669;"></i><span><strong>S-Norm (128 Cohort LFW):</strong> Chuẩn hóa điểm Cosine tránh thiên lệch giữa các khuôn mặt.</span></li>
+            <li><i class="fa-solid fa-check" style="color:#059669;"></i><span><strong>3 mức bảo mật trên GUI:</strong> Linh hoạt (<code>0.64</code>), Cân bằng (<code>0.68</code>), Nghiêm ngặt (<code>0.74</code>).</span></li>
+          </ul>
+        </div>
       </div>
     </div>
-    <div class="hud-footer"><span class="status-ok">[AI ENGINE] ZERO-IMAGE RETENTION IN RAM // 2D FFT MOIRÉ + S-NORM + FUSION</span><span>FLOW 4 · SLIDE 12 / 19</span></div>
+    <div class="hud-footer"><span class="status-ok">[AI ENGINE] ZERO-IMAGE RETENTION IN RAM // LFW 0.9917 · FUSION AUC 0.9980</span><span>SLIDE 7 / 12</span></div>
   </section>
 
-  <!-- ==================== SLIDE 10: FLOW 4 (2/3) ==================== -->
-  <section class="slide-container" id="s13">
+  <!-- ==================== SLIDE 8: MASKED & LIVENESS ==================== -->
+  <section class="slide-container" id="s8">
     <div class="hud-header">
-      <div class="stage-badge"><i class="fa-solid fa-head-side-mask" style="color:#059669;"></i><span>TV2 · FLOW 4: KHẨU TRANG &amp; LIVENESS ĐỘNG</span></div>
-      <div class="hud-tags"><span class="tag green">HYSTERESIS 0.55/0.37</span><span class="tag blue">8 ↔ 5 LIVENESS</span><span class="tag dark">DEV_GUIDE · 05</span></div>
+      <div class="stage-badge"><i class="fa-solid fa-head-side-mask" style="color:#059669;"></i><span>TV2 · KHẨU TRANG &amp; LIVENESS ĐỘNG</span></div>
+      <div class="hud-tags"><span class="tag green">PERIOCULAR 2 MẮT</span><span class="tag blue">HYSTERESIS</span><span class="tag amber">8 ACTIONS</span></div>
     </div>
     <div class="title-block">
-      <span class="sub-pill">NHẬN DIỆN ỔN ĐỊNH KHI ĐEO KHẨU TRANG &amp; CHỐNG REPLAY</span>
-      <h2 class="slide-title">Nhánh Khẩu Trang (Periocular) &amp; Thử Thách Liveness Động</h2>
+      <span class="sub-pill">CHỐNG NHẤP NHÁY &amp; CHỐNG VIDEO PHÁT LẠI (1 PHÚT)</span>
+      <h2 class="slide-title">Nhánh Khẩu Trang (Periocular) &amp; Active Liveness 8 Cử Động</h2>
     </div>
     <div class="content-body">
       <div class="cols-2">
         <div class="pixel-box green-top">
-          <div class="box-header"><div class="box-title"><i class="fa-solid fa-mask-face" style="color:#059669;"></i> Nhánh Khẩu Trang (<span class="code-id green">core/mask_utils.py</span>)</div></div>
+          <div class="box-header"><div class="box-title"><i class="fa-solid fa-eye" style="color:#059669;"></i> Nhánh Khẩu Trang (<code>core/mask_utils.py</code>)</div><span class="tag green">OPT-IN</span></div>
           <ul class="bullet-list">
-            <li><i class="fa-solid fa-check-square" style="color:#059669;"></i><span><strong>Synthetic Mask:</strong> Căn 2 mắt, phủ xám trung tính <code>127</code> từ <code>y ≥ 64/112</code> để loại bỏ màu sắc khẩu trang.</span></li>
-            <li><i class="fa-solid fa-check-square" style="color:#059669;"></i><span><strong>Chống lọt khi quay đầu:</strong> Kiểm tra kép khung 112×112 &amp; bám trực tiếp 5 mốc (trần dung sai tránh tóc mai).</span></li>
-            <li><i class="fa-solid fa-check-square" style="color:#059669;"></i><span><strong>Khóa 2 chấm mắt (<code>MaskStateSmoother</code>):</strong> EMA <code>α=0.35</code> + Hysteresis (vào <code>≥0.55</code>, thoát <code>≤0.37</code>).</span></li>
-            <li><i class="fa-solid fa-check-square" style="color:#059669;"></i><span>Bù ngưỡng <code>-0.05</code> (sàn <code>0.52 / 0.58</code>) <strong>chỉ khi</strong> đang đeo khẩu trang.</span></li>
+            <li><i class="fa-solid fa-sliders" style="color:#059669;"></i><span><strong>EMA + Hysteresis:</strong> Vào nhánh khẩu trang khi điểm ≥ <code>0.55</code>, chỉ thoát khi ≤ <code>0.37</code> &rarr; chống nhảy khung liên tục.</span></li>
+            <li><i class="fa-solid fa-crosshairs" style="color:#2563eb;"></i><span>Căn chỉnh bằng <strong>2 điểm mắt</strong> (<code>align_face_eyes_2pts</code>), che vùng dưới bằng xám trung tính để trích xuất vùng mắt–trán.</span></li>
+            <li><i class="fa-solid fa-lock" style="color:#d97706;"></i><span>Giảm nhẹ ngưỡng Cosine (<code>-0.05</code>) nhưng khóa sàn an toàn <code>0.52 / 0.58</code> tránh nhận nhầm.</span></li>
           </ul>
         </div>
         <div class="pixel-box blue-top">
-          <div class="box-header"><div class="box-title"><i class="fa-solid fa-hand-peace" style="color:#2563eb;"></i> 8 Hành Động Liveness (<span class="code-id">core/liveness.py</span>)</div></div>
+          <div class="box-header"><div class="box-title"><i class="fa-solid fa-person-walking" style="color:#2563eb;"></i> Active Liveness 8 Cử Động (<code>core/liveness.py</code>)</div><span class="tag blue">DELTA TƯƠNG ĐỐI</span></div>
           <ul class="bullet-list">
-            <li><i class="fa-solid fa-shield-halved" style="color:#2563eb;"></i><span><strong>5 hành động an toàn khẩu trang (<code>MASK_SAFE_ACTIONS</code>):</strong><br>
-              <code>TURN_LEFT</code> · <code>TURN_RIGHT</code> · <code>BLINK_ONCE</code> · <code>BLINK_TWICE</code> · <code>TWO_FINGERS</code> (MediaPipe Hands).</span></li>
-            <li><i class="fa-solid fa-face-smile" style="color:#2563eb;"></i><span><strong>3 hành động mặt trần:</strong> <code>NOD_DOWN</code> · <code>LOOK_UP</code> · <code>SMILE</code>.</span></li>
-            <li><i class="fa-solid fa-arrows-rotate" style="color:#059669;"></i><span><strong>Adaptive Liveness:</strong> Phát hiện đeo khẩu trang → tự chuyển ngay sang 5 hành động an toàn.</span></li>
+            <li><i class="fa-solid fa-arrows-left-right" style="color:#2563eb;"></i><span>8 thử thách ngẫu nhiên: <em>Quay trái/phải, Gật/Ngẩng, Chớp mắt, Cười, Giơ 2 ngón (V), Mở bàn tay</em>.</span></li>
+            <li><i class="fa-solid fa-shield" style="color:#059669;"></i><span>Tính thuần theo <strong>độ lệch tương đối (Delta)</strong> so với góc gốc <code>_pose_base</code> (vô hiệu hóa ngưỡng tuyệt đối tránh tự pass giả).</span></li>
+            <li><i class="fa-solid fa-rotate-left" style="color:#6d28d9;"></i><span>Phải đưa mặt <strong>trở về chính diện</strong> trước khi chốt đối khớp ArcFace.</span></li>
           </ul>
         </div>
       </div>
-      <!-- Visual 5 dots vs 2 dots + Hysteresis Strip -->
-      <div class="pixel-box sm" style="padding:10px 16px;flex-direction:row;align-items:center;justify-content:space-between;gap:16px;">
-        <div style="display:flex;align-items:center;gap:12px;">
-          <svg viewBox="0 0 70 54" width="66" height="50">
-            <rect x="3" y="3" width="64" height="48" rx="8" fill="#0f172a" stroke="#fbbf24" stroke-width="2"/>
-            <circle cx="24" cy="20" r="3.5" fill="#fbbf24"/><circle cx="46" cy="20" r="3.5" fill="#fbbf24"/>
-            <circle cx="35" cy="29" r="3.5" fill="#fbbf24"/>
-            <circle cx="26" cy="39" r="3.5" fill="#fbbf24"/><circle cx="44" cy="39" r="3.5" fill="#fbbf24"/>
-          </svg>
-          <div style="font-size:13px;"><strong>Mặt trần (5 chấm vàng)</strong><br><span style="color:#475569;">Thoát khi EMA ≤ 0.37</span></div>
-        </div>
-        <div style="font-weight:900;font-size:18px;color:#059669;">⇄ &nbsp; HYSTERESIS (α=0.35) &nbsp; ⇄</div>
-        <div style="display:flex;align-items:center;gap:12px;">
-          <svg viewBox="0 0 70 54" width="66" height="50">
-            <rect x="3" y="3" width="64" height="48" rx="8" fill="#0f172a" stroke="#34d399" stroke-width="2"/>
-            <circle cx="24" cy="20" r="3.5" fill="#34d399"/><circle cx="46" cy="20" r="3.5" fill="#34d399"/>
-            <rect x="14" y="28" width="42" height="18" rx="4" fill="#64748b"/>
-          </svg>
-          <div style="font-size:13px;"><strong>Đeo khẩu trang (2 chấm mắt)</strong><br><span style="color:#475569;">Khóa khi EMA ≥ 0.55</span></div>
-        </div>
-      </div>
     </div>
-    <div class="hud-footer"><span class="status-ok">[ANTI-FLICKER] MASK HYSTERESIS LOCKED // ADAPTIVE LIVENESS READY</span><span>FLOW 4 · SLIDE 13 / 19</span></div>
+    <div class="hud-footer"><span class="status-ok">[ANTI-FLICKER] MASK HYSTERESIS LOCKED // ADAPTIVE DELTA LIVENESS</span><span>SLIDE 8 / 12</span></div>
   </section>
 
-  <!-- ==================== SLIDE 14: TV2 FLOW 4 CODE & DEMO ==================== -->
-  <section class="slide-container" id="s14">
+  <!-- ==================== SLIDE 9: BẢO MẬT STRIDE & PHÁP LÝ ==================== -->
+  <section class="slide-container" id="s9">
     <div class="hud-header">
-      <div class="stage-badge"><i class="fa-solid fa-code" style="color:#059669;"></i><span>TV2 · FLOW 4: CODE WALKTHROUGH &amp; LIVE DEMO 2</span></div>
-      <div class="hud-tags"><span class="tag green">MASK_UTILS.PY</span><span class="tag blue">TAB CAMERA + SPOOF</span></div>
+      <div class="stage-badge"><i class="fa-solid fa-user-shield" style="color:#6d28d9;"></i><span>TV3 · BẢO MẬT STRIDE &amp; QUYỀN RIÊNG TƯ</span></div>
+      <div class="hud-tags"><span class="tag purple">DPAPI + HMAC</span><span class="tag blue">LSA SECRET</span><span class="tag green">NĐ 13/2023 &amp; GDPR</span></div>
     </div>
     <div class="title-block">
-      <span class="sub-pill">KIỂM CHỨNG MÃ NGUỒN KHẨU TRANG &amp; THỬ NGHIỆM WEBCAM</span>
-      <h2 class="slide-title">Code Walkthrough (<span class="code-id green" style="font-size:22px;">core/mask_utils.py</span>) &amp; Live Demo Tab Camera</h2>
-    </div>
-    <div class="content-body">
-      <div class="cols-2">
-        <div class="pixel-box green-top">
-          <div class="box-header"><div class="box-title"><i class="fa-solid fa-laptop-code" style="color:#059669;"></i> Code Walkthrough (VS Code)</div><span class="tag green">TAB 4</span></div>
-          <ul class="bullet-list">
-            <li><i class="fa-solid fa-file-code" style="color:#059669;"></i><span><strong><code>L88</code> <code>apply_synthetic_mask()</code>:</strong> phủ xám trung tính <code>(127,127,127)</code> từ <code>y ≥ 64/112</code> triệt tiêu màu khẩu trang.</span></li>
-            <li><i class="fa-solid fa-file-code" style="color:#059669;"></i><span><strong><code>L152</code> <code>detect_face_mask()</code>:</strong> kiểm tra kép khung 112×112 + vùng bám 5 mốc &amp; trần dung sai tránh tóc mai.</span></li>
-            <li><i class="fa-solid fa-file-code" style="color:#059669;"></i><span><strong><code>L221</code> <code>MaskStateSmoother</code>:</strong> EMA <code>α=0.35</code> + Hysteresis (<code>0.55 / 0.37</code>) khóa chắc 2 chấm mắt.</span></li>
-          </ul>
-        </div>
-        <div class="pixel-box blue-top">
-          <div class="box-header"><div class="box-title"><i class="fa-solid fa-video" style="color:#2563eb;"></i> Live Demo 2 — Tab Camera (Modern GUI)</div><span class="tag blue">WEBCAM LIVE</span></div>
-          <ul class="step-list">
-            <li><span class="step-num">1</span><span><strong>Mặt trần:</strong> hiện đủ <strong>5 chấm vàng</strong> &amp; độ khớp danh tính cao.</span></li>
-            <li><span class="step-num">2</span><span><strong>Đeo khẩu trang:</strong> khóa dứt khoát <strong>2 chấm mắt</strong> (không nhấp nháy) vẫn nhận diện đúng user.</span></li>
-            <li><span class="step-num">3</span><span><strong>Liveness &amp; Spoof:</strong> thử 1 cử động + đưa <strong>ảnh trên điện thoại</strong> vào bị MiniFASNet/FFT chặn (rồi bấm <strong>Tắt Camera</strong>!).</span></li>
-          </ul>
-        </div>
-      </div>
-    </div>
-    <div class="hud-footer"><span class="status-ok">[HANDOFF] TV2 → TV3 (CHUYỂN SANG BẢO MẬT, GUI OFFLINE &amp; KIỂM TOÁN)</span><span>FLOW 4 · SLIDE 14 / 19</span></div>
-  </section>
-
-  <!-- ==================== SLIDE 12: FLOW 5 (1/2) ==================== -->
-  <section class="slide-container" id="s15">
-    <div class="hud-header">
-      <div class="stage-badge"><i class="fa-solid fa-shield-halved" style="color:#6d28d9;"></i><span>TV3 · FLOW 5: BẢO MẬT ĐA TẦNG STRIDE</span></div>
-      <div class="hud-tags"><span class="tag purple">DPAPI + HMAC</span><span class="tag red">FAIL-CLOSED</span><span class="tag dark">DEV_GUIDE · 06</span></div>
-    </div>
-    <div class="title-block">
-      <span class="sub-pill">PHÒNG THỦ TOÀN DIỆN TỪ Ổ CỨNG ĐẾN SOCKET IPC</span>
-      <h2 class="slide-title">Kiến Trúc Bảo Mật STRIDE &amp; Bảo Vệ Khóa Hệ Thống</h2>
+      <span class="sub-pill">BẢO VỆ TOÀN VẸN &amp; CHỐNG TẤN CÔNG (1 PHÚT 15s)</span>
+      <h2 class="slide-title">Kiến Trúc Bảo Mật STRIDE &amp; Tuân Thủ Pháp Lý</h2>
     </div>
     <div class="content-body">
       <table class="pixel-table">
         <thead>
-          <tr><th style="width:28%;">Mối đe dọa (STRIDE)</th><th>Cơ chế phòng thủ thực tế trong <span class="code-id">core/security.py</span> &amp; <span class="code-id">core/server.py</span></th></tr>
+          <tr><th>Mối đe dọa (STRIDE)</th><th>Cơ chế phòng thủ đã triển khai</th><th>Module / Cơ chế</th></tr>
         </thead>
         <tbody>
-          <tr><td><strong>Tampering (Tráo mẫu/model)</strong></td><td>Ký <strong>HMAC-SHA256</strong> (<code>.manifest.json</code>); khóa 32-byte tự sinh, bảo vệ bằng <strong>Windows DPAPI</strong> (<code>C:\ProgramData\BaymaxFaceID\template.key</code>) + NTFS ACL / Linux <code>0600</code>. Check <strong>SHA-256</strong> 3 ONNX.</td></tr>
-          <tr><td><strong>Elevation (Gọi lậu IPC)</strong></td><td>Windows xác minh PID qua <code>GetExtendedTcpTable</code>; Linux kiểm tra Kernel <code>SO_PEERCRED</code> (Fail-Closed).</td></tr>
-          <tr><td><strong>DoS &amp; Brute-Force</strong></td><td><code>RateLimiter</code>: sai <strong>3 lần → khóa 45s</strong> (trả &lt;1ms không bật cam); giới hạn <strong>5 req/s</strong>.</td></tr>
-          <tr><td><strong>Spoofing &amp; Treo OS</strong></td><td>Chặn Virtual Cam (OBS, <code>v4l2loopback</code>); lỗi hay <code>CAMERA_BUSY</code> luôn trả <code>fallback: PASSWORD</code> (đồng bộ mật khẩu dự phòng).</td></tr>
+          <tr><td><strong>Tampering</strong> (Tráo <code>.npy</code> / sửa config)</td><td>Ký <strong>HMAC-SHA256</strong> cho từng <code>.npy</code> (<code>.manifest.json</code>) &amp; cả 3 tệp <code>config.json</code>/<code>policy.json</code>/<code>fusion_model.json</code> (<code>.config_manifest.json</code>); khóa <strong>DPAPI</strong> + NTFS ACL; SHA-256 3 model ONNX.</td><td><code>core/security.py</code></td></tr>
+          <tr><td><strong>Spoofing &amp; EoP</strong> (Camera ảo / gọi lậu)</td><td>Chặn Virtual Camera (OBS/v4l2loopback); Windows kiểm tra <code>System32\LogonUI.exe</code> + <code>ipc_token</code>; Linux dùng <code>SO_PEERCRED</code>; mật khẩu Windows lưu <strong>LSA Secret</strong>.</td><td><code>server.py</code>, <code>win_secret.py</code></td></tr>
+          <tr><td><strong>Denial of Service</strong> (Brute-Force / Flood)</td><td>Khóa tạm <strong>45s</strong> sau <strong>3 lần sai</strong>; giới hạn <strong>5 req/s riêng theo từng peer</strong> (chống DoS chéo); timeout mở camera 1.0s.</td><td><code>RateLimiter</code></td></tr>
+          <tr><td><strong>Information Disclosure</strong> (Lộ ảnh/mật khẩu)</td><td><strong>Zero-Image Retention</strong> (xử lý RAM, không lưu ảnh), vector 512-D 1 chiều, <code>SecureZeroMemory</code>, Log Hygiene 0 mật mã thô.</td><td>NĐ 13/2023 &amp; GDPR</td></tr>
         </tbody>
       </table>
     </div>
-    <div class="hud-footer"><span class="status-ok">[SECURITY] DPAPI + HMAC-SHA256 // ZERO HARDCODED SECRET KEYS</span><span>FLOW 5 · SLIDE 15 / 19</span></div>
+    <div class="hud-footer"><span class="status-ok">[SECURITY] DPAPI + HMAC (.NPY &amp; CONFIG) + LSA SECRET + PER-PEER RATE LIMIT</span><span>SLIDE 9 / 12</span></div>
   </section>
 
-  <!-- ==================== SLIDE 13: FLOW 5 (2/2) ==================== -->
-  <section class="slide-container" id="s16">
+  <!-- ==================== SLIDE 10: GUI OFFLINE & ĐÓNG GÓI ==================== -->
+  <section class="slide-container" id="s10">
     <div class="hud-header">
-      <div class="stage-badge"><i class="fa-solid fa-scale-balanced" style="color:#6d28d9;"></i><span>TV3 · FLOW 5: PHÁP LÝ &amp; QUYỀN RIÊNG TƯ</span></div>
-      <div class="hud-tags"><span class="tag purple">NĐ 13/2023/NĐ-CP</span><span class="tag blue">GDPR ĐIỀU 9</span><span class="tag green">ISO/IEC</span></div>
+      <div class="stage-badge"><i class="fa-solid fa-window-maximize" style="color:#6d28d9;"></i><span>TV3 · QUẢN TRỊ OFFLINE &amp; ĐÓNG GÓI</span></div>
+      <div class="hud-tags"><span class="tag purple">PYWEBVIEW OFFLINE</span><span class="tag blue">PYINSTALLER + INNO</span><span class="tag green">UBUNTU .DEB</span></div>
     </div>
     <div class="title-block">
-      <span class="sub-pill">PRIVACY BY DESIGN — BẢO VỆ DỮ LIỆU SINH TRẮC HỌC</span>
-      <h2 class="slide-title">Tuân Thủ Nghị Định 13/2023/NĐ-CP, GDPR &amp; Chuẩn ISO/IEC</h2>
+      <span class="sub-pill">TRẢI NGHIỆM QUẢN TRỊ &amp; TRIỂN KHAI PRODUCTION (50s)</span>
+      <h2 class="slide-title">Dashboard Offline (Modern GUI) &amp; Đóng Gói An Toàn</h2>
     </div>
     <div class="content-body">
       <div class="cols-2">
-        <div class="stat-pill-card" style="border-top:6px solid var(--purple);">
-          <div class="big" style="color:#6d28d9;">0 Ảnh</div>
-          <div class="meta"><strong>Zero-Image Retention</strong><span>Chỉ xử lý trên RAM, không lưu <code>.jpg/.png</code></span></div>
+        <div class="pixel-box purple-top">
+          <div class="box-header"><div class="box-title"><i class="fa-solid fa-sliders" style="color:#6d28d9;"></i> Modern GUI 100% Offline</div><span class="tag purple">4 TABS</span></div>
+          <ul class="bullet-list">
+            <li><i class="fa-solid fa-wifi" style="color:#059669;"></i><span>Chạy trên PyWebView (Edge WebView2) với CSS/JS/Font cục bộ — <strong>0 phụ thuộc Internet/CDN</strong>.</span></li>
+            <li><i class="fa-solid fa-camera" style="color:#2563eb;"></i><span><strong>Tab Kiểm Tra Camera:</strong> Stream MJPEG xem trực tiếp FPS, FIQA, PAD, 2D FFT, Cosine &amp; Liveness.</span></li>
+            <li><i class="fa-solid fa-scroll" style="color:#d97706;"></i><span><strong>Cài đặt &amp; Audit Log:</strong> Liên kết mật khẩu Windows vào LSA Secret, đổi 3 mức bảo mật Hot-Reload, hướng dẫn sử dụng chi tiết.</span></li>
+          </ul>
         </div>
-        <div class="stat-pill-card" style="border-top:6px solid var(--blue);">
-          <div class="big" style="color:#2563eb;">512-D</div>
-          <div class="meta"><strong>Phép chiếu 1 chiều</strong><span>Vector L2 không thể giải mã ngược</span></div>
+        <div class="pixel-box blue-top">
+          <div class="box-header"><div class="box-title"><i class="fa-solid fa-box-archive" style="color:#2563eb;"></i> Đóng gói phát hành (<code>BaymaxFaceID_Setup.exe</code>)</div><span class="tag blue">PRODUCTION</span></div>
+          <ul class="bullet-list">
+            <li><i class="fa-solid fa-cube" style="color:#2563eb;"></i><span><strong>Windows (<code>PyInstaller --onedir</code> + <code>Inno Setup 6</code>):</strong> Xuất bộ cài 1-click (~346 MB), tự cài DLL vào <code>System32</code> và tạo trình gỡ chuẩn.</span></li>
+            <li><i class="fa-solid fa-folder-tree" style="color:#059669;"></i><span><strong>Tách 2 vùng an toàn (<code>IS_FROZEN</code>):</strong> <code>Program Files\BaymaxFaceID\</code> (chỉ đọc) &amp; <code>%PROGRAMDATA%\BaymaxFaceID\</code> (khóa <code>icacls</code>).</span></li>
+            <li><i class="fa-brands fa-ubuntu" style="color:#6d28d9;"></i><span><strong>Ubuntu (<code>.deb</code> chuẩn FHS):</strong> <code>/opt/baymax-faceid/</code> + <code>/etc/faceid/</code> + <code>/usr/share/faceid/models/</code>.</span></li>
+          </ul>
         </div>
-        <div class="stat-pill-card" style="border-top:6px solid var(--green);">
-          <div class="big" style="color:#059669;">100%</div>
-          <div class="meta"><strong>Local Edge Processing</strong><span>Không gửi bất kỳ dữ liệu lên Cloud</span></div>
-        </div>
-        <div class="stat-pill-card" style="border-top:6px solid var(--red);">
-          <div class="big" style="color:#dc2626;">1-Click</div>
-          <div class="meta"><strong>Quyền xóa tức thì</strong><span>Xóa mẫu + HMAC qua GUI / <code>faceidctl</code></span></div>
-        </div>
-      </div>
-      <div class="alert-strip blue">
-        <i class="fa-solid fa-award"></i>
-        <span>Chuẩn đo lường áp dụng: <strong>ISO/IEC 19795-1</strong> (FAR/FRR/EER) · <strong>ISO/IEC 30107-3</strong> (APCER/BPCER) · <strong>ISO/IEC 29794-5</strong> (FIQA).</span>
       </div>
     </div>
-    <div class="hud-footer"><span class="status-ok">[PRIVACY] NON-REVERSIBLE EMBEDDINGS // 0 CLOUD REQUESTS</span><span>FLOW 5 · SLIDE 16 / 19</span></div>
+    <div class="hud-footer"><span class="status-ok">[DEPLOYMENT] OFFLINE DASHBOARD // BAYMAXFACEID_SETUP.EXE READY</span><span>SLIDE 10 / 12</span></div>
   </section>
 
-  <!-- ==================== SLIDE 14: FLOW 6 (1/2) ==================== -->
-  <section class="slide-container" id="s17">
+  <!-- ==================== SLIDE 11: KẾT QUẢ KIỂM THỬ & GIỚI HẠN ==================== -->
+  <section class="slide-container" id="s11">
     <div class="hud-header">
-      <div class="stage-badge"><i class="fa-solid fa-window-maximize" style="color:#6d28d9;"></i><span>TV3 · FLOW 6: QUẢN TRỊ OFFLINE &amp; TÀI LIỆU DEV</span></div>
-      <div class="hud-tags"><span class="tag green">100% OFFLINE UI</span><span class="tag blue">HOT-RELOAD</span><span class="tag purple">DEV_GUIDE.HTML</span></div>
+      <div class="stage-badge"><i class="fa-solid fa-clipboard-check" style="color:#059669;"></i><span>TV3 · KIỂM TOÁN &amp; ĐÁNH GIÁ</span></div>
+      <div class="hud-tags"><span class="tag green">10/10 HEALTH AUDIT</span><span class="tag blue">6/6 FUZZ TEST</span><span class="tag amber">RGB LIMITS</span></div>
     </div>
     <div class="title-block">
-      <span class="sub-pill">VẬN HÀNH KHÔNG CẦN MẠNG &amp; BÀN GIAO TÀI LIỆU KỸ THUẬT</span>
-      <h2 class="slide-title">Modern GUI Offline, Audit Log &amp; Bộ Tài Liệu <code>DEV_GUIDE.html</code></h2>
+      <span class="sub-pill">KẾT QUẢ KIỂM THỬ &amp; GIỚI HẠN HỆ THỐNG (50s)</span>
+      <h2 class="slide-title">Kiểm Toán Toàn Hệ Thống &amp; Phạm Vi Giới Hạn</h2>
     </div>
     <div class="content-body">
       <div class="cols-3">
+        <div class="kpi-box"><div class="kpi-num" style="color:#059669;">10 / 10</div><div class="kpi-title">System Health Audit</div><div class="kpi-sub">SHA-256 Model, AI Pipeline, Socket 8888, DLL System32 &amp; Log Hygiene</div></div>
+        <div class="kpi-box"><div class="kpi-num" style="color:#2563eb;">6 / 6</div><div class="kpi-title">Socket IPC Fuzzing</div><div class="kpi-sub">Chặn JSON lỗi, payload tràn, Path Traversal &amp; Flood DoS</div></div>
+        <div class="kpi-box"><div class="kpi-num" style="color:#6d28d9;">0.9980</div><div class="kpi-title">Fusion AUC (Thực nghiệm)</div><div class="kpi-sub">4-Fold GroupKFold trên 390 mẫu thật (LFW 1,000 cặp: 0.9917)</div></div>
+      </div>
+      <div class="cols-2">
+        <div class="pixel-box sm amber-top">
+          <div class="box-header"><div class="box-title"><i class="fa-solid fa-triangle-exclamation" style="color:#d97706;"></i> Giới hạn phần cứng RGB</div></div>
+          <ul class="bullet-list">
+            <li><i class="fa-solid fa-sun" style="color:#d97706;"></i><span>Không có đèn hồng ngoại (IR) nên cần ánh sáng môi trường tối thiểu đạt chuẩn FIQA; có thể thách thức trước mặt nạ silicone 3D cao cấp.</span></li>
+          </ul>
+        </div>
+        <div class="pixel-box sm green-top">
+          <div class="box-header"><div class="box-title"><i class="fa-solid fa-shield-halved" style="color:#059669;"></i> Cơ chế an toàn Fail-Closed</div></div>
+          <ul class="bullet-list">
+            <li><i class="fa-solid fa-key" style="color:#059669;"></i><span>Mọi tình huống lỗi (camera bận, tối quá, khóa tạm 45s) đều chuyển mượt về mật khẩu hệ thống thật, không bao giờ treo máy.</span></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <div class="hud-footer"><span class="status-ok">[VERIFIED] 10/10 HEALTH CHECK // 6/6 FUZZ PASS // READY FOR LIVE DEMO</span><span>SLIDE 11 / 12</span></div>
+  </section>
+
+  <!-- ==================== SLIDE 12: LỘ TRÌNH LIVE DEMO (5 PHÚT) ==================== -->
+  <section class="slide-container dark-spotlight" id="s12">
+    <div class="hud-header">
+      <div class="stage-badge"><i class="fa-solid fa-play-circle" style="color:#34d399;"></i><span>PHẦN 2 · LIVE DEMO THỰC TẾ (5 PHÚT)</span></div>
+      <div class="hud-tags"><span class="tag green">4 KỊCH BẢN LIỀN MẠCH</span><span class="tag blue">WINDOWS + GUI + CLI</span></div>
+    </div>
+    <div class="title-block">
+      <span class="sub-pill">CHUYỂN SANG MÀN HÌNH THỰC TẾ</span>
+      <h2 class="slide-title">Lộ Trình Live Demo Hệ Thống (5 Phút)</h2>
+    </div>
+    <div class="content-body">
+      <div class="cols-2">
         <div class="pixel-box blue-top">
-          <div class="box-header"><div class="box-title">Modern GUI 100% Offline</div></div>
-          <p style="font-size:13.8px;line-height:1.5;color:#334155;"><span class="code-id">gui/modern_gui.py</span> (27 API + MJPEG) &amp; <span class="code-id">gui/web/index.html</span> dùng tài nguyên cục bộ trong <code>gui/web/assets/</code> (Tailwind, Font Awesome, Plus Jakarta Sans).</p>
-        </div>
-        <div class="pixel-box green-top">
-          <div class="box-header"><div class="box-title">Hot-Reload &amp; Audit Log</div></div>
-          <p style="font-size:13.8px;line-height:1.5;color:#334155;">Đổi 3 mức bảo mật ghi vào <span class="code-id green">config/policy.json</span> + gửi <code>reload</code> sang Daemon. <code>get_audit_events()</code> phân tích <span class="code-id green">data/daemon/daemon.log</span>.</p>
-        </div>
-        <div class="pixel-box purple-top">
-          <div class="box-header"><div class="box-title">Tài liệu <span class="code-id purple">DEV_GUIDE.html</span></div></div>
-          <p style="font-size:13.8px;line-height:1.5;color:#334155;">11 mục chuẩn hóa 100% offline: Sơ đồ SVG, Bản đồ sửa nhanh, Từ điển 100% file (có bộ lọc), Tìm kiếm tức thì &amp; Xuất PDF.</p>
-        </div>
-      </div>
-      <div class="alert-strip">
-        <i class="fa-solid fa-chart-line"></i>
-        <span>Bộ đánh giá học thuật trong <code>eval/</code>: <code>benchmark.py</code> (độ trễ), <code>metrics.py</code> (FAR/FRR/EER), <code>train_fusion.py</code> &amp; <code>roc_curve.png</code>.</span>
-      </div>
-    </div>
-    <div class="hud-footer"><span class="status-ok">[ZERO CDN] ALL UI &amp; DOCS ASSETS LOCAL // HOT-RELOAD POLICY</span><span>FLOW 6 · SLIDE 17 / 19</span></div>
-  </section>
-
-  <!-- ==================== SLIDE 18: TV3 CODE & DEMO ==================== -->
-  <section class="slide-container" id="s18">
-    <div class="hud-header">
-      <div class="stage-badge"><i class="fa-solid fa-bug-slash" style="color:#6d28d9;"></i><span>TV3 · CODE WALKTHROUGH &amp; LIVE DEMO 3</span></div>
-      <div class="hud-tags"><span class="tag purple">VS CODE (2 TABS)</span><span class="tag green">AUDIT 10/10 · FUZZ 6/6</span></div>
-    </div>
-    <div class="title-block">
-      <span class="sub-pill">KIỂM CHỨNG CODE, TÀI LIỆU DEV &amp; TẤN CÔNG FUZZING</span>
-      <h2 class="slide-title">Code Walkthrough (Bảo mật / GUI) &amp; Kiểm Toán Toàn Hệ Thống</h2>
-    </div>
-    <div class="content-body">
-      <div class="cols-2" style="gap:14px;">
-        <div class="stat-pill-card" style="border-top:6px solid var(--green);padding:10px 16px;">
-          <div class="big" style="color:#059669;">10/10</div>
-          <div class="meta"><strong>System Health Audit PASS</strong><span><code>scripts/system_health_audit.py</code></span></div>
-        </div>
-        <div class="stat-pill-card" style="border-top:6px solid var(--purple);padding:10px 16px;">
-          <div class="big" style="color:#6d28d9;">6/6</div>
-          <div class="meta"><strong>Socket Fuzzing PASS</strong><span><code>eval/fuzz_socket.py</code> (Chống DoS &amp; rác)</span></div>
-        </div>
-      </div>
-      <div class="cols-2">
-        <div class="pixel-box purple-top">
-          <div class="box-header"><div class="box-title"><i class="fa-solid fa-laptop-code" style="color:#6d28d9;"></i> Code Walkthrough (VS Code)</div><span class="tag purple">2 TABS</span></div>
-          <ul class="bullet-list">
-            <li><i class="fa-solid fa-file-code" style="color:#6d28d9;"></i><span><strong><code>core/security.py</code>:</strong><br>
-              • <code>L27</code> <code>RateLimiter</code> (3 sai→45s, 5 req/s).<br>
-              • <code>L155</code> <code>_dpapi_protect()</code> · <code>L331/L355</code> ký &amp; check HMAC.</span></li>
-            <li><i class="fa-solid fa-file-code" style="color:#6d28d9;"></i><span><strong><code>gui/modern_gui.py</code>:</strong><br>
-              • <code>L144</code> <code>FaceIDApi</code> · <code>L373</code> <code>save_settings()</code> (Hot-Reload).<br>
-              • <code>L792</code> <code>get_audit_events()</code> (bảng sự kiện bảo mật).</span></li>
-          </ul>
-        </div>
-        <div class="pixel-box green-top">
-          <div class="box-header"><div class="box-title"><i class="fa-solid fa-shield-virus" style="color:#059669;"></i> Live Demo 3 (Thực tế)</div><span class="tag green">10/10 &amp; 6/6</span></div>
+          <div class="box-header"><div class="box-title"><i class="fa-brands fa-windows" style="color:#38bdf8;"></i> Demo 1 &amp; 2 — Mở khóa OS &amp; AI Camera</div><span class="tag blue">3.5 PHÚT</span></div>
           <ul class="step-list">
-            <li><span class="step-num">1</span><span><strong>GUI Offline:</strong> Đổi 3 mức bảo mật, mở Tab Audit Log xem sự kiện vừa demo.</span></li>
-            <li><span class="step-num">2</span><span><strong><code>DEV_GUIDE.html</code>:</strong> Mở Mục <code>03</code> thử bộ lọc file, tìm <code>DPAPI</code> &amp; nút In PDF.</span></li>
-            <li><span class="step-num">3</span><span><strong>Terminal:</strong> Chạy <code>system_health_audit.py</code> (<strong>10/10 PASS</strong>) &amp; <code>eval/fuzz_socket.py</code> (<strong>6/6 PASS</strong>).</span></li>
+            <li><span class="step-num">1</span><span><strong>TV1 (`1.5p`) — Mở khóa <code>Win + L</code> thật:</strong> Chạy <code>faceidctl status</code> &rarr; Bấm <code>Win + L</code> che camera (thấy cảnh báo &amp; fallback mật khẩu) &rarr; Nhìn thẳng tự động vào Desktop.</span></li>
+            <li><span class="step-num">2</span><span><strong>TV2 (`2.0p`) — Tab Camera Modern GUI:</strong> Mặt trần (<strong>5 chấm vàng</strong>) &harr; Đeo khẩu trang (<strong>2 chấm mắt</strong>) &rarr; Làm 1 cử động <strong>Liveness</strong> &rarr; Đưa <strong>ảnh điện thoại</strong> vào bị MiniFASNet/2D FFT chặn.</span></li>
+          </ul>
+        </div>
+        <div class="pixel-box green-top">
+          <div class="box-header"><div class="box-title"><i class="fa-solid fa-shield-halved" style="color:#34d399;"></i> Demo 3 &amp; 4 — Quản trị &amp; Kiểm toán</div><span class="tag green">1.5 PHÚT</span></div>
+          <ul class="step-list">
+            <li><span class="step-num">3</span><span><strong>TV3 (`1.0p`) — Hot-Reload &amp; Audit Log:</strong> Đổi mức bảo mật ngay trên Modern GUI &rarr; Mở Tab <strong>Nhật Ký &amp; Bảo Mật</strong> xem log vừa ghi từ Demo 1 &amp; 2.</span></li>
+            <li><span class="step-num">4</span><span><strong>TV3 (`0.5p`) — Kiểm toán tổng thể:</strong> Chạy <code>scripts\system_health_audit.py</code> đạt <strong>10/10 PASS</strong> kết thúc phần Demo.</span></li>
           </ul>
         </div>
       </div>
-    </div>
-    <div class="hud-footer"><span class="status-ok">[AUDIT PASS] 10/10 HEALTH CHECK // 6/6 SOCKET FUZZ RESILIENT</span><span>FLOW 6 · SLIDE 18 / 19</span></div>
-  </section>
-
-  <!-- ==================== SLIDE 16: GIỚI HẠN & Q&A ==================== -->
-  <section class="slide-container" id="s19">
-    <div class="hud-header">
-      <div class="stage-badge"><i class="fa-solid fa-comments" style="color:#2563eb;"></i><span>KẾT LUẬN &amp; TRAO ĐỔI (Q&amp;A)</span></div>
-      <div class="hud-tags"><span class="tag amber">MINH BẠCH GIỚI HẠN</span><span class="tag green">FAIL-CLOSED</span></div>
-    </div>
-    <div class="title-block">
-      <span class="sub-pill">ĐÁNH GIÁ KHÁCH QUAN &amp; HƯỚNG PHÁT TRIỂN</span>
-      <h2 class="slide-title">Giới Hạn Hệ Thống &amp; Phần Hỏi Đáp (Q&amp;A)</h2>
-    </div>
-    <div class="content-body">
-      <div class="cols-2">
-        <div class="pixel-box amber-top">
-          <div class="box-header"><div class="box-title"><i class="fa-solid fa-triangle-exclamation" style="color:#d97706;"></i> Giới hạn minh bạch của Webcam RGB</div></div>
-          <ul class="bullet-list">
-            <li><i class="fa-solid fa-sun" style="color:#d97706;"></i><span><strong>Ánh sáng quá yếu (&lt; 10 lux):</strong> Không có đèn IR nên phụ thuộc ánh sáng môi trường hoặc màn hình phụ.</span></li>
-            <li><i class="fa-solid fa-mask" style="color:#d97706;"></i><span><strong>Mặt nạ silicone 3D siêu thực:</strong> Thách thức chung của camera RGB đơn ống kính.</span></li>
-            <li><i class="fa-solid fa-key" style="color:#059669;"></i><span><strong>Cam kết an toàn:</strong> Luôn Fail-Closed chuyển mượt về mật khẩu hệ điều hành.</span></li>
-          </ul>
-        </div>
-        <div class="pixel-box blue-top" style="justify-content:center;align-items:center;text-align:center;">
-          <i class="fa-solid fa-face-smile-beam" style="font-size:44px;color:#2563eb;margin-bottom:8px;"></i>
-          <h3 style="font-size:24px;font-weight:900;margin-bottom:8px;">Cảm Ơn Thầy / Cô Đã Lắng Nghe!</h3>
-          <p style="font-size:15px;color:#334155;">Nhóm sẵn sàng trình bày chi tiết &amp; trả lời câu hỏi phản biện (Q&amp;A).</p>
-        </div>
+      <div class="alert-strip blue">
+        <i class="fa-solid fa-circle-info"></i>
+        <span><strong>Q&amp;A Dự phòng (khi thầy hỏi sâu):</strong> Code Walkthrough trên VS Code · Demo chặn khẩu trang lúc <code>enroll.py</code> · Chạy <code>eval\fuzz_socket.py</code> (6/6 PASS).</span>
       </div>
     </div>
-    <div class="hud-footer"><span class="status-ok">[READY FOR Q&amp;A] BAYMAX FACEID HYBRID v2.1.0 // NHÓM 3 THÀNH VIÊN</span><span>SLIDE 19 / 19</span></div>
+    <div class="hud-footer"><span class="status-ok">[LIVE DEMO] BAYMAX FACEID HYBRID v2.1.0 // NHÓM 3 THÀNH VIÊN</span><span>SLIDE 12 / 12</span></div>
   </section>
 
   <!-- FLOATING NAV BAR -->
   <div class="nav-bar">
     <button class="nav-btn" id="btnPrev" type="button">← Trước</button>
-    <span id="slideCounter">1 / 16</span>
+    <span id="slideCounter">1 / 12</span>
     <button class="nav-btn" id="btnNext" type="button">Sau →</button>
     <button class="nav-btn" onclick="window.print()" type="button">In / Xuất PDF</button>
   </div>

@@ -205,6 +205,11 @@ def train_and_evaluate(n_splits: int = 5):
 
     with open(OUTPUT_MODEL_JSON, "w", encoding="utf-8") as f:
         json.dump(model_data, f, indent=4)
+    try:
+        from core.security import sign_config_file
+        sign_config_file(OUTPUT_MODEL_JSON)
+    except Exception as e:
+        print(f"[!] Canh bao: Khong the ky HMAC cho fusion_model.json: {e}")
     print(f"[+] Da luu trong so chuan vao: {OUTPUT_MODEL_JSON}")
 
     # 2. Ve va xuat bieu do ROC Curve cho slide bao cao

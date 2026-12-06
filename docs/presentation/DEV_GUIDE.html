@@ -1083,13 +1083,13 @@
                 <!-- CONFIG -->
                 <tr data-cat="runtime" data-owner="3">
                   <td><code>config/config.json</code><br><code>config/policy.json</code><br><code>config/.config_manifest.json</code></td>
-                  <td><code>config.json</code>: cổng IPC <code>8888</code>, socket Linux, SHA-256 3 model ONNX, tham số camera.<br><code>policy.json</code>: công tắc <code>enabled</code>, <code>allow_masked_face</code> và chính sách 8 ngữ cảnh (Hot-Reload).<br><code>.config_manifest.json</code>: chữ ký <strong>HMAC-SHA256</strong> bảo vệ 2 file cấu hình trên.</td>
+                  <td><code>config.json</code>: cổng IPC <code>8888</code>, socket Linux, SHA-256 3 model ONNX, tham số camera.<br><code>policy.json</code>: công tắc <code>enabled</code>, <code>allow_masked_face</code> và chính sách 8 ngữ cảnh (Hot-Reload).<br><code>.config_manifest.json</code>: chữ ký <strong>HMAC-SHA256</strong> bảo vệ cả 3 file cấu hình (<code>config.json</code>, <code>policy.json</code>, <code>fusion_model.json</code>).</td>
                   <td><span class="pill pill-blue">Runtime cốt lõi</span><br>Daemon &amp; GUI tự động ký lại HMAC khi lưu; chỉnh tay ngoài luồng sẽ bị từ chối nạp.</td>
                   <td><span class="pill pill-violet">Người 3</span><br>Flow 5 &amp; 6 <em>(+ TV1 tham chiếu)</em></td>
                 </tr>
                 <tr data-cat="runtime" data-owner="2">
                   <td><code>config/fusion_model.json</code></td>
-                  <td>Chứa trọng số và ngưỡng Logistic Regression đã huấn luyện (<code>AUC = 1.0000</code>, <code>EER = 0.0000</code>).</td>
+                  <td>Chứa trọng số và ngưỡng Logistic Regression huấn luyện trên 390 mẫu thực nghiệm (<code>AUC = 0.9980</code>, <code>EER = 3.89%</code>), được ký HMAC-SHA256 trong <code>.config_manifest.json</code>.</td>
                   <td><span class="pill pill-blue">Runtime cốt lõi</span><br>Chỉ thay đổi khi chạy lại <code>eval/train_fusion.py</code>.</td>
                   <td><span class="pill pill-green">Người 2</span><br>Flow 4</td>
                 </tr>
@@ -1414,8 +1414,8 @@
             </div>
           </div>
           <div class="formula">
-            P(Genuine | X) = σ(7.7505·s_passive + 10.0674·s_snorm + 2.9166·s_fiqa + 4.2205·s_active - 19.2108)<br>
-            Kết quả kiểm định chéo 5-Fold (config/fusion_model.json): AUC = 1.0000 · EER = 0.0000 · Decision Threshold = 0.68
+            P(Genuine | X) = σ(5.8100·s_passive + 9.9267·s_snorm - 0.1211·s_fiqa + 0.0·s_active - 13.0885)<br>
+            Kết quả kiểm định chéo 4-Fold StratifiedGroupKFold (390 mẫu thật: 240 webcam + 150 LFW): AUC = 0.9980 · EER = 3.89% · Decision Threshold = 0.68
           </div>
 
           <h3>5.3. Bảng 3 Mức Độ Bảo Mật (<code>core/constants.py</code>)</h3>
