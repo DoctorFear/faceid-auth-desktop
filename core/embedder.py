@@ -2,6 +2,7 @@ import os
 import cv2
 import numpy as np
 import onnxruntime as ort
+from core.fhs import get_fhs_path
 from core.mask_utils import align_face_eyes_2pts, apply_synthetic_mask
 
 # 5 toa do moc InsightFace/ArcFace chuan tren khung hinh 112x112:
@@ -38,8 +39,7 @@ def align_face_5pts(frame_bgr: np.ndarray, landmarks: np.ndarray, output_size: t
 class ArcFaceEmbedder:
     def __init__(self, model_path=None):
         if model_path is None:
-            base_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-            model_path = os.path.join(base_dir, "models", "arcface.onnx")
+            model_path = get_fhs_path("arcface.onnx", category="models")
 
         if not os.path.exists(model_path):
             raise FileNotFoundError(f"[-] Khong tim thay model ArcFace tai: {model_path}")

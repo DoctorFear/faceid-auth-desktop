@@ -241,15 +241,20 @@ def cmd_start(args):
             pol.setdefault("system", {})["enabled"] = True
             with open(POLICY_FILE, "w", encoding="utf-8") as f:
                 json.dump(pol, f, indent=2)
+            from core.security import sign_config_file
+            sign_config_file(POLICY_FILE)
         except Exception:
             pass
+
+    frozen_daemon = os.path.join(os.path.dirname(os.path.abspath(sys.executable)), "BaymaxDaemon.exe")
+    is_frozen_win = bool(getattr(sys, "frozen", False) and sys.platform == "win32" and os.path.exists(frozen_daemon))
 
     daemon_script = os.path.join(BASE_DIR, "daemon.py")
     python_exe = sys.executable
 
     if getattr(args, "foreground", False):
         print("[*] Dang khoi chay FaceID Daemon o che do Foreground (Nhan Ctrl+C de dung)...")
-        subprocess.run([python_exe, daemon_script])
+        subprocess.run([frozen_daemon] if is_frozen_win else [python_exe, daemon_script])
         return
 
     print("[*] Dang khoi dong FaceID Daemon chay ngam (Background Process)...")
@@ -260,12 +265,18 @@ def cmd_start(args):
     spawn_env["PYTHONIOENCODING"] = "utf-8"
 
     if sys.platform == "win32":
-        pythonw_candidate = os.path.join(os.path.dirname(python_exe), "pythonw.exe")
-        exe_to_run = pythonw_candidate if os.path.exists(pythonw_candidate) else python_exe
+        if is_frozen_win:
+            spawn_cmd = [frozen_daemon]
+            spawn_cwd = os.path.dirname(frozen_daemon)
+        else:
+            pythonw_candidate = os.path.join(os.path.dirname(python_exe), "pythonw.exe")
+            exe_to_run = pythonw_candidate if os.path.exists(pythonw_candidate) else python_exe
+            spawn_cmd = [exe_to_run, daemon_script]
+            spawn_cwd = BASE_DIR
         creation_flags = 0x00000008 | 0x00000200  # DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP
         proc = subprocess.Popen(
-            [exe_to_run, daemon_script],
-            cwd=BASE_DIR,
+            spawn_cmd,
+            cwd=spawn_cwd,
             env=spawn_env,
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,

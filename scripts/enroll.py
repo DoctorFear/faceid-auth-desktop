@@ -24,11 +24,12 @@ sys.path.append(BASE_DIR)
 
 from core.detector import YuNetDetector
 from core.embedder import ArcFaceEmbedder
+from core.fhs import get_fhs_path
 from core.constants import MIN_FACE_SIZE_PX, POSE_YAW_SIGN, POSE_PITCH_SIGN, FIQA_MAX_YAW, FIQA_MAX_PITCH
 
 log = logging.getLogger("enroll")
 DEFAULT_EMBEDDINGS_DIR = os.environ.get(
-    "FACEID_EMBEDDINGS_DIR", os.path.join(BASE_DIR, "data", "embeddings")
+    "FACEID_EMBEDDINGS_DIR", get_fhs_path("embeddings", category="data")
 )
 WINDOW = "FaceID Auto Enrollment (Hands-Free)"
 # Cho phep chu cai (ho tro Unicode/tieng Viet), chu so, gach duoi, gach ngang va khoang trang giua ten; chan tuyet doi path traversal (/, \, ..)

@@ -3,6 +3,7 @@ from collections import defaultdict, deque
 import cv2
 import numpy as np
 import onnxruntime as ort
+from core.fhs import get_fhs_path
 from core.constants import (
     PAD_REAL_THRESHOLD,
     PAD_SCALE,
@@ -24,8 +25,7 @@ class MiniFASNetDetector:
         blur_min: float | None = None,
     ):
         if model_path is None:
-            base_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-            model_path = os.path.join(base_dir, "models", "minifasnet_v2.onnx")
+            model_path = get_fhs_path("minifasnet_v2.onnx", category="models")
 
         if not os.path.exists(model_path):
             raise FileNotFoundError(f"[-] Khong tim thay model tai: {model_path}")

@@ -1,13 +1,13 @@
 import os
 import cv2
 import numpy as np
+from core.fhs import get_fhs_path
 
 # Tat hoan toan dong log [ WARN:0@... Targets are not supported ... ]
 #tìm các khuôn mặt có trong khung ảnh và chấm 5 điểm trên khuôn mặt bằng AI
 cv2.utils.logging.setLogLevel(cv2.utils.logging.LOG_LEVEL_ERROR)
 
-BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-MODELS_DIR = os.path.join(BASE_DIR, "models")
+MODELS_DIR = get_fhs_path("", category="models")
 
 def get_yunet_path():
     # Tim file onnx chua chu yunet trong thu muc models

@@ -629,6 +629,19 @@
           </div>
           <input type="text" id="inputEnrollName" placeholder="Ví dụ: Ha Thai Son, Nguoi Than..." 
             class="w-full pl-9 pr-3.5 py-2.5 rounded-xl border border-sky-200 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 bg-white"
+            onkeydown="if(event.key === 'Enter') document.getElementById('inputEnrollPassword').focus()"
+            oninput="clearEnrollError()"
+          />
+        </div>
+        <label class="block text-xs font-bold text-slate-700 pt-1">
+          Mật khẩu đăng nhập máy tính:
+        </label>
+        <div class="relative">
+          <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+            <i class="fa-solid fa-lock text-xs"></i>
+          </div>
+          <input type="password" id="inputEnrollPassword" placeholder="Nhập mật khẩu Windows / Ubuntu để xác nhận..." 
+            class="w-full pl-9 pr-3.5 py-2.5 rounded-xl border border-sky-200 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 bg-white"
             onkeydown="if(event.key === 'Enter') confirmEnrollFace()"
             oninput="clearEnrollError()"
           />
@@ -871,11 +884,13 @@
         return;
       }
 
-      // Mở modal nhập tên
+      // Mở modal nhập tên & mật khẩu
       const modal = document.getElementById('modalEnrollFace');
       const input = document.getElementById('inputEnrollName');
+      const pwInput = document.getElementById('inputEnrollPassword');
       clearEnrollError();
       if (input) input.value = '';
+      if (pwInput) pwInput.value = '';
       if (modal) {
         modal.classList.remove('hidden');
         setTimeout(() => input && input.focus(), 50);
@@ -884,14 +899,18 @@
 
     function closeEnrollModal() {
       const modal = document.getElementById('modalEnrollFace');
+      const pwInput = document.getElementById('inputEnrollPassword');
+      if (pwInput) pwInput.value = '';
       if (modal) modal.classList.add('hidden');
       clearEnrollError();
     }
 
     async function confirmEnrollFace() {
       const input = document.getElementById('inputEnrollName');
+      const pwInput = document.getElementById('inputEnrollPassword');
       if (!input) return;
       const rawName = input.value.trim();
+      const rawPw = pwInput ? pwInput.value : '';
 
       if (!rawName) {
         showEnrollError("Vui lòng nhập tên định danh khuôn mặt.");
@@ -920,14 +939,15 @@
         return;
       }
 
-      closeEnrollModal();
-
       if (window.pywebview) {
-        const res = await window.pywebview.api.enroll_face(rawName);
+        const res = await window.pywebview.api.enroll_face(rawName, rawPw);
         if (res && res.ok === false) {
-          alert(res.msg || "Không thể khởi động tiến trình đăng ký.");
+          showEnrollError(res.msg || "Không thể khởi động tiến trình đăng ký.");
+          if (pwInput) { pwInput.value = ''; pwInput.focus(); }
+          return;
         }
       }
+      closeEnrollModal();
     }
 
     let pendingDeleteFaceName = null;
@@ -936,17 +956,28 @@
       pendingDeleteFaceName = name;
       const nameEl = document.getElementById('deleteFaceTargetName');
       if (nameEl) nameEl.textContent = name;
+      const pwInput = document.getElementById('inputDeleteFacePassword');
+      const errHint = document.getElementById('deleteFaceErrorHint');
+      if (pwInput) pwInput.value = '';
+      if (errHint) errHint.classList.add('hidden');
       const btnConfirm = document.getElementById('btnConfirmDeleteFace');
       if (btnConfirm) {
         btnConfirm.disabled = false;
         btnConfirm.innerHTML = '<i class="fa-solid fa-trash-can mr-1.5"></i>Xác nhận xóa';
       }
       const modal = document.getElementById('deleteFaceModal');
-      if (modal) modal.classList.remove('hidden');
+      if (modal) {
+        modal.classList.remove('hidden');
+        setTimeout(() => pwInput && pwInput.focus(), 50);
+      }
     }
 
     function closeDeleteFaceModal() {
       pendingDeleteFaceName = null;
+      const pwInput = document.getElementById('inputDeleteFacePassword');
+      const errHint = document.getElementById('deleteFaceErrorHint');
+      if (pwInput) pwInput.value = '';
+      if (errHint) errHint.classList.add('hidden');
       const modal = document.getElementById('deleteFaceModal');
       if (modal) modal.classList.add('hidden');
     }
@@ -954,18 +985,38 @@
     async function confirmDeleteUserFace() {
       const targetName = pendingDeleteFaceName;
       if (!targetName) return;
+      const pwInput = document.getElementById('inputDeleteFacePassword');
+      const errHint = document.getElementById('deleteFaceErrorHint');
+      const errMsg = document.getElementById('deleteFaceErrorMsg');
+      const rawPw = pwInput ? pwInput.value : '';
+      if (errHint) errHint.classList.add('hidden');
+
       const btnConfirm = document.getElementById('btnConfirmDeleteFace');
       if (btnConfirm) {
         btnConfirm.disabled = true;
-        btnConfirm.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1.5"></i>Đang xóa...';
+        btnConfirm.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1.5"></i>Đang kiểm tra...';
       }
       try {
         if (window.pywebview) {
-          await window.pywebview.api.delete_face(targetName);
+          const res = await window.pywebview.api.delete_face(targetName, rawPw);
+          if (res && res.ok === false) {
+            if (errMsg) errMsg.textContent = res.msg || "Mật khẩu không đúng.";
+            if (errHint) errHint.classList.remove('hidden');
+            if (btnConfirm) {
+              btnConfirm.disabled = false;
+              btnConfirm.innerHTML = '<i class="fa-solid fa-trash-can mr-1.5"></i>Xác nhận xóa';
+            }
+            if (pwInput) { pwInput.value = ''; pwInput.focus(); }
+            return;
+          }
           loadUserList();
         }
-      } finally {
         closeDeleteFaceModal();
+      } catch (e) {
+        if (btnConfirm) {
+          btnConfirm.disabled = false;
+          btnConfirm.innerHTML = '<i class="fa-solid fa-trash-can mr-1.5"></i>Xác nhận xóa';
+        }
       }
     }
 
@@ -1130,14 +1181,36 @@
       }
     }
 
-    async function clearSystemLogs() {
-      if (confirm("Bạn có chắc chắn muốn xóa toàn bộ lịch sử nhật ký bảo mật của hệ thống?")) {
+    function clearSystemLogs() {
+      const btnConfirm = document.getElementById('btnConfirmClearLogs');
+      if (btnConfirm) {
+        btnConfirm.disabled = false;
+        btnConfirm.innerHTML = '<i class="fa-solid fa-broom mr-1.5"></i>Xóa toàn bộ';
+      }
+      const modal = document.getElementById('clearLogsModal');
+      if (modal) modal.classList.remove('hidden');
+    }
+
+    function closeClearLogsModal() {
+      const modal = document.getElementById('clearLogsModal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    async function confirmClearSystemLogs() {
+      const btnConfirm = document.getElementById('btnConfirmClearLogs');
+      if (btnConfirm) {
+        btnConfirm.disabled = true;
+        btnConfirm.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1.5"></i>Đang xóa...';
+      }
+      try {
         if (window.pywebview) {
           await window.pywebview.api.clear_all_logs();
           allAuditEvents = [];
           auditCurrentPage = 1;
           renderAuditTable();
         }
+      } finally {
+        closeClearLogsModal();
       }
     }
 
@@ -1746,6 +1819,7 @@
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
         closeDeleteFaceModal();
+        closeClearLogsModal();
         closeUserGuideModal();
       }
     });
@@ -1767,12 +1841,57 @@
           <p class="text-[11px] text-slate-400">Hành động này không thể hoàn tác.</p>
         </div>
       </div>
+      <div class="space-y-2">
+        <label class="block text-xs font-bold text-slate-700">
+          Mật khẩu đăng nhập máy tính:
+        </label>
+        <div class="relative">
+          <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+            <i class="fa-solid fa-lock text-xs"></i>
+          </div>
+          <input type="password" id="inputDeleteFacePassword" placeholder="Nhập mật khẩu Windows / Ubuntu để xác nhận..."
+            class="w-full pl-9 pr-3.5 py-2.5 rounded-xl border border-rose-200 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500 bg-white"
+            onkeydown="if(event.key === 'Enter') confirmDeleteUserFace()"
+            oninput="document.getElementById('deleteFaceErrorHint')?.classList.add('hidden')"
+          />
+        </div>
+        <div id="deleteFaceErrorHint" class="hidden text-[11px] font-bold text-rose-600 flex items-center gap-1.5">
+          <i class="fa-solid fa-circle-exclamation"></i>
+          <span id="deleteFaceErrorMsg">Mật khẩu không đúng</span>
+        </div>
+      </div>
       <div class="flex items-center gap-2.5 pt-1">
         <button type="button" onclick="closeDeleteFaceModal()" class="flex-1 py-2.5 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer">
           Hủy
         </button>
         <button type="button" id="btnConfirmDeleteFace" onclick="confirmDeleteUserFace()" class="flex-1 py-2.5 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white shadow-sm shadow-rose-200 transition cursor-pointer disabled:opacity-60">
           <i class="fa-solid fa-trash-can mr-1.5"></i>Xác nhận xóa
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL XÁC NHẬN XÓA NHẬT KÝ -->
+  <div id="clearLogsModal" onclick="if (event.target === this) closeClearLogsModal()" class="hidden fixed inset-0 z-[120] bg-slate-900/55 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-rose-100 space-y-5">
+      <div class="flex items-start gap-3.5">
+        <div class="w-11 h-11 rounded-2xl bg-rose-50 text-rose-600 border border-rose-100 flex items-center justify-center shrink-0 text-lg">
+          <i class="fa-solid fa-broom"></i>
+        </div>
+        <div class="space-y-1 flex-1 min-w-0">
+          <h3 class="text-sm font-extrabold text-slate-900">Xác nhận xóa nhật ký bảo mật</h3>
+          <p class="text-xs text-slate-600 leading-relaxed">
+            Bạn có chắc chắn muốn xóa toàn bộ lịch sử nhật ký mở khóa và cảnh báo an ninh của hệ thống?
+          </p>
+          <p class="text-[11px] text-slate-400">Hành động này không thể hoàn tác.</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2.5 pt-1">
+        <button type="button" onclick="closeClearLogsModal()" class="flex-1 py-2.5 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer">
+          Hủy
+        </button>
+        <button type="button" id="btnConfirmClearLogs" onclick="confirmClearSystemLogs()" class="flex-1 py-2.5 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white shadow-sm shadow-rose-200 transition cursor-pointer disabled:opacity-60">
+          <i class="fa-solid fa-broom mr-1.5"></i>Xóa toàn bộ
         </button>
       </div>
     </div>

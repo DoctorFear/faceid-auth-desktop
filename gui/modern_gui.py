@@ -483,6 +483,33 @@ class FaceIDApi:
     def has_windows_password(self):
         return not self._verify_windows_password("")
 
+    def _verify_os_password(self, password: str) -> tuple[bool, str]:
+        """Xác thực mật khẩu đăng nhập hệ điều hành trước khi thực hiện thao tác nhạy cảm."""
+        pw = str(password or "")
+        if sys.platform == "win32":
+            if self.has_windows_password():
+                if not pw:
+                    return False, "Vui lòng nhập mật khẩu đăng nhập Windows để tiếp tục."
+                if not self._verify_windows_password(pw):
+                    return False, "Mật khẩu đăng nhập Windows không đúng."
+            return True, ""
+        # Linux: xác thực qua sudo -S -k -v
+        if not pw:
+            return False, "Vui lòng nhập mật khẩu tài khoản Ubuntu để tiếp tục."
+        try:
+            proc = subprocess.run(
+                ["sudo", "-S", "-k", "-v"],
+                input=pw + "\n",
+                text=True,
+                capture_output=True,
+                timeout=5,
+            )
+            if proc.returncode == 0:
+                return True, ""
+            return False, "Mật khẩu tài khoản Ubuntu không đúng."
+        except Exception:
+            return False, "Không thể xác thực mật khẩu hệ thống."
+
     def set_initial_fallback_password(self, new_pw, win_pw=""):
         try:
             new_pw = str(new_pw or "").strip()
@@ -550,6 +577,19 @@ class FaceIDApi:
             bat = os.path.join(BASE_DIR, "install_win_lock.bat")
             if os.path.exists(bat):
                 self._run_bat_hidden(bat)
+                self._record_audit_log("WINLOCK_INSTALLED: Đã cài đặt tích hợp bảo vệ màn hình khóa Windows")
+                return True
+            # Fallback cho bản đóng gói .exe (không có file .bat)
+            reg_file = os.path.join(BASE_DIR, "cred_provider", "register.reg")
+            dll_src = os.path.join(BASE_DIR, "cred_provider", "SampleV2CredentialProvider.dll")
+            if os.path.exists(reg_file):
+                import ctypes
+                cmd = f'import "{reg_file}"'
+                if os.path.exists(dll_src) and not os.path.exists(r"C:\Windows\System32\SampleV2CredentialProvider.dll"):
+                    cmd = f'/c copy /Y "{dll_src}" "C:\\Windows\\System32\\SampleV2CredentialProvider.dll" && reg {cmd}'
+                    ctypes.windll.shell32.ShellExecuteW(None, "runas", "cmd.exe", cmd, BASE_DIR, 0)
+                else:
+                    ctypes.windll.shell32.ShellExecuteW(None, "runas", "reg.exe", cmd, BASE_DIR, 0)
                 self._record_audit_log("WINLOCK_INSTALLED: Đã cài đặt tích hợp bảo vệ màn hình khóa Windows")
                 return True
             return False
@@ -631,20 +671,28 @@ class FaceIDApi:
             bat = os.path.join(BASE_DIR, "uninstall_win_lock.bat")
             if os.path.exists(bat):
                 self._run_bat_hidden(bat)
+            else:
+                import ctypes
+                unins = os.path.join(BASE_DIR, "unins000.exe")
+                if os.path.exists(unins):
+                    # Gỡ cài đặt hoàn chỉnh ứng dụng khi đang chạy từ bản cài đặt .exe
+                    ctypes.windll.shell32.ShellExecuteW(None, "runas", unins, "", BASE_DIR, 1)
+                else:
+                    reg_del = r'delete "HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Authentication\Credential Providers\{5fd3d285-0dd9-4362-8855-e0abaacd4af6}" /f'
+                    ctypes.windll.shell32.ShellExecuteW(None, "runas", "reg.exe", reg_del, BASE_DIR, 0)
+            try:
+                if webview.windows:
+                    webview.windows[0].hide()
+            except Exception:
+                pass
+            def _stop_and_exit():
                 try:
-                    if webview.windows:
-                        webview.windows[0].hide()
+                    self.daemon_ctl("stop")
                 except Exception:
                     pass
-                def _stop_and_exit():
-                    try:
-                        self.daemon_ctl("stop")
-                    except Exception:
-                        pass
-                    os._exit(0)
-                threading.Timer(1.0, _stop_and_exit).start()
-                return True
-            return False
+                os._exit(0)
+            threading.Timer(1.0, _stop_and_exit).start()
+            return True
         else:
             sh = os.path.abspath(os.path.join(BASE_DIR, "uninstall_ubuntu_lock.sh"))
             if os.path.exists(sh):
@@ -680,7 +728,7 @@ class FaceIDApi:
                         res.append({"name": name, "count": cnt})
         return res
 
-    def enroll_face(self, name):
+    def enroll_face(self, name, password=""):
         name = (name or "").strip()
         if not name:
             return {"ok": False, "msg": "Tên không được để trống."}
@@ -696,6 +744,11 @@ class FaceIDApi:
         existing_names = [u["name"].strip().lower() for u in current_users]
         if name.lower() in existing_names:
             return {"ok": False, "msg": f"Tên '{name}' đã tồn tại trong hệ thống."}
+
+        ok_pw, err_pw = self._verify_os_password(password)
+        if not ok_pw:
+            self._record_audit_log(f"FACE_ENROLL_DENIED: Sai mật khẩu xác thực khi đăng ký '{name}'")
+            return {"ok": False, "msg": err_pw}
 
         popen_kw = {"cwd": BASE_DIR}
         if sys.platform == "win32":
@@ -715,7 +768,13 @@ class FaceIDApi:
         subprocess.Popen(cmd, **popen_kw)
         return True
 
-    def delete_face(self, name):
+    def delete_face(self, name, password=""):
+        name = (name or "").strip()
+        ok_pw, err_pw = self._verify_os_password(password)
+        if not ok_pw:
+            self._record_audit_log(f"FACE_DELETE_DENIED: Sai mật khẩu xác thực khi xóa '{name}'")
+            return {"ok": False, "msg": err_pw}
+
         from core.security import remove_embedding_signature
         deleted = False
         for d in self._get_emb_dirs():
@@ -733,7 +792,8 @@ class FaceIDApi:
                     pass
         if deleted:
             self._record_audit_log(f"FACE_DELETED: Đã xóa khuôn mặt '{name}' khỏi danh sách mở khóa")
-        return deleted
+            return {"ok": True, "deleted": True}
+        return {"ok": False, "msg": f"Không tìm thấy dữ liệu khuôn mặt '{name}'."}
 
     def get_audit_events(self):
         """Doc va trich xuat cac su kien bao mat than thien voi nguoi dung tu nhat ky."""
@@ -804,6 +864,13 @@ class FaceIDApi:
                     continue
 
                 if "Tu choi do Lockout" in line or "bi khoa FaceID" in line:
+                    cnt_m = re.search(r"(\d+)\s*lan", line)
+                    sec_m = re.search(r"Con\s*(\d+)s", line)
+                    if cnt_m:
+                        fail_desc = f"quá {cnt_m.group(1)} lần liên tiếp"
+                    else:
+                        fail_desc = "vượt quá giới hạn cho phép liên tiếp"
+                    sec_desc = f" (còn {sec_m.group(1)}s)" if sec_m else ""
                     events.append({
                         "time": ts,
                         "type": "LOCKOUT",
@@ -812,7 +879,7 @@ class FaceIDApi:
                         "badge_color": "rose",
                         "icon": "fa-solid fa-shield-halved",
                         "title": "Kích hoạt khóa bảo vệ FaceID",
-                        "details": "Tạm dừng mở khóa bằng khuôn mặt do xác thực thất bại quá 3 lần liên tiếp",
+                        "details": f"Tạm dừng mở khóa bằng khuôn mặt do xác thực thất bại {fail_desc}{sec_desc}",
                         "user": "Hệ thống"
                     })
                     continue
@@ -1562,6 +1629,13 @@ def _dispatch_frozen_subcommand() -> int | None:
     if len(sys.argv) < 2:
         return None
     flag = sys.argv[1]
+    if flag == "--init-manifests":
+        from core.security import sign_config_file
+        for fn in ("config.json", "policy.json", "fusion_model.json"):
+            p = get_fhs_path(fn, category="config")
+            if os.path.exists(p):
+                sign_config_file(p)
+        return 0
     if flag == "--lsa-helper":
         sys.argv = [sys.argv[0]] + sys.argv[2:]
         from core.win_secret import _cli_main
@@ -1576,11 +1650,13 @@ def _dispatch_frozen_subcommand() -> int | None:
         return int(verify_main() or 0)
     if flag == "--ctl":
         import importlib.util
+        import importlib.machinery
         ctl_path = os.path.join(getattr(sys, "_MEIPASS", BASE_DIR), "scripts", "faceidctl")
         if not os.path.exists(ctl_path):
             ctl_path = os.path.join(BASE_DIR, "scripts", "faceidctl")
         sys.argv = [ctl_path] + sys.argv[2:]
-        spec = importlib.util.spec_from_file_location("faceidctl_mod", ctl_path)
+        loader = importlib.machinery.SourceFileLoader("faceidctl_mod", ctl_path)
+        spec = importlib.util.spec_from_loader("faceidctl_mod", loader)
         mod = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(mod)
         if hasattr(mod, "main"):
