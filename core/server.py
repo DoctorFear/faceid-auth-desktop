@@ -279,6 +279,59 @@ def get_peer_credentials(sock: socket.socket) -> Tuple[int, int, int]:
     return os.getpid(), 0, 0
 
 
+def _query_windows_console_session_state() -> Tuple[str, int, int]:
+    """
+    Tra ve (username, session_state, session_flags) cua phien console Windows hien tai.
+    - session_state == 0: WTSActive
+    - session_flags == 1: WTS_SESSIONSTATE_UNLOCK (0 = WTS_SESSIONSTATE_LOCK)
+    """
+    if sys.platform != "win32":
+        return "", -1, -1
+    try:
+        import ctypes
+        import ctypes.wintypes as wt
+
+        wts = ctypes.windll.wtsapi32
+        k32 = ctypes.windll.kernel32
+        sid = k32.WTSGetActiveConsoleSessionId()
+        if sid == 0xFFFFFFFF:
+            return "", -1, -1
+
+        buf = ctypes.c_void_p()
+        bytes_ret = wt.DWORD()
+        username = ""
+        if wts.WTSQuerySessionInformationW(None, sid, 5, ctypes.byref(buf), ctypes.byref(bytes_ret)) and buf.value:
+            username = ctypes.wstring_at(buf.value) or ""
+            wts.WTSFreeMemory(buf)
+        elif buf.value:
+            wts.WTSFreeMemory(buf)
+
+        class _WTSINFOEX_LEVEL1_W(ctypes.Structure):
+            _fields_ = [
+                ("SessionId", wt.DWORD),
+                ("SessionState", ctypes.c_int),
+                ("SessionFlags", wt.LONG),
+            ]
+
+        buf2 = ctypes.c_void_p()
+        state = -1
+        flags = -1
+        if wts.WTSQuerySessionInformationW(None, sid, 25, ctypes.byref(buf2), ctypes.byref(bytes_ret)) and buf2.value:
+            level = ctypes.c_int.from_address(buf2.value).value
+            if level == 1:
+                off = ctypes.sizeof(ctypes.c_void_p)
+                info = _WTSINFOEX_LEVEL1_W.from_address(buf2.value + off)
+                state = int(info.SessionState)
+                flags = int(info.SessionFlags)
+            wts.WTSFreeMemory(buf2)
+        elif buf2.value:
+            wts.WTSFreeMemory(buf2)
+
+        return username, state, flags
+    except Exception:
+        return "", -1, -1
+
+
 class FaceIDDaemon:
     """
     FaceID Daemon Bao Mat Chay Ngam (Dual-Platform: Ubuntu 24.04 LTS / Windows Dev):
@@ -393,6 +446,15 @@ class FaceIDDaemon:
         self._tpl_cache: list = []
         self._masked_tpl_sig = None
         self._masked_tpl_cache: list = []
+        self._has_unlocked_since_boot: bool = False
+
+        if sys.platform == "win32":
+            self._refresh_windows_session_unlock_state()
+            threading.Thread(
+                target=self._windows_session_monitor_loop,
+                name="WinSessionMonitor",
+                daemon=True,
+            ).start()
 
         if sys.platform != "win32":
             try:
@@ -405,6 +467,22 @@ class FaceIDDaemon:
         # Neu defer_model_load=True (daemon.py), start() se mo cong Socket NGAY LAP TUC (< 50ms) roi nap model song song o nen!
         if not self._defer_model_load:
             self._init_ai_and_warmup()
+
+    def _refresh_windows_session_unlock_state(self):
+        """Cap nhat trang thai da mo khoa desktop it nhat 1 lan ke tu luc khoi dong/dang xuat."""
+        if sys.platform != "win32":
+            return
+        username, state, flags = _query_windows_console_session_state()
+        if username and state == 0 and flags == 1:
+            self._has_unlocked_since_boot = True
+        elif username == "" and state != -1:
+            self._has_unlocked_since_boot = False
+
+    def _windows_session_monitor_loop(self):
+        """Theo doi nhe nhang trang thai session Windows de phan biet Boot/ARSO voi Win+L."""
+        while True:
+            self._refresh_windows_session_unlock_state()
+            time.sleep(1.5)
 
     def _init_ai_and_warmup(self):
         """Kiem tra SHA-256, nap song song cac Model AI vao RAM va chay pre-warm."""
@@ -665,6 +743,14 @@ class FaceIDDaemon:
             return {"status": "LOCKED_OUT", "remaining_seconds": lock_status.remaining_seconds, "fallback": "PASSWORD"}
 
         # 4. Lay Contextual Policy cho service nay
+        if sys.platform == "win32" and service == "windows-unlock":
+            self._refresh_windows_session_unlock_state()
+            if not self._has_unlocked_since_boot:
+                logger.info(
+                    "[*] Phat hien phien dang nhap dau tien sau khi khoi dong/dang xuat (ARSO) -> Ap dung chinh sach 'windows-logon'."
+                )
+                service = "windows-logon"
+
         svc_policy = self.policy.get(service, self.policy.get("default", {}))
         decision_thresh = svc_policy.get("decision_threshold", DEFAULT_DECISION_THRESHOLD)
         sim_thresh = svc_policy.get("sim_threshold", DEFAULT_SIM_THRESHOLD)
@@ -921,6 +1007,8 @@ class FaceIDDaemon:
                     else:
                         send_progress(f"Xác thực thành công ({cand_display})! Đang mở khóa...")
                     time.sleep(0.1) # Cho 100ms de man hinh LogonUI kip hien thi thong bao truoc khi mo khoa
+                    if sys.platform == "win32" and service in ("windows-logon", "windows-unlock"):
+                        self._has_unlocked_since_boot = True
                     logger.info(f"[AUDIT] AUTH_SUCCESS user='{user}' svc='{service}' conf={best_decision.confidence_score:.3f} masked={matched_masked}")
                     return {
                         "status": "SUCCESS",

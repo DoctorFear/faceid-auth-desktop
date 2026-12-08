@@ -2,14 +2,14 @@
 
 Hệ thống xác thực khuôn mặt sinh trắc học cục bộ **100% Offline (Zero-Image Retention)**, tích hợp trực tiếp vào màn hình khóa & đăng nhập của cả **Windows 10/11** (`Win + L` / LogonUI qua C++ Credential Provider DLL) và **Ubuntu 24.04 Linux** (PAM `pam_exec.so` + `systemd` + GDM).
 
-> **Tài liệu kỹ thuật chuẩn cho Developer (mới nhất, đồng bộ 100% mã nguồn):**
-> Mở trực tiếp [docs/DEV_GUIDE.html](docs/DEV_GUIDE.html) bằng trình duyệt (100% offline, có sơ đồ kiến trúc & Sequence SVG, từ điển 100% file, tìm kiếm nhanh và hỗ trợ in PDF).
+> **Tài liệu kỹ thuật chuẩn cho Developer (mới nhất, đồng bộ mã nguồn):**
+> Mở trực tiếp [docs/presentation/DEV_GUIDE.html](docs/presentation/DEV_GUIDE.html) bằng trình duyệt (100% offline, có sơ đồ kiến trúc & Sequence SVG, bản đồ sửa nhanh, giao thức IPC và hỗ trợ in PDF).
 
 ---
 
 ## 1. Tính năng nổi bật
 
-- **Pipeline AI đa tầng (ONNX Runtime):** YuNet (phát hiện mặt & 5 mốc) → FIQA & 2D FFT Moiré → MiniFASNetV2 (chống giả mạo thụ động) → ArcFace 512-D + S-Norm (128 Cohort LFW) + Top-2 Regularized Prototypes → Multi-Modal Logistic Fusion (`AUC = 1.0000`).
+- **Pipeline AI đa tầng (ONNX Runtime):** YuNet (phát hiện mặt & 5 mốc) → FIQA & 2D FFT Moiré → MiniFASNetV2 (chống giả mạo thụ động) → ArcFace 512-D + S-Norm (128 Cohort LFW) + Top-2 Regularized Prototypes → Multi-Modal Logistic Fusion (`AUC = 0.9980`).
 - **Nhận diện khi đeo khẩu trang (Periocular Mode):** Căn chỉnh theo 2 mắt + Synthetic Mask (`data/embeddings/masked/*.npy`), bộ lọc `MaskStateSmoother` (EMA + Hysteresis `0.55 / 0.37`) chống nhấp nháy và kiểm tra bám 5 mốc chống quay nghiêng.
 - **8 hành động Liveness chủ động:** `TURN_LEFT`, `TURN_RIGHT`, `NOD_DOWN`, `LOOK_UP`, `BLINK_ONCE`, `BLINK_TWICE`, `SMILE`, `TWO_FINGERS` (MediaPipe Hands), tự chuyển sang 5 hành động an toàn khi đeo khẩu trang.
 - **Bảo mật Fail-Closed:**
@@ -59,4 +59,4 @@ pip install -r requirements.txt
 
 ## 4. Tài liệu kỹ thuật
 
-- **[docs/DEV_GUIDE.html](docs/DEV_GUIDE.html)** — **Tài liệu kỹ thuật chính thức cho Developer** (Kiến trúc, Sequence, Từ điển 100% file, Bản đồ sửa nhanh, AI/Toán học, Bảo mật, Giao thức IPC, Build DLL & Ubuntu PAM).
+- **[docs/presentation/DEV_GUIDE.html](docs/presentation/DEV_GUIDE.html)** — **Tài liệu kỹ thuật chính thức cho Developer** (Kiến trúc, Sequence, Bản đồ sửa nhanh, AI/Ngưỡng, Bảo mật, Giao thức IPC, Build DLL, Ubuntu PAM & Đóng gói).

@@ -1923,49 +1923,48 @@
             1. Thiết lập nhanh trong 3 bước (cho người mới)
           </div>
           <ol class="list-decimal pl-5 space-y-1.5 text-slate-700">
-            <li><span class="font-bold text-slate-900">Đăng ký khuôn mặt:</span> Mở tab <span class="font-semibold text-sky-700">Quản Lý Khuôn Mặt</span> &rarr; nhập tên &rarr; bấm <span class="font-semibold">Bắt Đầu Chụp Mặt</span>. Nhấn <kbd class="px-1.5 py-0.5 bg-white border border-slate-300 rounded text-[10px] font-mono">SPACE</kbd> và xoay nhẹ theo 5 bước (<em>Thẳng &rarr; Trái &rarr; Phải &rarr; Ngẩng &rarr; Cúi</em>), giữ yên ~0.7 giây ở mỗi góc để tự động chụp.</li>
-            <li><span class="font-bold text-slate-900">Liên kết mật khẩu &amp; bật màn hình khóa:</span> Mở tab <span class="font-semibold text-sky-700">Tổng Quan &amp; Cài Đặt</span> &rarr; liên kết mật khẩu đăng nhập Windows hiện tại (được mã hóa trong <em>Windows LSA Secret</em>, chỉ hệ thống đọc được) &rarr; cài đặt tích hợp màn hình khóa (<code>install_win_lock.bat</code> trên Windows hoặc <code>install_ubuntu_lock.sh</code> trên Ubuntu).</li>
-            <li><span class="font-bold text-slate-900">Kiểm tra trước khi dùng thật:</span> Vào tab <span class="font-semibold text-sky-700">Kiểm Tra Camera</span>, bật thử camera để xác nhận điểm tương đồng và chống giả mạo đạt chuẩn.</li>
+            <li><span class="font-bold text-slate-900">Đăng ký khuôn mặt:</span> Mở mục <span class="font-semibold text-sky-700">Quản Lý Khuôn Mặt</span> &rarr; nhập tên của bạn &rarr; bấm <span class="font-semibold">Bắt Đầu Chụp Mặt</span>. Nhấn phím <kbd class="px-1.5 py-0.5 bg-white border border-slate-300 rounded text-[10px] font-mono">SPACE</kbd> rồi xoay nhẹ đầu theo hướng dẫn (<em>Thẳng &rarr; Trái &rarr; Phải &rarr; Ngẩng &rarr; Cúi</em>), giữ yên khoảng 1 giây ở mỗi góc để máy tự chụp.</li>
+            <li><span class="font-bold text-slate-900">Bật mở khóa màn hình &amp; nhập mật khẩu Windows:</span> Vào mục <span class="font-semibold text-sky-700">Tổng Quan &amp; Cài Đặt</span> &rarr; bấm <span class="font-semibold">Kích hoạt màn hình khóa</span> và nhập đúng mật khẩu đăng nhập Windows hiện tại của bạn (để máy tự động mở khóa sau khi nhận diện đúng khuôn mặt).</li>
+            <li><span class="font-bold text-slate-900">Thử nghiệm trước khi dùng thật:</span> Chuyển sang mục <span class="font-semibold text-sky-700">Kiểm Tra Camera</span> để thử mở khóa trực tiếp ngay trên màn hình xem camera đã nhận rõ mặt chưa.</li>
           </ol>
         </div>
 
-        <!-- 2. Chức năng từng tab -->
+        <!-- 2. Chức năng từng mục -->
         <div class="rounded-2xl border border-slate-200 bg-white p-4 space-y-2.5">
           <div class="font-extrabold text-slate-900 text-sm flex items-center gap-2">
             <i class="fa-solid fa-layer-group text-blue-600"></i>
-            2. Chức năng chi tiết các mục trên Dashboard
+            2. Các mục chính trên phần mềm
           </div>
           <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
             <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-3 space-y-1">
               <div class="font-bold text-slate-900"><i class="fa-solid fa-sliders text-sky-600 mr-1"></i> Tổng Quan &amp; Cài Đặt</div>
               <ul class="list-disc pl-4 space-y-0.5 text-[11px] text-slate-600">
-                <li>Bật/tắt <strong>Daemon chạy ngầm</strong> và công tắc <strong>FaceID</strong> toàn cục.</li>
-                <li>Chọn <strong>3 mức bảo mật</strong>: <em>Linh hoạt</em> (nhanh), <em>Cân bằng</em> (khuyên dùng), <em>Nghiêm ngặt</em> (an toàn cao).</li>
-                <li>Tùy chỉnh chế độ quét cho <strong>Win + L</strong> và <strong>Đăng nhập khởi động</strong> (Quét tức thì vs Chống giả mạo chủ động).</li>
-                <li>Bật/tắt <strong>Nhận diện khi đeo khẩu trang</strong> (Opt-in) và cập nhật mật khẩu Windows liên kết.</li>
+                <li>Bật/tắt nhận diện khuôn mặt nhanh chóng hoặc khởi động lại tiến trình nhận diện nếu cần.</li>
+                <li>Chọn <strong>3 mức độ an toàn</strong>: <em>Linh hoạt</em> (nhanh, dễ nhận), <em>Cân bằng</em> (khuyên dùng), <em>Nghiêm ngặt</em> (chặt chẽ hơn).</li>
+                <li>Chọn riêng cách mở khóa cho lúc <strong>Khóa màn hình tạm thời (Win + L)</strong> và lúc <strong>Bật / Đăng nhập máy</strong>: <em>Mở khóa nhanh</em> (nhìn thẳng là mở) hoặc <em>Bảo mật tương tác</em> (làm thêm 1 cử động nhỏ để chống dùng ảnh/video giả).</li>
+                <li>Bật/tắt <strong>Nhận diện đeo khẩu trang</strong> và cập nhật <strong>Mật khẩu Windows</strong> khi bạn đổi mật khẩu máy.</li>
               </ul>
             </div>
             <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-3 space-y-1">
               <div class="font-bold text-slate-900"><i class="fa-solid fa-camera text-sky-600 mr-1"></i> Kiểm Tra Camera</div>
               <ul class="list-disc pl-4 space-y-0.5 text-[11px] text-slate-600">
-                <li><strong>Thông số AI:</strong> Xem FPS, độ nét/sáng (FIQA), góc mặt (Yaw/Pitch), điểm chống giả mạo (PAD), vân màn hình (2D FFT Moiré) và điểm khớp (Cosine).</li>
-                <li><strong>Mở khóa nhanh:</strong> Thử nghiệm mở khóa tức thì khi nhìn thẳng.</li>
-                <li><strong>Chống giả mạo chủ động:</strong> Thực hiện 1 cử động ngẫu nhiên (quay trái/phải, gật/ngẩng, chớp mắt, cười, giơ chữ V...) rồi nhìn thẳng lại để mở khóa.</li>
+                <li>Xem trước hình ảnh từ webcam và kiểm tra xem ánh sáng, góc mặt đã rõ ràng chưa.</li>
+                <li><strong>Thử Mở Khóa Nhanh:</strong> Kiểm tra tốc độ nhận diện khi chỉ cần nhìn thẳng vào camera.</li>
+                <li><strong>Thử Mở Khóa Tương Tác:</strong> Tập thử thao tác làm theo yêu cầu trên màn hình (quay trái/phải, chớp mắt, cười, giơ tay chữ V...) rồi nhìn thẳng lại.</li>
               </ul>
             </div>
             <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-3 space-y-1">
               <div class="font-bold text-slate-900"><i class="fa-solid fa-users-viewfinder text-sky-600 mr-1"></i> Quản Lý Khuôn Mặt</div>
               <ul class="list-disc pl-4 space-y-0.5 text-[11px] text-slate-600">
-                <li>Xem danh sách hồ sơ khuôn mặt đã đăng ký và số lượng vector mẫu (5 góc chuẩn).</li>
-                <li>Đăng ký thêm người dùng mới, bổ sung mẫu đeo khẩu trang hoặc xóa hồ sơ cũ.</li>
-                <li>Mỗi file dữ liệu <code>.npy</code> đều được ký <strong>HMAC-SHA256</strong> chống sửa đổi, tráo file trái phép.</li>
+                <li>Xem danh sách những khuôn mặt đã lưu trên máy (tối đa 5 người).</li>
+                <li>Thêm người dùng mới, cập nhật lại khuôn mặt hoặc xóa hồ sơ không dùng nữa.</li>
               </ul>
             </div>
             <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-3 space-y-1">
               <div class="font-bold text-slate-900"><i class="fa-solid fa-scroll text-sky-600 mr-1"></i> Nhật Ký &amp; Bảo Mật</div>
               <ul class="list-disc pl-4 space-y-0.5 text-[11px] text-slate-600">
-                <li>Theo dõi lịch sử mở khóa thành công/thất bại, khóa tạm thời (Lockout) và cảnh báo bảo mật.</li>
-                <li>Kiểm tra tình trạng toàn vẹn mô hình AI (SHA-256) và kết nối tới Daemon.</li>
+                <li>Xem lại lịch sử các lần mở khóa thành công, thất bại hoặc tạm khóa do thử sai nhiều lần.</li>
+                <li>Kiểm tra trạng thái hoạt động của hệ thống nhận diện trên máy.</li>
               </ul>
             </div>
           </div>
@@ -1975,12 +1974,12 @@
         <div class="rounded-2xl border border-slate-200 bg-white p-4 space-y-2">
           <div class="font-extrabold text-slate-900 text-sm flex items-center gap-2">
             <i class="fa-solid fa-lock-open text-emerald-600"></i>
-            3. Khi mở khóa máy tính (Win + L / Ubuntu Login &amp; sudo)
+            3. Cách mở khóa máy tính hàng ngày
           </div>
           <ul class="list-disc pl-5 space-y-1 text-slate-600">
-            <li><span class="font-semibold text-slate-800">Trên Windows:</span> Bấm <kbd class="px-1.5 py-0.5 bg-slate-100 border border-slate-300 rounded text-[10px] font-mono">Win + L</kbd> &rarr; chọn biểu tượng <strong>Baymax FaceID</strong> &rarr; nhìn thẳng vào camera (hoặc làm theo dòng nhắc cử động nếu đang bật Liveness). Nếu muốn dùng mật khẩu bất kỳ lúc nào, chỉ cần gõ trực tiếp mật khẩu Windows của bạn.</li>
-            <li><span class="font-semibold text-slate-800">Trên Ubuntu:</span> Hệ thống tự kích hoạt camera khi mở khóa màn hình hoặc chạy <code>sudo</code>/<code>polkit</code>. Có thể bật/tắt nhanh qua lệnh <code>faceidctl on</code> / <code>faceidctl off</code>.</li>
-            <li><span class="font-semibold text-slate-800">Cơ chế an toàn khi thử sai:</span> Nếu quét sai liên tiếp quá giới hạn (mặc định <strong>3 lần</strong>), FaceID sẽ tạm khóa <strong>45 giây</strong> và tự chuyển về nhập mật khẩu hệ thống.</li>
+            <li><span class="font-semibold text-slate-800">Khi mở máy hoặc khóa màn hình (Win + L):</span> Chọn biểu tượng <strong>Baymax FaceID</strong> trên màn hình đăng nhập Windows &rarr; nhìn thẳng vào camera (hoặc làm theo dòng nhắc cử động nếu bạn đang bật chế độ <em>Bảo mật tương tác</em>).</li>
+            <li><span class="font-semibold text-slate-800">Luôn có mật khẩu dự phòng:</span> Bất kỳ lúc nào không tiện dùng camera (trời quá tối, hỏng webcam...), bạn chỉ cần chuyển sang ô mật khẩu và gõ mật khẩu Windows như bình thường.</li>
+            <li><span class="font-semibold text-slate-800">Tự động bảo vệ khi thử sai nhiều lần:</span> Nếu quét sai liên tiếp quá số lần cho phép (mặc định <strong>3 lần</strong>), FaceID sẽ tạm nghỉ <strong>45 giây</strong> và yêu cầu bạn nhập mật khẩu Windows để đảm bảo an toàn.</li>
           </ul>
         </div>
 
@@ -1988,48 +1987,25 @@
         <div class="rounded-2xl border border-amber-200 bg-amber-50/60 p-4 space-y-2">
           <div class="font-extrabold text-slate-900 text-sm flex items-center gap-2">
             <i class="fa-solid fa-triangle-exclamation text-amber-600"></i>
-            4. Lưu ý quan trọng &amp; Khắc phục sự cố nhanh
+            4. Mẹo dùng mượt &amp; Cách xử lý khi gặp lỗi
           </div>
           <ul class="list-disc pl-5 space-y-1 text-slate-700">
-            <li><strong>Vị trí &amp; ánh sáng:</strong> Ngồi cách webcam khoảng <strong>40–70 cm</strong>, đủ sáng; tránh ngồi ngược sáng cửa sổ/đèn mạnh chiếu thẳng sau lưng.</li>
-            <li><strong>Không dùng Camera ảo:</strong> Các phần mềm như OBS Virtual Camera, DroidCam, Iriun... sẽ bị chặn tự động để chống bơm video giả mạo.</li>
-            <li><strong>Khi đổi mật khẩu Windows:</strong> Hãy mở lại Dashboard &rarr; mục <strong>Cập nhật mật khẩu liên kết</strong> để đồng bộ mật khẩu mới vào LSA Secret, tránh lỗi không tự mở khóa sau khi nhận diện mặt.</li>
-            <li><strong>Không chỉnh tay file hệ thống:</strong> Không sửa thủ công các file <code>.npy</code>, <code>config.json</code> hoặc <code>policy.json</code> ngoài phần mềm, vì sẽ làm sai chữ ký HMAC và bị Daemon từ chối nạp.</li>
+            <li><strong>Ngồi đúng khoảng cách &amp; đủ sáng:</strong> Ngồi cách camera khoảng <strong>40–70 cm</strong>, tránh để cửa sổ hoặc bóng đèn mạnh chiếu thẳng từ phía sau lưng làm tối mặt.</li>
+            <li><strong>Không dùng phần mềm camera ảo:</strong> Hãy dùng webcam thật của máy; các ứng dụng giả lập camera (như OBS, DroidCam...) sẽ bị từ chối để tránh rủi ro bảo mật.</li>
+            <li><strong>Khi bạn đổi mật khẩu Windows:</strong> Nhớ mở lại mục <span class="font-semibold">Tổng Quan &amp; Cài Đặt</span> &rarr; bấm <span class="font-semibold">Cập nhật</span> ở dòng <strong>Mật khẩu Windows</strong> để phần mềm mở khóa được bằng mật khẩu mới.</li>
+            <li><strong>Khi nhận diện lúc đeo khẩu trang:</strong> Hãy bật công tắc <strong>Nhận diện đeo khẩu trang</strong> và làm đúng theo hướng dẫn cử động trên màn hình (hệ thống sẽ ưu tiên các động tác như quay đầu hoặc giơ tay chữ V).</li>
           </ul>
         </div>
 
-        <!-- 5. Đọc hiểu chỉ số trên tab Kiểm Tra Camera -->
-        <div class="rounded-2xl border border-slate-200 bg-white p-4 space-y-2.5">
-          <div class="font-extrabold text-slate-900 text-sm flex items-center gap-2">
-            <i class="fa-solid fa-gauge-high text-indigo-600"></i>
-            5. Cách đọc nhanh các chỉ số ở tab Kiểm Tra Camera
-          </div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
-            <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-2.5">
-              <span class="font-bold text-slate-900">FIQA (Chất lượng ảnh):</span> Kiểm tra độ nét, độ sáng và góc quay đầu. Hiện <span class="text-emerald-600 font-semibold">ĐẠT</span> là ảnh rõ, không bị lóa/tối hay nghiêng quá mức.
-            </div>
-            <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-2.5">
-              <span class="font-bold text-slate-900">PAD (MiniFASNet):</span> Chống giả mạo thụ động. Điểm từ <span class="font-mono font-semibold text-emerald-700">0.60</span> trở lên là người thật; thấp hơn là nghi ngờ ảnh in/điện thoại.
-            </div>
-            <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-2.5">
-              <span class="font-bold text-slate-900">Cosine Similarity:</span> Độ giống khuôn mặt (thang 0–1). Mức cân bằng mặc định cần <span class="font-mono font-semibold text-sky-700">&ge; 0.62</span> để khớp đúng người.
-            </div>
-            <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-2.5">
-              <span class="font-bold text-slate-900">FFT / Moiré &amp; Decision:</span> FFT kiểm tra vân sọc màn hình; <strong>Decision</strong> là điểm tổng hợp cuối cùng (mặc định cần <span class="font-mono font-semibold text-sky-700">&ge; 0.68</span> để mở khóa).
-            </div>
-          </div>
-        </div>
-
-        <!-- 6. Tạm tắt & Gỡ cài đặt -->
+        <!-- 5. Tạm tắt & Gỡ khỏi màn hình khóa -->
         <div class="rounded-2xl border border-rose-200 bg-rose-50/50 p-4 space-y-1.5">
           <div class="font-extrabold text-slate-900 text-sm flex items-center gap-2">
             <i class="fa-solid fa-power-off text-rose-600"></i>
-            6. Tạm tắt hoặc Gỡ cài đặt khỏi màn hình khóa
+            5. Tạm tắt hoặc Gỡ khỏi màn hình khóa
           </div>
           <ul class="list-disc pl-5 space-y-1 text-slate-700">
-            <li><strong>Tạm tắt nhanh:</strong> Gạt tắt công tắc <strong>Trạng thái FaceID</strong> ngay trên tab <em>Tổng Quan &amp; Cài Đặt</em> — máy sẽ dùng lại mật khẩu bình thường mà không cần gỡ.</li>
-            <li><strong>Gỡ hoàn toàn trên Windows:</strong> Chạy file <code>uninstall_win_lock.bat</code> (quyền Administrator) để gỡ Credential Provider khỏi <code>System32</code> và xóa Task tự khởi động.</li>
-            <li><strong>Gỡ hoàn toàn trên Ubuntu:</strong> Chạy <code>sudo bash uninstall_ubuntu_lock.sh</code> để gỡ tích hợp PAM và dịch vụ <code>systemd</code>.</li>
+            <li><strong>Tạm tắt nhanh:</strong> Ở mục <em>Tổng Quan &amp; Cài Đặt</em>, bấm tạm dừng dịch vụ hoặc gạt tắt công tắc FaceID — máy sẽ quay về dùng mật khẩu bình thường mà không mất dữ liệu khuôn mặt đã lưu.</li>
+            <li><strong>Tắt tích hợp màn hình khóa:</strong> Bấm nút <strong>Gỡ tích hợp màn hình khóa</strong> ngay trong <em>Tổng Quan &amp; Cài Đặt</em> nếu bạn không muốn hiện Baymax FaceID ở màn hình đăng nhập Windows nữa.</li>
           </ul>
         </div>
       </div>
